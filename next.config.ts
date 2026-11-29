@@ -46,6 +46,9 @@ const withBundleAnalyzer = require("@next/bundle-analyzer")({
 });
 
 const nextConfig: NextConfig = {
+	experimental: {
+		agentUpgrade: "latest",
+	},
 	reactStrictMode: true,
 	outputFileTracingRoot: rootDirectory,
 	env: {
