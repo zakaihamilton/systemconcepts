@@ -62,7 +62,7 @@
 		"@axe-core/playwright": "^4.13.0",
 		"@babel/core": "^7.29.7",
 		"@biomejs/biome": "^2.4.15",
-		"@next/bundle-analyzer": "16.4.1",
+		"@next/bundle-analyzer": "16.4.6",
 		"@playwright/test": "^1.60.0",
 		"@svgr/core": "8.1.0",
 		"@svgr/webpack": "^8.1.0",
@@ -90,7 +90,7 @@
 		"yarn-upgrade-all": "^0.8.1"
 	},
 	"optionalDependencies": {
-		"@next/swc-linux-x64-gnu": "16.4.1"
+		"@next/swc-linux-x64-gnu": "16.4.6"
 	},
 	"resolutions": {
 		"baseline-browser-mapping": "2.11.25",
