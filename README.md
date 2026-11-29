@@ -86,3 +86,9 @@ The production CSP allows only the configured site and storage origins. Set `AWS
 ## Deployment
 
 Deploy the production build to a Node-compatible platform such as Vercel. Configure only the environment variables required by enabled services. CI uses Node from `.nvmrc`, installs from `pnpm-lock.yaml`, and runs lint, dependency audit, type checking, Jest (including the coverage gate), the production build, and deterministic Chromium smoke tests.
+
+## Jobatarium transcription queue
+
+When an authenticated group sync discovers a new session with an .m4a recording, SystemConcepts submits it to the Jobatarium queue as screens.transcriber.process. Submissions use a stable idempotency key, so retries do not create duplicate jobs. The browser sends only the session object key to a same-origin route; the producer credential stays server-side.
+
+Set JOBATARIUM_ORGANIZATION_ID and JOBATARIUM_PRODUCER_TOKEN in the server environment. The producer token needs only jobatarium:jobs:submit. The queue endpoint is fixed to https://jobatarium.vercel.app/api/jobs.
