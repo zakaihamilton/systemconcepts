@@ -17,6 +17,85 @@ import {
 import { getListing, updateYearSync } from "./utils";
 
 const prefix = "wasabi/";
+const JOBATARIUM_BATCH_SIZE = 500;
+
+function getJobatariumSourceKey(groupName: any, session: any) {
+	const sessionId = String(session?.name || "").trim();
+	const year = /^(\d{4})-\d{2}-\d{2}(?:\s|$)/.exec(sessionId)?.[1];
+	const audioFiles = (Array.isArray(session?.files) ? session.files : [])
+		.filter((file: any) => typeof file === "string" && /\.m4a$/i.test(file))
+		.sort((a: string, b: string) => a.localeCompare(b));
+	const audioPath = audioFiles[audioFiles.length - 1];
+	const fileName =
+		typeof audioPath === "string" ? audioPath.split("/").pop() : null;
+	const group = String(groupName || "").trim();
+
+	if (!year || !fileName || !group) return null;
+	return group + "/" + year + "/" + fileName;
+}
+
+async function queueNewAudioSessions(groupName: any, sessions: any[]) {
+	if (typeof window === "undefined" || !Array.isArray(sessions)) return;
+
+	const sourceKeys = [
+		...new Set(
+			sessions
+				.map((session) => getJobatariumSourceKey(groupName, session))
+				.filter(
+					(sourceKey): sourceKey is string => typeof sourceKey === "string",
+				),
+		),
+	];
+	if (sourceKeys.length === 0) return;
+
+	let queued = 0;
+	let failed = 0;
+	for (
+		let offset = 0;
+		offset < sourceKeys.length;
+		offset += JOBATARIUM_BATCH_SIZE
+	) {
+		const batch = sourceKeys.slice(offset, offset + JOBATARIUM_BATCH_SIZE);
+		try {
+			const response = await fetch("/api/jobatarium/sessions", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ sourceKeys: batch }),
+			});
+			const result = await response.json().catch(() => null);
+			if (!response.ok || !result || typeof result !== "object") {
+				failed += batch.length;
+				continue;
+			}
+			queued += Number(result.queued) || 0;
+			failed += Number(result.failed) || 0;
+		} catch {
+			failed += batch.length;
+		}
+	}
+
+	if (failed > 0) {
+		addSyncLog(
+			"[" +
+				groupName +
+				"] Jobatarium queued " +
+				queued +
+				" session(s); " +
+				failed +
+				" could not be submitted.",
+			"warning",
+		);
+	} else {
+		addSyncLog(
+			"[" +
+				groupName +
+				"] Queued " +
+				queued +
+				" new audio session(s) for transcription.",
+			"info",
+		);
+	}
+}
 
 function isOutsideRecentWindow(session: any, cutoff: string) {
 	const sessionDate = getSessionDate(session.id || session.name);
@@ -341,15 +420,18 @@ export async function updateGroupProcess(
 		itemIndex,
 		years,
 	});
-	if (!persistence.continue) return persistence.value;
 
-	// Retrieve the final status for this group to avoid stale index issues
+	// Retrieve final status before an early return so bundled groups also enqueue
+	// sessions discovered during this sync.
 	const finalStatus =
 		(UpdateSessionsStore.getRawState().status || []).find(
 			(s) => s.name === name,
 		) || {};
-	const addedCount = finalStatus.addedCount || 0;
 	const newSessions = finalStatus.newSessions || [];
+	await queueNewAudioSessions(name, newSessions);
+	if (!persistence.continue) return persistence.value;
+
+	const addedCount = finalStatus.addedCount || 0;
 
 	UpdateSessionsStore.update((s) => {
 		const idx = s.status.findIndex((item) => item.name === name);
