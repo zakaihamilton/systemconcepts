@@ -1,6 +1,6 @@
 import Link from "@ui/Link";
 import { useSessionTextColor } from "@util/data/colors";
-import { addPath, toPath } from "@util/domain/views";
+import { toPath } from "@util/domain/views";
 import SessionIcon from "@widgets/SessionIcon";
 import clsx from "clsx";
 import styles from "./Session.module.css";
@@ -18,10 +18,6 @@ export default function Session({
 	const groupName = group && group[0].toUpperCase() + group.slice(1);
 	const path = `session?group=${group}&year=${year}&date=${date}&name=${encodeURIComponent(name)}`;
 
-	const onClick = () => {
-		addPath(path);
-	};
-
 	const href = "#schedule/" + toPath(path);
 
 	const style = {
@@ -35,7 +31,6 @@ export default function Session({
 			href={href}
 			className={clsx(styles.root, isPlaying && styles.playing)}
 			style={{ color: textColor }}
-			onClick={onClick}
 		>
 			<div className={styles.background} style={style} />
 			<div className={styles.container}>

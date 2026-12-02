@@ -1,7 +1,7 @@
 import Link from "@ui/Link";
 import { useDeviceType } from "@util/browser/styles";
 import { useSessionTextColor } from "@util/data/colors";
-import { addPath, toPath } from "@util/domain/views";
+import { toPath } from "@util/domain/views";
 import SessionIcon from "@widgets/SessionIcon";
 import Tooltip from "@widgets/Tooltip";
 import clsx from "clsx";
@@ -22,10 +22,6 @@ export default function Session({
 	const groupName = group && group[0].toUpperCase() + group.slice(1);
 	const path = `session?group=${group}&year=${year}&date=${date}&name=${encodeURIComponent(name)}`;
 
-	const onClick = () => {
-		addPath(path);
-	};
-
 	const href = "#schedule/" + toPath(path);
 
 	const style = {
@@ -45,7 +41,6 @@ export default function Session({
 						isPlaying && styles.playing,
 					)}
 					style={{ color: textColor }}
-					onClick={onClick}
 				>
 					<div className={styles.background} style={style} />
 					{showGroup && (
