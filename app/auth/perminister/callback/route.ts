@@ -1,3 +1,4 @@
+import { logger as structuredLogger } from "@util/api/logger";
 import {
 	isPerministerSessionToken,
 	localUserForPerministerSession,
@@ -6,13 +7,12 @@ import {
 	perministerLogout,
 	perministerSession,
 } from "@util/auth/perminister";
-import { clearSessionCookies } from "@util/auth/session";
-import { logger as structuredLogger } from "@util/api/logger";
 import {
 	matchesPerministerSsoState,
 	perministerSsoCookieName,
 	readPerministerSsoTransaction,
 } from "@util/auth/perministerSso";
+import { clearSessionCookies } from "@util/auth/session";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
@@ -51,7 +51,9 @@ function signInFailureReason(error: unknown): SignInFailureReason {
 		return "account_linked_elsewhere";
 	}
 	if (
-		message.includes("does not have access to the System Concepts organization") ||
+		message.includes(
+			"does not have access to the System Concepts organization",
+		) ||
 		message.includes("role has not been assigned in Perminister")
 	) {
 		return "access_missing";
@@ -69,10 +71,7 @@ function redirectToAccount(
 	reason: SignInFailureReason,
 ) {
 	const response = NextResponse.redirect(
-		new URL(
-			`/#/account?auth=perminister-error&reason=${reason}`,
-			request.url,
-		),
+		new URL(`/#/account?auth=perminister-error&reason=${reason}`, request.url),
 		303,
 	);
 	const cookieName = perministerSsoCookieName(state);

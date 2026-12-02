@@ -98,9 +98,7 @@ export default function Account({ redirect }: any) {
 				if (window.location.hash.includes("auth=perminister-error")) {
 					params.set("force_login", "true");
 				}
-				window.location.assign(
-					`/auth/perminister/start?${params}`,
-				);
+				window.location.assign(`/auth/perminister/start?${params}`);
 				return;
 			}
 			setValidate(true);

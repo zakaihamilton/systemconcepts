@@ -461,11 +461,7 @@ export async function localUserForPerministerSession(
 	}
 
 	let user =
-		boundUser ??
-		legacyUser ??
-		usernameUser ??
-		emailUser ??
-		emailLocalPartUser;
+		boundUser ?? legacyUser ?? usernameUser ?? emailUser ?? emailLocalPartUser;
 	if (!user) {
 		throw new Error("This System Concepts account has not been provisioned.");
 	}

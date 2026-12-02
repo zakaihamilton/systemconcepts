@@ -1,3 +1,4 @@
+import { logger as structuredLogger } from "@util/api/logger";
 import {
 	perministerAuthEnabled,
 	perministerAuthorizationUrl,
@@ -10,7 +11,6 @@ import {
 	sealPerministerSsoTransaction,
 } from "@util/auth/perministerSso";
 import { clearSessionCookies } from "@util/auth/session";
-import { logger as structuredLogger } from "@util/api/logger";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";

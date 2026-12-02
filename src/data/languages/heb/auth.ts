@@ -13,23 +13,28 @@ export default [
 	},
 	{
 		id: "PERMINISTER_ERROR_ACCOUNT_NOT_FOUND",
-		value: "לא נמצא חשבון System Concepts קיים המתאים לכניסה זו. מנהל המערכת צריך לקשר את החשבון.",
+		value:
+			"לא נמצא חשבון System Concepts קיים המתאים לכניסה זו. מנהל המערכת צריך לקשר את החשבון.",
 	},
 	{
 		id: "PERMINISTER_ERROR_ACCOUNT_CONFLICT",
-		value: "הכניסה הזו מתאימה למספר חשבונות System Concepts. יש לפנות למנהל המערכת.",
+		value:
+			"הכניסה הזו מתאימה למספר חשבונות System Concepts. יש לפנות למנהל המערכת.",
 	},
 	{
 		id: "PERMINISTER_ERROR_ACCOUNT_LINKED_ELSEWHERE",
-		value: "חשבון System Concepts זה מקושר לזהות Perminister אחרת. יש לפנות למנהל המערכת.",
+		value:
+			"חשבון System Concepts זה מקושר לזהות Perminister אחרת. יש לפנות למנהל המערכת.",
 	},
 	{
 		id: "PERMINISTER_ERROR_ACCESS_MISSING",
-		value: "לחשבון Perminister זה אין הרשאת גישה פעילה ל-System Concepts. יש לפנות למנהל המערכת.",
+		value:
+			"לחשבון Perminister זה אין הרשאת גישה פעילה ל-System Concepts. יש לפנות למנהל המערכת.",
 	},
 	{
 		id: "PERMINISTER_ERROR_SESSION_INVALID",
-		value: "Perminister החזיר הפעלת התחברות לא תקינה או שפג תוקפה. יש להתחבר שוב.",
+		value:
+			"Perminister החזיר הפעלת התחברות לא תקינה או שפג תוקפה. יש להתחבר שוב.",
 	},
 	{
 		id: "PERMINISTER_ERROR_SERVICE_UNAVAILABLE",
