@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import Session from "./Session";
 
 jest.mock("@util/data/colors", () => ({
@@ -6,7 +6,6 @@ jest.mock("@util/data/colors", () => ({
 }));
 
 jest.mock("@util/domain/views", () => ({
-	addPath: jest.fn(),
 	toPath: jest.fn((path) => path),
 }));
 
@@ -24,10 +23,9 @@ jest.mock("@ui/Link", () => ({
 	),
 }));
 
-const { addPath } = require("@util/domain/views");
 
 describe("DayView Session", () => {
-	it("renders name, type icon, and navigates on click", () => {
+	it("renders name, type icon, and a session link", () => {
 		render(
 			<Session
 				group="ai"
@@ -41,8 +39,8 @@ describe("DayView Session", () => {
 
 		expect(screen.getByText("Talk")).toBeInTheDocument();
 		expect(screen.getByTestId("icon")).toHaveTextContent("video");
-		fireEvent.click(screen.getByText("Talk").closest("a"));
-		expect(addPath).toHaveBeenCalledWith(
+		expect(screen.getByText("Talk").closest("a")).toHaveAttribute(
+			"href",
 			expect.stringContaining("session?group=ai"),
 		);
 	});

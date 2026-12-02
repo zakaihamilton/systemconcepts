@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { useDeviceType } from "@util/browser/styles";
 import { useSessionTextColor } from "@util/data/colors";
-import { addPath, toPath } from "@util/domain/views";
+import { toPath } from "@util/domain/views";
 import Session from "./Session";
 
 jest.mock("@util/browser/styles", () => ({
@@ -11,7 +11,6 @@ jest.mock("@util/data/colors", () => ({
 	useSessionTextColor: jest.fn(() => "#000"),
 }));
 jest.mock("@util/domain/views", () => ({
-	addPath: jest.fn(),
 	toPath: jest.fn((p) => p),
 }));
 jest.mock("@ui/Link", () => ({ children, onClick, href, className }: any) => (
@@ -32,7 +31,7 @@ describe("WeekView Session", () => {
 		asMock(toPath).mockImplementation((p: any) => p);
 	});
 
-	it("renders group and navigates on click", () => {
+	it("renders the group and a session link", () => {
 		render(
 			<Session
 				group="will"
@@ -46,8 +45,10 @@ describe("WeekView Session", () => {
 		);
 		expect(screen.getByText("Will")).toBeInTheDocument();
 		expect(screen.getByText("Talk")).toBeInTheDocument();
-		fireEvent.click(screen.getByText("Talk"));
-		expect(addPath).toHaveBeenCalled();
+		expect(screen.getByText("Talk").closest("a")).toHaveAttribute(
+			"href",
+			expect.stringContaining("session?group=will"),
+		);
 	});
 
 	it("hides group when showGroup is false and applies mobile styles", () => {
