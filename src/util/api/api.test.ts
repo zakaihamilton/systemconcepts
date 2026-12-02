@@ -1,3 +1,7 @@
+import {
+	perministerAuthEnabled,
+	perministerProductAccessForSubject,
+} from "@util/auth/perminister";
 import { checkRateLimit } from "@util/auth/rateLimit";
 import { findRecord } from "@util/storage/mongo";
 import {
@@ -18,6 +22,10 @@ jest.mock("@util/auth/rateLimit", () => ({
 }));
 jest.mock("@util/storage/mongo", () => ({
 	findRecord: jest.fn(),
+}));
+jest.mock("@util/auth/perminister", () => ({
+	perministerAuthEnabled: jest.fn(() => false),
+	perministerProductAccessForSubject: jest.fn(),
 }));
 jest.mock("next/server", () => ({
 	NextResponse: {
@@ -146,6 +154,8 @@ describe("authenticateTokenRequest", () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		__clearAuthCacheForTests();
+		asMock(perministerAuthEnabled).mockReturnValue(false);
+		asMock(perministerProductAccessForSubject).mockReset();
 	});
 
 	function paramsOf(entries: any) {
@@ -173,8 +183,73 @@ describe("authenticateTokenRequest", () => {
 		expect(findRecord).toHaveBeenCalledWith({
 			collectionName: "users",
 			query: { id: "user" },
-			fields: { id: 1, hash: 1, role: 1 },
+			fields: { id: 1, hash: 1, role: 1, perministerSubjectId: 1 },
 		});
+	});
+
+	it("requires active Perminister membership and uses the current catalog role", async () => {
+		asMock(perministerAuthEnabled).mockReturnValue(true);
+		const user = {
+			id: "user",
+			hash: "h1",
+			role: "student",
+			perministerSubjectId: "perminister-subject",
+		};
+		const token = getApiToken(user);
+		asMock(findRecord).mockResolvedValue(user);
+		asMock(perministerProductAccessForSubject).mockResolvedValue({
+			active: true,
+			role: "teacher",
+		});
+
+		await expect(
+			authenticateTokenRequest(paramsOf({ id: user.id, token })),
+		).resolves.toEqual({ ...user, role: "teacher" });
+		expect(perministerProductAccessForSubject).toHaveBeenCalledWith(
+			"perminister-subject",
+		);
+	});
+
+	it.each([
+		["removed product membership", { active: false, role: "teacher" }],
+		["missing System Concepts role", { active: true, role: null }],
+		["visitor role", { active: true, role: "visitor" }],
+	])("denies RSS/API-token access for %s", async (_label, access) => {
+		asMock(perministerAuthEnabled).mockReturnValue(true);
+		const user = {
+			id: "user",
+			hash: "h1",
+			role: "teacher",
+			perministerSubjectId: "perminister-subject",
+		};
+		asMock(findRecord).mockResolvedValue(user);
+		asMock(perministerProductAccessForSubject).mockResolvedValue(access as any);
+
+		await expect(
+			authenticateTokenRequest(
+				paramsOf({ id: user.id, token: getApiToken(user) }),
+			),
+		).resolves.toBeNull();
+	});
+
+	it("denies access when the provider check fails and skips the auth cache", async () => {
+		asMock(perministerAuthEnabled).mockReturnValue(true);
+		const user = {
+			id: "user",
+			hash: "h1",
+			role: "teacher",
+			perministerSubjectId: "perminister-subject",
+		};
+		asMock(findRecord).mockResolvedValue(user);
+		asMock(perministerProductAccessForSubject).mockRejectedValue(
+			new Error("Perminister unavailable"),
+		);
+		const params = paramsOf({ id: user.id, token: getApiToken(user) });
+
+		await expect(authenticateTokenRequest(params)).resolves.toBeNull();
+		await expect(authenticateTokenRequest(params)).resolves.toBeNull();
+		expect(findRecord).toHaveBeenCalledTimes(2);
+		expect(perministerProductAccessForSubject).toHaveBeenCalledTimes(2);
 	});
 
 	it("returns null when the user role is visitor", async () => {

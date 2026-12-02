@@ -1,9 +1,71 @@
 import "server-only";
 
-import { findRecord, listCollection, replaceRecord } from "@util/storage/mongo";
+import {
+	findRecord,
+	insertRecord,
+	listCollection,
+	replaceRecord,
+} from "@util/storage/mongo";
 import { exchangePerministerOidcCode } from "./perministerOidc";
 
 const REQUEST_TIMEOUT_MS = 12_000;
+const SYSTEM_CONCEPTS_PRODUCT_ID = "systemconcepts";
+const SYSTEM_CONCEPTS_ROLES = [
+	"visitor",
+	"student",
+	"upper",
+	"teacher",
+	"admin",
+] as const;
+
+export interface PerministerProductRole {
+	id: string;
+	name: string;
+	role: string;
+	description?: string;
+}
+
+export interface PerministerRosterMember {
+	subjectId: string;
+	email: string | null;
+	firstName: string | null;
+	lastName: string | null;
+	emailVerified: boolean;
+	status: "active";
+	membershipRole: "owner" | "admin" | "member";
+	roleId: string | null;
+	role: string | null;
+	roleName: string | null;
+	legacyAccountId?: string | null;
+	username?: string | null;
+}
+
+export interface PerministerRosterInvitation {
+	invitationId: string;
+	email: string;
+	status: "pending";
+	membershipRole: "admin" | "member";
+	roleId: string | null;
+	role: string | null;
+	roleName: string | null;
+	expiresAt: string;
+}
+
+export interface PerministerProductRoster {
+	members: PerministerRosterMember[];
+	invitations: PerministerRosterInvitation[];
+	roles: PerministerProductRole[];
+}
+
+export class PerministerApiError extends Error {
+	status: number;
+
+	constructor(message: string, status: number) {
+		super(message);
+		this.name = "PerministerApiError";
+		this.status = status;
+	}
+}
 
 export interface PerministerSession {
 	account: {
@@ -186,6 +248,231 @@ function configuredOrganizationId(): string | null {
 	return organizationId;
 }
 
+function requiredOrganizationId(): string {
+	const organizationId = configuredOrganizationId();
+	if (!organizationId) throw new PerministerUnavailableError();
+	return organizationId;
+}
+
+async function perministerApiRequest(
+	path: string,
+	options: {
+		token?: string;
+		method?: string;
+		body?: unknown;
+	} = {},
+): Promise<Record<string, unknown>> {
+	const config = authConfig();
+	const headers: Record<string, string> = {
+		Accept: "application/json",
+		"X-Perminister-Client-Id": config.clientId,
+		"X-Perminister-Client-Secret": config.clientSecret,
+	};
+	if (options.token) headers.Authorization = `Bearer ${options.token}`;
+	if (options.body !== undefined) headers["Content-Type"] = "application/json";
+	let response: Response;
+	try {
+		response = await fetch(new URL(path, config.baseUrl), {
+			method: options.method ?? "GET",
+			headers,
+			...(options.body !== undefined
+				? { body: JSON.stringify(options.body) }
+				: {}),
+			cache: "no-store",
+			redirect: "error",
+			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+		});
+	} catch {
+		throw new PerministerUnavailableError();
+	}
+	const payload = asRecord(await response.json().catch(() => null));
+	if (!response.ok) {
+		if (response.status >= 500) throw new PerministerUnavailableError();
+		const message =
+			typeof payload?.error === "string"
+				? payload.error
+				: response.status === 401
+					? "AUTHENTICATION_REQUIRED"
+					: "ACCESS_DENIED";
+		throw new PerministerApiError(message, response.status);
+	}
+	if (!payload) throw new PerministerUnavailableError();
+	return payload;
+}
+
+function parseProductRoster(
+	value: Record<string, unknown>,
+): PerministerProductRoster {
+	const validRoles = Array.isArray(value.roles)
+		? value.roles.flatMap((item) => {
+				const role = asRecord(item);
+				if (
+					!role ||
+					typeof role.id !== "string" ||
+					typeof role.name !== "string" ||
+					typeof role.role !== "string" ||
+					!SYSTEM_CONCEPTS_ROLES.includes(
+						role.role as (typeof SYSTEM_CONCEPTS_ROLES)[number],
+					)
+				) {
+					return [];
+				}
+				return [
+					{
+						id: role.id,
+						name: role.name,
+						role: role.role,
+						...(typeof role.description === "string"
+							? { description: role.description }
+							: {}),
+					},
+				];
+			})
+		: [];
+	if (!Array.isArray(value.members) || !Array.isArray(value.invitations)) {
+		throw new PerministerUnavailableError();
+	}
+	const members = value.members.flatMap((item) => {
+		const member = asRecord(item);
+		if (
+			!member ||
+			typeof member.subjectId !== "string" ||
+			(member.email !== null && typeof member.email !== "string") ||
+			(member.membershipRole !== "owner" &&
+				member.membershipRole !== "admin" &&
+				member.membershipRole !== "member")
+		) {
+			return [];
+		}
+		return [
+			{
+				subjectId: member.subjectId,
+				email: member.email as string | null,
+				firstName:
+					typeof member.firstName === "string" ? member.firstName : null,
+				lastName: typeof member.lastName === "string" ? member.lastName : null,
+				emailVerified: member.emailVerified === true,
+				status: "active" as const,
+				membershipRole: member.membershipRole as "owner" | "admin" | "member",
+				roleId: typeof member.roleId === "string" ? member.roleId : null,
+				role:
+					typeof member.role === "string" &&
+					SYSTEM_CONCEPTS_ROLES.includes(
+						member.role as (typeof SYSTEM_CONCEPTS_ROLES)[number],
+					)
+						? member.role
+						: null,
+				roleName: typeof member.roleName === "string" ? member.roleName : null,
+				...(typeof member.legacyAccountId === "string"
+					? { legacyAccountId: member.legacyAccountId }
+					: {}),
+				...(typeof member.username === "string"
+					? { username: member.username }
+					: {}),
+			},
+		];
+	});
+	const invitations = value.invitations.flatMap((item) => {
+		const invitation = asRecord(item);
+		if (
+			!invitation ||
+			typeof invitation.invitationId !== "string" ||
+			typeof invitation.email !== "string" ||
+			typeof invitation.expiresAt !== "string"
+		) {
+			return [];
+		}
+		return [
+			{
+				invitationId: invitation.invitationId,
+				email: invitation.email,
+				status: "pending" as const,
+				membershipRole:
+					invitation.membershipRole === "admin"
+						? ("admin" as const)
+						: ("member" as const),
+				roleId:
+					typeof invitation.roleId === "string" ? invitation.roleId : null,
+				role:
+					typeof invitation.role === "string" &&
+					SYSTEM_CONCEPTS_ROLES.includes(
+						invitation.role as (typeof SYSTEM_CONCEPTS_ROLES)[number],
+					)
+						? invitation.role
+						: null,
+				roleName:
+					typeof invitation.roleName === "string" ? invitation.roleName : null,
+				expiresAt: invitation.expiresAt,
+			},
+		];
+	});
+	return { members, invitations, roles: validRoles };
+}
+
+export async function perministerProductRoster(
+	token: string,
+): Promise<PerministerProductRoster> {
+	const organizationId = requiredOrganizationId();
+	const params = new URLSearchParams({ organizationId });
+	return parseProductRoster(
+		await perministerApiRequest(
+			`/api/auth/consumer/product-members?${params.toString()}`,
+			{ token },
+		),
+	);
+}
+
+export async function perministerProductManagerAccess(
+	token: string,
+): Promise<boolean> {
+	const organizationId = requiredOrganizationId();
+	const params = new URLSearchParams({ organizationId });
+	const result = await perministerApiRequest(
+		`/api/auth/consumer/product-members/access?${params.toString()}`,
+		{ token },
+	);
+	return result.canManage === true;
+}
+
+export async function perministerProductAccessForSubject(
+	subjectId: string,
+): Promise<{
+	active: boolean;
+	role: (typeof SYSTEM_CONCEPTS_ROLES)[number] | null;
+}> {
+	const organizationId = requiredOrganizationId();
+	const params = new URLSearchParams({ organizationId, subjectId });
+	const result = await perministerApiRequest(
+		`/api/auth/consumer/product-access?${params.toString()}`,
+	);
+	const role =
+		typeof result.role === "string" &&
+		SYSTEM_CONCEPTS_ROLES.includes(
+			result.role as (typeof SYSTEM_CONCEPTS_ROLES)[number],
+		)
+			? (result.role as (typeof SYSTEM_CONCEPTS_ROLES)[number])
+			: null;
+	return { active: result.active === true, role };
+}
+
+export async function perministerMutateProductRoster(
+	token: string,
+	method: "POST" | "PATCH" | "DELETE",
+	path: string,
+	body?: unknown,
+): Promise<Record<string, unknown>> {
+	const organizationId = requiredOrganizationId();
+	const url = new URL(path, authConfig().baseUrl);
+	url.searchParams.set("organizationId", organizationId);
+	return perministerApiRequest(url.toString(), {
+		token,
+		method,
+		...(body === undefined
+			? {}
+			: { body: { ...asRecord(body), organizationId } }),
+	});
+}
+
 export async function perministerSession(
 	token: string,
 ): Promise<PerministerSession | null> {
@@ -340,40 +627,39 @@ export async function localUserForPerministerSession(
 	session: PerministerSession,
 	options: { verifiedEmail?: string | null } = {},
 ): Promise<any> {
-	const roleOrder = [
-		"visitor",
-		"student",
-		"upper",
-		"teacher",
-		"admin",
-	] as const;
-	const organizationId = configuredOrganizationId();
+	const roleOrder = SYSTEM_CONCEPTS_ROLES;
+	const organizationId = requiredOrganizationId();
 	let assignedRole: (typeof roleOrder)[number] | undefined;
-	if (organizationId) {
-		const organization = session.organizations.find(
-			(item) =>
-				item.organizationId === organizationId &&
-				item.productId === "systemconcepts",
+	const organization = session.organizations.find(
+		(item) =>
+			item.organizationId === organizationId &&
+			item.productId === SYSTEM_CONCEPTS_PRODUCT_ID,
+	);
+	if (!organization) {
+		throw new Error(
+			"This Perminister account does not have access to the System Concepts organization.",
 		);
-		if (!organization) {
-			throw new Error(
-				"This Perminister account does not have access to the System Concepts organization.",
-			);
-		}
-		assignedRole = organization.resourceRoles
-			.filter(
-				(grant) =>
-					grant.scope.kind === "product" &&
-					grant.scope.organizationId.toLowerCase() === organizationId &&
-					grant.scope.productId === "systemconcepts" &&
-					typeof grant.role === "string" &&
-					roleOrder.includes(grant.role as (typeof roleOrder)[number]) &&
-					grant.actions.includes(`systemconcepts:access:${grant.role}`),
-			)
-			.map((grant) => grant.role as (typeof roleOrder)[number])
-			.sort(
-				(left, right) => roleOrder.indexOf(right) - roleOrder.indexOf(left),
-			)[0];
+	}
+	assignedRole = organization.resourceRoles
+		.filter(
+			(grant) =>
+				grant.scope.kind === "product" &&
+				grant.scope.organizationId.toLowerCase() === organizationId &&
+				grant.scope.productId === SYSTEM_CONCEPTS_PRODUCT_ID &&
+				typeof grant.role === "string" &&
+				roleOrder.includes(grant.role as (typeof roleOrder)[number]) &&
+				grant.actions.includes(
+					`${SYSTEM_CONCEPTS_PRODUCT_ID}:access:${grant.role}`,
+				),
+		)
+		.map((grant) => grant.role as (typeof roleOrder)[number])
+		.sort(
+			(left, right) => roleOrder.indexOf(right) - roleOrder.indexOf(left),
+		)[0];
+	if (!assignedRole) {
+		throw new Error(
+			"A System Concepts role has not been assigned in Perminister.",
+		);
 	}
 	const username = session.account.username?.trim().toLowerCase() ?? "";
 	if (username && !/^[a-z0-9_-]{1,254}$/.test(username)) {
@@ -463,7 +749,34 @@ export async function localUserForPerministerSession(
 	let user =
 		boundUser ?? legacyUser ?? usernameUser ?? emailUser ?? emailLocalPartUser;
 	if (!user) {
-		throw new Error("This System Concepts account has not been provisioned.");
+		const id = legacyAccountId ?? session.account.subjectId.toLowerCase();
+		if (!/^[a-z0-9._-]{1,254}$/.test(id) || id.includes("..")) {
+			throw new Error(
+				"This Perminister account has an invalid System Concepts link.",
+			);
+		}
+		const now = new Date();
+		const newUser = {
+			id,
+			firstName: session.account.firstName?.trim() ?? "",
+			lastName: session.account.lastName?.trim() ?? "",
+			email: session.account.email?.trim().toLowerCase() ?? "",
+			role: assignedRole,
+			date: now.toISOString().slice(0, 10),
+			utc: now.getTime(),
+			perministerSubjectId: session.account.subjectId,
+		};
+		try {
+			await insertRecord({ collectionName, record: newUser });
+			user = newUser;
+		} catch {
+			const racedUser = await findRecord({
+				collectionName,
+				query: { perministerSubjectId: session.account.subjectId },
+			});
+			if (!racedUser) throw new PerministerUnavailableError();
+			user = racedUser;
+		}
 	}
 	if (
 		user.perministerSubjectId &&
@@ -471,11 +784,6 @@ export async function localUserForPerministerSession(
 	) {
 		throw new Error(
 			"This System Concepts ID is linked to another Perminister account.",
-		);
-	}
-	if (organizationId && !assignedRole) {
-		throw new Error(
-			"A System Concepts role has not been assigned in Perminister.",
 		);
 	}
 	if (!user.perministerSubjectId) {
@@ -502,8 +810,5 @@ export async function localUserForPerministerSession(
 		}
 		user = linked;
 	}
-	const legacyRole = roleOrder.includes(user.role)
-		? (user.role as (typeof roleOrder)[number])
-		: "visitor";
-	return { ...user, role: assignedRole ?? legacyRole };
+	return { ...user, role: assignedRole };
 }

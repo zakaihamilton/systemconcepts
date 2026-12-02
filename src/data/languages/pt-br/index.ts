@@ -4,6 +4,7 @@ import auth from "./auth";
 import common from "./common";
 import content from "./content";
 import media from "./media";
+import members from "./members";
 import search from "./search";
 import sessions from "./sessions";
 import settings from "./settings";
@@ -26,6 +27,7 @@ export default {
 		...sync,
 		...sessions,
 		...media,
+		...members,
 		...articles,
 		...search,
 	],

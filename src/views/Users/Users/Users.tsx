@@ -15,6 +15,7 @@ import StatusBar from "@widgets/StatusBar";
 import Table from "@widgets/Table";
 import { useCallback, useEffect, useState } from "react";
 import ItemMenu from "../ItemMenu";
+import PerministerRoster from "../PerministerRoster/PerministerRoster";
 import styles from "./Users.module.css";
 export const UsersStoreDefaults = {
 	mode: "",
@@ -30,7 +31,7 @@ export const UsersStoreDefaults = {
 
 export const UsersStore = createStore(UsersStoreDefaults);
 
-export default function Users() {
+function LocalUsers() {
 	const isPhone = useDeviceType() === "phone";
 	const translations = useTranslations();
 	const {
@@ -206,4 +207,11 @@ export default function Users() {
 			depends={[mode, select, translations, viewMode, roleFilter]}
 		/>
 	);
+}
+
+export default function Users() {
+	if (process.env.NEXT_PUBLIC_PERMINISTER_LOGIN_ENABLED === "true") {
+		return <PerministerRoster />;
+	}
+	return <LocalUsers />;
 }

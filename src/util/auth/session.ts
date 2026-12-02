@@ -112,7 +112,13 @@ export function setSessionCookies(response: any, session: any, user: any) {
 }
 
 export function clearSessionCookies(response: any) {
-	for (const name of [SESSION_COOKIE, "id", SESSION_MARKER_COOKIE, "role"]) {
+	for (const name of [
+		SESSION_COOKIE,
+		"id",
+		SESSION_MARKER_COOKIE,
+		"role",
+		"productManager",
+	]) {
 		response.cookies.set(name, "", {
 			httpOnly: name === SESSION_COOKIE,
 			secure: process.env.NODE_ENV === "production",

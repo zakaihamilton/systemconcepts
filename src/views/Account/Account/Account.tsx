@@ -79,6 +79,7 @@ export default function Account({ redirect }: any) {
 			Cookies.set("id", "");
 			Cookies.set("hash", "");
 			Cookies.set("role", "");
+			Cookies.set("productManager", "");
 			idState[1]("");
 
 			// Clear bundle cache on logout

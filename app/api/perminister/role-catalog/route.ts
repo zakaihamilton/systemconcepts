@@ -12,12 +12,12 @@ export async function GET() {
 		{
 			schemaVersion: 1,
 			productId,
-			version: "1.0.0",
+			version: "1.0.1",
 			roles: roleNames.map((role) => ({
 				id: `systemconcepts-${role}`,
 				name:
 					role === "upper"
-						? "Upper school"
+						? "Upper"
 						: role.slice(0, 1).toUpperCase() + role.slice(1),
 				description: `System Concepts ${role} access. Higher roles include the capabilities of lower roles.`,
 				role,

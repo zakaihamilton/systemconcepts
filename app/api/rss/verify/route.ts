@@ -12,6 +12,7 @@ import { logger as structuredLogger } from "@util/api/logger";
 
 import { createHash } from "node:crypto";
 import { authenticateTokenRequest } from "@util/api/api";
+import { perministerAuthEnabled } from "@util/auth/perminister";
 import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
 import { NO_STORE_HEADERS } from "../cache";
@@ -52,7 +53,13 @@ export async function POST(request: any) {
 			return NextResponse.json({ ok: false }, { headers: NO_STORE_HEADERS });
 		}
 
-		const ok = await authenticateCached(String(id), String(token));
+		const params = new URLSearchParams({
+			id: String(id),
+			token: String(token),
+		});
+		const ok = perministerAuthEnabled()
+			? !!(await authenticateTokenRequest(params))
+			: await authenticateCached(String(id), String(token));
 		return NextResponse.json({ ok }, { headers: NO_STORE_HEADERS });
 	} catch (err: any) {
 		structuredLogger.error("[RSS Verify] Unexpected error:", err);

@@ -1,9 +1,14 @@
 import { authenticateTokenRequest } from "@util/api/api";
+import { perministerAuthEnabled } from "@util/auth/perminister";
 import { unstable_cache } from "next/cache";
 import { POST } from "./route";
 
 jest.mock("@util/api/api", () => ({
 	authenticateTokenRequest: jest.fn(),
+}));
+
+jest.mock("@util/auth/perminister", () => ({
+	perministerAuthEnabled: jest.fn(() => false),
 }));
 
 jest.mock("next/cache", () => ({
@@ -66,6 +71,7 @@ describe("POST /api/rss/verify", () => {
 
 	beforeEach(() => {
 		jest.clearAllMocks();
+		asMock(perministerAuthEnabled).mockReturnValue(false);
 		process.env.AWS_SECRET = "internal-secret";
 	});
 
@@ -90,6 +96,23 @@ describe("POST /api/rss/verify", () => {
 			{ revalidate: 60 },
 		);
 		expect(asMock(unstable_cache).mock.calls[0][1]).not.toContain("raw-token");
+		expect(authenticateTokenRequest).toHaveBeenCalledWith(
+			new URLSearchParams({ id: "user-1", token: "raw-token" }),
+		);
+	});
+
+	it("checks Perminister-backed token access without using the cache", async () => {
+		asMock(perministerAuthEnabled).mockReturnValue(true);
+		asMock(authenticateTokenRequest).mockResolvedValue({ id: "user-1" });
+		const response = await POST(
+			makeRequest({
+				internalKey: "internal-secret",
+				body: { id: "user-1", token: "raw-token" },
+			}),
+		);
+
+		expect(await response.json()).toEqual({ ok: true });
+		expect(unstable_cache).not.toHaveBeenCalled();
 		expect(authenticateTokenRequest).toHaveBeenCalledWith(
 			new URLSearchParams({ id: "user-1", token: "raw-token" }),
 		);

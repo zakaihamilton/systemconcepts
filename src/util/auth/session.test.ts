@@ -210,7 +210,7 @@ describe("setSessionCookies / clearSessionCookies", () => {
 		const response = fakeResponse();
 		clearSessionCookies(response);
 
-		expect(response.cookies.set).toHaveBeenCalledTimes(4);
+		expect(response.cookies.set).toHaveBeenCalledTimes(5);
 		for (const call of asMock(response.cookies.set).mock.calls) {
 			expect(call[2].maxAge).toBe(0);
 		}
@@ -221,6 +221,11 @@ describe("setSessionCookies / clearSessionCookies", () => {
 		);
 		expect(response.cookies.set).toHaveBeenCalledWith(
 			"role",
+			"",
+			expect.objectContaining({ httpOnly: false }),
+		);
+		expect(response.cookies.set).toHaveBeenCalledWith(
+			"productManager",
 			"",
 			expect.objectContaining({ httpOnly: false }),
 		);

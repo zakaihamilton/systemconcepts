@@ -309,9 +309,11 @@ describe("data/views", () => {
 				asMock(Cookies.get).mockReturnValue(undefined);
 				expect(page.visible()).toBeFalsy();
 
-				asMock(Cookies.get).mockImplementation((key: any) =>
-					key === "id" || key === "hash" ? "value" : undefined,
-				);
+				asMock(Cookies.get).mockImplementation((key: any) => {
+					if (key === "role") return "admin";
+					if (key === "productManager") return "true";
+					return key === "id" || key === "hash" ? "value" : undefined;
+				});
 				expect(page.visible()).toBeTruthy();
 			}
 			if (page.name) {
@@ -323,11 +325,12 @@ describe("data/views", () => {
 		}
 	});
 
-	it("visible predicates require both id and hash cookies", () => {
+	it("visible predicates require sign-in cookies and the Users page requires admin", () => {
 		const withVisible = pages.filter((p) => typeof p.visible === "function");
 		expect(withVisible.length).toBeGreaterThan(0);
 
 		for (const page of withVisible) {
+			if (page.id === "users") continue;
 			asMock(Cookies.get).mockImplementation((key: any) =>
 				key === "id" ? "x" : undefined,
 			);
@@ -342,6 +345,27 @@ describe("data/views", () => {
 				key === "id" || key === "hash" ? "z" : undefined,
 			);
 			expect(page.visible()).toBeTruthy();
+		}
+
+		const users = withVisible.find((page) => page.id === "users");
+		const originalFlag = process.env.NEXT_PUBLIC_PERMINISTER_LOGIN_ENABLED;
+		delete process.env.NEXT_PUBLIC_PERMINISTER_LOGIN_ENABLED;
+		asMock(Cookies.get).mockImplementation((key: any) => {
+			if (key === "id" || key === "hash") return "signed-in";
+			if (key === "role") return "teacher";
+			return undefined;
+		});
+		expect(users?.visible()).toBeFalsy();
+		asMock(Cookies.get).mockImplementation((key: any) => {
+			if (key === "id" || key === "hash") return "signed-in";
+			if (key === "role") return "admin";
+			return undefined;
+		});
+		expect(users?.visible()).toBeTruthy();
+		if (originalFlag === undefined) {
+			delete process.env.NEXT_PUBLIC_PERMINISTER_LOGIN_ENABLED;
+		} else {
+			process.env.NEXT_PUBLIC_PERMINISTER_LOGIN_ENABLED = originalFlag;
 		}
 	});
 

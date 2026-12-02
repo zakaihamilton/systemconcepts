@@ -5,6 +5,7 @@ import {
 	perministerAuthEnabled,
 	perministerExchangeAuthorizationCode,
 	perministerLogout,
+	perministerProductManagerAccess,
 	perministerSession,
 } from "@util/auth/perminister";
 import {
@@ -151,6 +152,9 @@ export async function GET(request: Request) {
 		const user = await localUserForPerministerSession(session, {
 			verifiedEmail,
 		});
+		const canManageProduct = await perministerProductManagerAccess(
+			exchanged.accessToken,
+		).catch(() => false);
 		const expiry = Date.parse(session.session.expiresAt ?? exchanged.expiresAt);
 		const maxAge = Math.min(
 			30 * 24 * 60 * 60,
@@ -177,6 +181,11 @@ export async function GET(request: Request) {
 		response.cookies.set("id", user.id, cookieOptions);
 		response.cookies.set("hash", "signed-in", cookieOptions);
 		response.cookies.set("role", user.role || "visitor", cookieOptions);
+		response.cookies.set(
+			"productManager",
+			canManageProduct ? "true" : "false",
+			cookieOptions,
+		);
 		response.cookies.set(cookieName, "", {
 			...cookieOptions,
 			maxAge: 0,

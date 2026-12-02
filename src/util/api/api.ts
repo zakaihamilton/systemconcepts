@@ -1,3 +1,7 @@
+import {
+	perministerAuthEnabled,
+	perministerProductAccessForSubject,
+} from "@util/auth/perminister";
 import { checkRateLimit } from "@util/auth/rateLimit";
 import { getTrustedClientIp } from "@util/auth/requestSecurity";
 import { findRecord } from "@util/storage/mongo";
@@ -52,10 +56,14 @@ export function timingSafeEqual(a: any, b: any) {
 }
 
 export function getApiToken(user: any) {
+	const identitySecret = user.hash || user.perministerSubjectId;
+	if (typeof identitySecret !== "string" || !identitySecret) return "";
 	return crypto
 		.createHash("sha256")
 		.update(
-			user.id + user.hash + (process.env.RSS_SECRET || process.env.AWS_SECRET),
+			user.id +
+				identitySecret +
+				(process.env.RSS_SECRET || process.env.AWS_SECRET),
 		)
 		.digest("hex");
 }
@@ -74,23 +82,43 @@ export async function authenticateTokenRequest(searchParams: any) {
 
 	const cacheKey = `${id.toLowerCase()}:${token}`;
 	const now = Date.now();
-	const cached = authCache.get(cacheKey);
+	const useCache = !perministerAuthEnabled();
+	const cached = useCache ? authCache.get(cacheKey) : null;
 	if (cached && cached.expiresAt > now) return cached.user;
 
 	const user = await findRecord({
 		collectionName: "users",
 		query: { id: id.toLowerCase() },
-		fields: { id: 1, hash: 1, role: 1 },
+		fields: { id: 1, hash: 1, role: 1, perministerSubjectId: 1 },
 	});
-	const authenticated =
-		user && user.role !== "visitor" && timingSafeEqual(token, getApiToken(user))
-			? user
-			: null;
+	let authenticated =
+		user && timingSafeEqual(token, getApiToken(user)) ? user : null;
+	if (authenticated && perministerAuthEnabled()) {
+		if (!authenticated.perministerSubjectId) {
+			authenticated = null;
+		} else {
+			try {
+				const access = await perministerProductAccessForSubject(
+					authenticated.perministerSubjectId,
+				);
+				authenticated =
+					access.active && access.role && access.role !== "visitor"
+						? { ...authenticated, role: access.role }
+						: null;
+			} catch {
+				authenticated = null;
+			}
+		}
+	} else if (authenticated?.role === "visitor") {
+		authenticated = null;
+	}
 
-	authCache.set(cacheKey, {
-		user: authenticated,
-		expiresAt: now + AUTH_CACHE_TTL_MS,
-	});
+	if (useCache) {
+		authCache.set(cacheKey, {
+			user: authenticated,
+			expiresAt: now + AUTH_CACHE_TTL_MS,
+		});
+	}
 	return authenticated;
 }
 
