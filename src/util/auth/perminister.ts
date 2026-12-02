@@ -18,14 +18,14 @@ const SYSTEM_CONCEPTS_ROLES = [
 	"admin",
 ] as const;
 
-export interface PerministerProductRole {
+interface PerministerProductRole {
 	id: string;
 	name: string;
 	role: string;
 	description?: string;
 }
 
-export interface PerministerRosterMember {
+interface PerministerRosterMember {
 	subjectId: string;
 	email: string | null;
 	firstName: string | null;
@@ -40,7 +40,7 @@ export interface PerministerRosterMember {
 	username?: string | null;
 }
 
-export interface PerministerRosterInvitation {
+interface PerministerRosterInvitation {
 	invitationId: string;
 	email: string;
 	status: "pending";
