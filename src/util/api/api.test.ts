@@ -162,6 +162,15 @@ describe("authenticateTokenRequest", () => {
 		return new URLSearchParams(entries);
 	}
 
+	function perministerUser(role = "teacher") {
+		return {
+			id: "user",
+			hash: "h1",
+			role,
+			perministerSubjectId: "perminister-subject",
+		};
+	}
+
 	it("returns null when id or token is missing", async () => {
 		await expect(
 			authenticateTokenRequest(paramsOf({ id: "user" })),
@@ -189,12 +198,7 @@ describe("authenticateTokenRequest", () => {
 
 	it("requires active Perminister membership and uses the current catalog role", async () => {
 		asMock(perministerAuthEnabled).mockReturnValue(true);
-		const user = {
-			id: "user",
-			hash: "h1",
-			role: "student",
-			perministerSubjectId: "perminister-subject",
-		};
+		const user = perministerUser("student");
 		const token = getApiToken(user);
 		asMock(findRecord).mockResolvedValue(user);
 		asMock(perministerProductAccessForSubject).mockResolvedValue({
@@ -216,12 +220,7 @@ describe("authenticateTokenRequest", () => {
 		["visitor role", { active: true, role: "visitor" }],
 	])("denies RSS/API-token access for %s", async (_label, access) => {
 		asMock(perministerAuthEnabled).mockReturnValue(true);
-		const user = {
-			id: "user",
-			hash: "h1",
-			role: "teacher",
-			perministerSubjectId: "perminister-subject",
-		};
+		const user = perministerUser();
 		asMock(findRecord).mockResolvedValue(user);
 		asMock(perministerProductAccessForSubject).mockResolvedValue(access as any);
 
@@ -234,12 +233,7 @@ describe("authenticateTokenRequest", () => {
 
 	it("denies access when the provider check fails and skips the auth cache", async () => {
 		asMock(perministerAuthEnabled).mockReturnValue(true);
-		const user = {
-			id: "user",
-			hash: "h1",
-			role: "teacher",
-			perministerSubjectId: "perminister-subject",
-		};
+		const user = perministerUser();
 		asMock(findRecord).mockResolvedValue(user);
 		asMock(perministerProductAccessForSubject).mockRejectedValue(
 			new Error("Perminister unavailable"),
