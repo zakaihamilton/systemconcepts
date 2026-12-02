@@ -15,15 +15,7 @@ jest.mock("next/cache", () => ({
 	unstable_cache: jest.fn((callback) => callback),
 }));
 
-jest.mock("next/server", () => ({
-	NextResponse: {
-		json: (body: any, init: ResponseInit = {}) => ({
-			status: init.status ?? 200,
-			headers: new Headers(init.headers),
-			json: async () => body,
-		}),
-	},
-}));
+
 function makeRequest({ internalKey, body }: any) {
 	return {
 		headers: {
