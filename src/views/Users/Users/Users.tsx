@@ -17,7 +17,7 @@ import { useCallback, useEffect, useState } from "react";
 import ItemMenu from "../ItemMenu";
 import PerministerRoster from "../PerministerRoster/PerministerRoster";
 import styles from "./Users.module.css";
-export const UsersStoreDefaults = {
+const UsersStoreDefaults = {
 	mode: "",
 	name: "",
 	select: null,
