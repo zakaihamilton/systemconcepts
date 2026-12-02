@@ -16,10 +16,7 @@ jest.mock("next/cache", () => ({
 }));
 
 jest.mock("next/server", () => {
-	const NextResponse: any = function (
-		body: any,
-		init: ResponseInit = {},
-	) {
+	const NextResponse: any = function (body: any, init: ResponseInit = {}) {
 		const headers = new Map(
 			Object.entries(init.headers ?? {}).map(([name, value]) => [
 				name.toLowerCase(),
@@ -32,8 +29,7 @@ jest.mock("next/server", () => {
 			headers: {
 				get: (name: string) => headers.get(name.toLowerCase()) ?? null,
 			},
-			json: async () =>
-				typeof body === "string" ? JSON.parse(body) : body,
+			json: async () => (typeof body === "string" ? JSON.parse(body) : body),
 		};
 	};
 	NextResponse.json = (body: any, init: ResponseInit = {}) =>
