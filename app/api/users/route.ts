@@ -19,6 +19,28 @@ export const dynamic = "force-dynamic";
 
 const collectionName = "users";
 
+const protectedUserFields = [
+	"hash",
+	"salt",
+	"role",
+	"credentials",
+	"perministerSubjectId",
+	"resetToken",
+	"resetTokenExpiry",
+	"date",
+	"utc",
+];
+
+function preserveProtectedUserFields(records: any[], existing: any) {
+	for (const record of records) {
+		for (const field of protectedUserFields) {
+			record[field] = existing[field];
+		}
+		delete record.password;
+		delete record.rssToken;
+	}
+}
+
 async function handleUsers(request: any) {
 	try {
 		if (request.method !== "GET") assertSameOrigin(request);
@@ -63,23 +85,7 @@ async function handleUsers(request: any) {
 				) {
 					throw "ACCESS_DENIED";
 				}
-				for (const record of records) {
-					for (const field of [
-						"hash",
-						"salt",
-						"role",
-						"credentials",
-						"perministerSubjectId",
-						"resetToken",
-						"resetTokenExpiry",
-						"date",
-						"utc",
-					]) {
-						record[field] = existing[field];
-					}
-					delete record.password;
-					delete record.rssToken;
-				}
+				preserveProtectedUserFields(records, existing);
 			}
 		} else if (!roleAuth(user && user.role, "admin")) {
 			if (!queryId) throw "ACCESS_DENIED";
@@ -102,23 +108,7 @@ async function handleUsers(request: any) {
 					records.some((record: any) => record.role !== existing.role)
 				)
 					throw "ACCESS_DENIED";
-				for (const record of records) {
-					for (const field of [
-						"hash",
-						"salt",
-						"role",
-						"credentials",
-						"perministerSubjectId",
-						"resetToken",
-						"resetTokenExpiry",
-						"date",
-						"utc",
-					]) {
-						record[field] = existing[field];
-					}
-					delete record.password;
-					delete record.rssToken;
-				}
+				preserveProtectedUserFields(records, existing);
 			}
 		} else if (request.method === "PUT") {
 			for (const record of records) {
