@@ -286,8 +286,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/API/API/API.tsx",
-      "line": 37,
-      "message": "Duplicated block: 31 lines between views/API/API/API.tsx and views/Podcast/Podcast/Podcast.tsx"
+      "line": 37
     },
     {
       "fingerprint": "066d8e17bb94135dd0541066",
@@ -332,8 +331,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/Account/Account/Account.module.css",
-      "line": 96,
-      "message": "Duplicated block: 17 lines between views/Account/Account/Account.module.css and views/User/User/User.module.css"
+      "line": 96
     },
     {
       "fingerprint": "08bf00042dda881915732726",
@@ -567,8 +565,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/Account/Account/Account.module.css",
-      "line": 102,
-      "message": "Duplicated block: 8 lines between views/Account/Account/Account.module.css and views/Account/Account/Account.module.css"
+      "line": 102
     },
     {
       "fingerprint": "1066064c962249f5cef3ae1f",
@@ -783,8 +780,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "sync/steps/download/downloadSingleFile.ts",
-      "line": 16,
-      "message": "Duplicated block: 9 lines between sync/steps/download/downloadSingleFile.ts and util/domain/updateSessions/sessionMetadataClient.ts"
+      "line": 16
     },
     {
       "fingerprint": "15e68552984af937a467beff",
@@ -811,8 +807,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "util/domain/sessions/filterSessions.test.tsx",
-      "line": 116,
-      "message": "Duplicated block: 8 lines between util/domain/sessions/filterSessions.test.tsx and util/domain/sessions/filterSessions.test.tsx"
+      "line": 116
     },
     {
       "fingerprint": "163a764c3a8074b5bbff5f2e",
@@ -937,8 +932,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "util/storage/aws/objects.ts",
-      "line": 196,
-      "message": "Duplicated block: 18 lines between util/storage/aws/objects.ts and util/storage/wasabi.ts"
+      "line": 196
     },
     {
       "fingerprint": "18c9f1658366286d1f9fdad3",
@@ -1242,8 +1236,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/User/User/User.test.tsx",
-      "line": 192,
-      "message": "Duplicated block: 9 lines between views/User/User/User.test.tsx and views/User/User/User.test.tsx"
+      "line": 192
     },
     {
       "fingerprint": "216ea3bd1646272b7f5246f0",
@@ -1547,8 +1540,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/Account/Account/Account.tsx",
-      "line": 169,
-      "message": "Duplicated block: 8 lines between views/Account/Account/Account.tsx and views/ChangePassword/ChangePassword/ChangePassword.tsx"
+      "line": 169
     },
     {
       "fingerprint": "2d846924b02e1b1dc79bb5f1",
@@ -1763,8 +1755,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "util/domain/sessions.test.tsx",
-      "line": 36,
-      "message": "Duplicated block: 13 lines between util/domain/sessions.test.tsx and util/domain/sessions/personalMetadata.test.tsx"
+      "line": 36
     },
     {
       "fingerprint": "377e618d9973ebb1f8ccbd70",
@@ -2300,8 +2291,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/ChangePassword/ChangePassword/ChangePassword.test.tsx",
-      "line": 12,
-      "message": "Duplicated block: 12 lines between views/ChangePassword/ChangePassword/ChangePassword.test.tsx and views/SignUp/SignUp/SignUp.test.tsx"
+      "line": 12
     },
     {
       "fingerprint": "47ed89c3e177926eff54b03d",
@@ -2409,8 +2399,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "util/domain/sessions/personalMetadata.test.tsx",
-      "line": 30,
-      "message": "Duplicated block: 19 lines between util/domain/sessions/personalMetadata.test.tsx and util/domain/sessions/personalMetadata.test.tsx"
+      "line": 30
     },
     {
       "fingerprint": "4b7bac4a778c9b0f3173d8c1",
@@ -2428,8 +2417,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/Research/ResearchNavigation.test.tsx",
-      "line": 141,
-      "message": "Duplicated block: 11 lines between views/Research/ResearchNavigation.test.tsx and views/Research/ResearchNavigation.test.tsx"
+      "line": 141
     },
     {
       "fingerprint": "4c63a3ae0a19a62a4107567e",
@@ -2501,8 +2489,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/Sessions/Sessions/SessionsList.module.css",
-      "line": 21,
-      "message": "Duplicated block: 9 lines between views/Sessions/Sessions/SessionsList.module.css and views/Sessions/Sessions/SessionsList.module.css"
+      "line": 21
     },
     {
       "fingerprint": "4d4419ec7052d5c604ca3313",
@@ -2520,8 +2507,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/Research/Research.test.tsx",
-      "line": 411,
-      "message": "Duplicated block: 8 lines between views/Research/Research.test.tsx and views/Research/ResearchNavigation.test.tsx"
+      "line": 411
     },
     {
       "fingerprint": "4e1df8f55ffc8f936a90f0d4",
@@ -2548,8 +2534,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "util/domain/sessions/filterSessions.test.tsx",
-      "line": 72,
-      "message": "Duplicated block: 10 lines between util/domain/sessions/filterSessions.test.tsx and util/domain/sessions/filterSessions.test.tsx"
+      "line": 72
     },
     {
       "fingerprint": "4f12f4f40004bae326e261f2",
@@ -2673,8 +2658,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/Sessions/Sessions/SessionsList.module.css",
-      "line": 9,
-      "message": "Duplicated block: 13 lines between views/Sessions/Sessions/SessionsList.module.css and views/Sessions/Sessions/SessionsList.module.css"
+      "line": 9
     },
     {
       "fingerprint": "522e0b76d6c8162c2427e9dc",
@@ -2845,8 +2829,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/Sessions/Sessions/SessionsList.module.css",
-      "line": 1,
-      "message": "Duplicated block: 9 lines between views/Sessions/Sessions/SessionsList.module.css and views/Sessions/Sessions/SessionsList.module.css"
+      "line": 1
     },
     {
       "fingerprint": "539bfd5faafd36bc9ba3d1f7",
@@ -3683,8 +3666,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/Research/ResearchNavigation.test.tsx",
-      "line": 140,
-      "message": "Duplicated block: 13 lines between views/Research/ResearchNavigation.test.tsx and views/Research/ResearchNavigation.test.tsx"
+      "line": 140
     },
     {
       "fingerprint": "6da4002fef7511af43555e7e",
@@ -3774,8 +3756,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "util/domain/sessionsTestSetup.tsx",
-      "line": 9,
-      "message": "Duplicated block: 13 lines between util/domain/sessionsTestSetup.tsx and util/domain/updateSessions/index.test.tsx"
+      "line": 9
     },
     {
       "fingerprint": "6fb156d9b4217f4669e69925",
@@ -3901,8 +3882,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "util/domain/sessions/useSessions.tsx",
-      "line": 179,
-      "message": "Duplicated block: 10 lines between util/domain/sessions/useSessions.tsx and views/Schedule/Schedule/Schedule.tsx"
+      "line": 179
     },
     {
       "fingerprint": "72bfe2361dcf9d1c4cfd9434",
@@ -4208,8 +4188,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "util/storage/aws/handleRequest.ts",
-      "line": 13,
-      "message": "Duplicated block: 17 lines between util/storage/aws/handleRequest.ts and util/storage/wasabi.ts"
+      "line": 13
     },
     {
       "fingerprint": "7abba5ca53760aad808c66e9",
@@ -4254,8 +4233,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/API/API/SessionsApiDocsView.tsx",
-      "line": 56,
-      "message": "Duplicated block: 12 lines between views/API/API/SessionsApiDocsView.tsx and views/Podcast/Podcast/Podcast.tsx"
+      "line": 56
     },
     {
       "fingerprint": "7b99f5f2ac0dad371f1ea85a",
@@ -4344,8 +4322,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/Tags/Library/tagMutations.ts",
-      "line": 33,
-      "message": "Duplicated block: 8 lines between views/Tags/Library/tagMutations.ts and views/Tags/Library/tagMutations.ts"
+      "line": 33
     },
     {
       "fingerprint": "7e2e470e53f7fe37bee69e67",
@@ -4489,8 +4466,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "util/domain/sessions.test.tsx",
-      "line": 135,
-      "message": "Duplicated block: 7 lines between util/domain/sessions.test.tsx and util/domain/sessions.test.tsx"
+      "line": 135
     },
     {
       "fingerprint": "825e2ff3b05963369239b97b",
@@ -4723,8 +4699,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "util/domain/sessions/useSessions.tsx",
-      "line": 157,
-      "message": "Duplicated block: 6 lines between util/domain/sessions/useSessions.tsx and views/Sessions/FilterBar/filterDefinitions.tsx"
+      "line": 157
     },
     {
       "fingerprint": "87b64aef20ff1ebb5a65b129",
@@ -5422,8 +5397,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "data/languages/eng/articles.ts",
-      "line": 433,
-      "message": "Duplicated block: 33 lines between data/languages/eng/articles.ts and data/languages/heb/articles.ts"
+      "line": 433
     },
     {
       "fingerprint": "9ee2309f8f3807719c330b6f",
@@ -5693,8 +5667,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/Research/ResearchFilters.test.tsx",
-      "line": 18,
-      "message": "Duplicated block: 8 lines between views/Research/ResearchFilters.test.tsx and views/Research/ResearchLifecycle.test.tsx"
+      "line": 18
     },
     {
       "fingerprint": "a9246dacbab6ad2d582e5256",
@@ -5712,8 +5685,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/Research/ResearchNavigation.test.tsx",
-      "line": 354,
-      "message": "Duplicated block: 8 lines between views/Research/ResearchNavigation.test.tsx and views/Research/ResearchNavigation.test.tsx"
+      "line": 354
     },
     {
       "fingerprint": "ac26066e7a72bced8bcf6c78",
@@ -5902,8 +5874,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/Research/Research.test.tsx",
-      "line": 112,
-      "message": "Duplicated block: 10 lines between views/Research/Research.test.tsx and views/Research/Research.test.tsx"
+      "line": 112
     },
     {
       "fingerprint": "b002a1ae2ba0665924e15caf",
@@ -6270,8 +6241,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/API/API/SessionsApiDocs.module.css",
-      "line": 25,
-      "message": "Duplicated block: 82 lines between views/API/API/SessionsApiDocs.module.css and views/Podcast/Podcast/Podcast.module.css"
+      "line": 25
     },
     {
       "fingerprint": "b839b2a2e7d681624f4c6ec4",
@@ -6343,8 +6313,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "util/storage/aws/objects.ts",
-      "line": 240,
-      "message": "Duplicated block: 11 lines between util/storage/aws/objects.ts and util/storage/wasabi.ts"
+      "line": 240
     },
     {
       "fingerprint": "ba686e11853e5c3db504e4f9",
@@ -6488,8 +6457,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "util/domain/sessions.test.tsx",
-      "line": 314,
-      "message": "Duplicated block: 10 lines between util/domain/sessions.test.tsx and util/domain/sessions.test.tsx"
+      "line": 314
     },
     {
       "fingerprint": "be958e88e9544988bf475717",
@@ -6828,8 +6796,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/Account/Account/Account.tsx",
-      "line": 177,
-      "message": "Duplicated block: 7 lines between views/Account/Account/Account.tsx and views/SignUp/SignUp/SignUp.tsx"
+      "line": 177
     },
     {
       "fingerprint": "c9b1edd6f55e018405f5e8f8",
@@ -6910,8 +6877,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/User/User/User.test.tsx",
-      "line": 101,
-      "message": "Duplicated block: 10 lines between views/User/User/User.test.tsx and views/User/User/User.test.tsx"
+      "line": 101
     },
     {
       "fingerprint": "cb5c7696770d9680f35f8406",
@@ -6938,8 +6904,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "components/SideBar/LibraryTree/buildLibraryTree.ts",
-      "line": 49,
-      "message": "Duplicated block: 13 lines between components/SideBar/LibraryTree/buildLibraryTree.ts and views/Library/Library/sortLibraryTags.ts"
+      "line": 49
     },
     {
       "fingerprint": "cc7edfadfce288a7bd3e6ed7",
@@ -7002,8 +6967,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "components/SideBar/LibraryTree/LibraryTree.tsx",
-      "line": 186,
-      "message": "Duplicated block: 12 lines between components/SideBar/LibraryTree/LibraryTree.tsx and views/Library/Tags/Tags.tsx"
+      "line": 186
     },
     {
       "fingerprint": "ce0ec74f3d28c3c5d58a36eb",
@@ -7102,8 +7066,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "util/domain/sessions/filterSessions.test.tsx",
-      "line": 138,
-      "message": "Duplicated block: 10 lines between util/domain/sessions/filterSessions.test.tsx and util/domain/sessions/filterSessions.test.tsx"
+      "line": 138
     },
     {
       "fingerprint": "d0f2f8931318efd25412c2e1",
@@ -7282,8 +7245,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "util/storage/aws/objects.ts",
-      "line": 127,
-      "message": "Duplicated block: 10 lines between util/storage/aws/objects.ts and util/storage/wasabi.ts"
+      "line": 127
     },
     {
       "fingerprint": "d623df2c1c5112fa7e689f00",
@@ -7381,8 +7343,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "util/storage/aws/objects.ts",
-      "line": 213,
-      "message": "Duplicated block: 20 lines between util/storage/aws/objects.ts and util/storage/wasabi.ts"
+      "line": 213
     },
     {
       "fingerprint": "d83a5f6a827d3738d86f4aa5",
@@ -7454,8 +7415,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/Tags/Library/Library.tsx",
-      "line": 137,
-      "message": "Duplicated block: 12 lines between views/Tags/Library/Library.tsx and views/Tags/Sessions/Sessions.tsx"
+      "line": 137
     },
     {
       "fingerprint": "db7cd6a5b737ae297d26a3ff",
@@ -7527,8 +7487,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "util/storage/storage/hooks.ts",
-      "line": 159,
-      "message": "Duplicated block: 11 lines between util/storage/storage/hooks.ts and util/storage/storage/hooks.ts"
+      "line": 159
     },
     {
       "fingerprint": "de201ebdae6a5bf900902faf",
@@ -7645,8 +7604,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "sync/steps/applyRemoteTombstones.ts",
-      "line": 62,
-      "message": "Duplicated block: 12 lines between sync/steps/applyRemoteTombstones.ts and sync/steps/downloadUpdates.ts"
+      "line": 62
     },
     {
       "fingerprint": "e0c3b24e3e84a5186070de7e",
@@ -7906,8 +7864,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "api/sessions/route.test.ts",
-      "line": 25,
-      "message": "Duplicated block: 38 lines between api/sessions/route.test.ts and api/wasabi/route.test.ts"
+      "line": 25
     },
     {
       "fingerprint": "e94ded40439abde7966ae64a",
@@ -8284,8 +8241,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "util/domain/sessions.test.tsx",
-      "line": 307,
-      "message": "Duplicated block: 16 lines between util/domain/sessions.test.tsx and util/domain/sessions.test.tsx"
+      "line": 307
     },
     {
       "fingerprint": "f4c81bc439499238c5c0c61a",
@@ -8393,8 +8349,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/Account/Account/Account.tsx",
-      "line": 204,
-      "message": "Duplicated block: 13 lines between views/Account/Account/Account.tsx and views/SignUp/SignUp/SignUp.tsx"
+      "line": 204
     },
     {
       "fingerprint": "f73b57c0f57669d7ab041e49",
@@ -8502,8 +8457,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "views/Groups/ProgressDialog/ProgressDialog.module.css",
-      "line": 165,
-      "message": "Duplicated block: 17 lines between views/Groups/ProgressDialog/ProgressDialog.module.css and views/Groups/ProgressDialog/SyncLogPanel.module.css"
+      "line": 165
     },
     {
       "fingerprint": "fa14bd09b6fc555d0da4ac73",
@@ -8611,8 +8565,7 @@
       "type": "duplication",
       "scope": ".",
       "file": "components/SideBar/LibraryTree/LibraryTree.test.tsx",
-      "line": 400,
-      "message": "Duplicated block: 6 lines between components/SideBar/LibraryTree/LibraryTree.test.tsx and views/Library/Library/Library.test.tsx"
+      "line": 400
     },
     {
       "fingerprint": "fee6a057e133535433fd5b4c",
