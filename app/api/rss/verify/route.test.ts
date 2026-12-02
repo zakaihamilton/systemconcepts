@@ -15,47 +15,15 @@ jest.mock("next/cache", () => ({
 	unstable_cache: jest.fn((callback) => callback),
 }));
 
-jest.mock("next/server", () => {
-	class TestHeaders {
-		values: Map<string, string>;
-
-		constructor(values = {}) {
-			this.values = new Map(
-				Object.entries(values).map(([key, value]) => [
-					key.toLowerCase(),
-					String(value),
-				]),
-			);
-		}
-
-		get(name: any) {
-			return this.values.get(name.toLowerCase()) ?? null;
-		}
-	}
-
-	class TestResponse {
-		body: any;
-		status: number;
-		headers: TestHeaders;
-
-		constructor(body: any, init: ResponseInit = {}) {
-			this.body = body;
-			this.status = init.status || 200;
-			this.headers = new TestHeaders(init.headers);
-		}
-
-		async json() {
-			return JSON.parse(this.body);
-		}
-
-		static json(body: any, init: ResponseInit = {}) {
-			return new TestResponse(JSON.stringify(body), init);
-		}
-	}
-
-	return { NextResponse: TestResponse };
-});
-
+jest.mock("next/server", () => ({
+	NextResponse: {
+		json: (body: any, init: ResponseInit = {}) => ({
+			status: init.status ?? 200,
+			headers: new Headers(init.headers),
+			json: async () => body,
+		}),
+	},
+}));
 function makeRequest({ internalKey, body }: any) {
 	return {
 		headers: {
@@ -64,6 +32,13 @@ function makeRequest({ internalKey, body }: any) {
 		},
 		json: async () => body,
 	};
+}
+
+function verifyTokenRequest() {
+	return makeRequest({
+		internalKey: "internal-secret",
+		body: { id: "user-1", token: "raw-token" },
+	});
 }
 
 describe("POST /api/rss/verify", () => {
@@ -81,12 +56,7 @@ describe("POST /api/rss/verify", () => {
 
 	it("caches token verification by id and a token digest", async () => {
 		asMock(authenticateTokenRequest).mockResolvedValue({ id: "user-1" });
-		const response = await POST(
-			makeRequest({
-				internalKey: "internal-secret",
-				body: { id: "user-1", token: "raw-token" },
-			}),
-		);
+		const response = await POST(verifyTokenRequest());
 
 		expect(await response.json()).toEqual({ ok: true });
 		expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -104,12 +74,7 @@ describe("POST /api/rss/verify", () => {
 	it("checks Perminister-backed token access without using the cache", async () => {
 		asMock(perministerAuthEnabled).mockReturnValue(true);
 		asMock(authenticateTokenRequest).mockResolvedValue({ id: "user-1" });
-		const response = await POST(
-			makeRequest({
-				internalKey: "internal-secret",
-				body: { id: "user-1", token: "raw-token" },
-			}),
-		);
+		const response = await POST(verifyTokenRequest());
 
 		expect(await response.json()).toEqual({ ok: true });
 		expect(unstable_cache).not.toHaveBeenCalled();
@@ -156,12 +121,7 @@ describe("POST /api/rss/verify", () => {
 	it("returns ok false for unexpected verification errors", async () => {
 		asMock(authenticateTokenRequest).mockRejectedValue(new Error("db down"));
 
-		const response = await POST(
-			makeRequest({
-				internalKey: "internal-secret",
-				body: { id: "user-1", token: "raw-token" },
-			}),
-		);
+		const response = await POST(verifyTokenRequest());
 
 		expect(await response.json()).toEqual({ ok: false });
 	});
