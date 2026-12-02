@@ -1,10 +1,7 @@
-import {
-	DeleteObjectCommand,
-	DeleteObjectsCommand,
-	ListObjectsV2Command,
-} from "@aws-sdk/client-s3";
+import { getApiToken } from "@util/api/api";
 import { logger as structuredLogger } from "@util/api/logger";
 import { getSafeError } from "@util/api/safeError";
+import { deleteLocalUserData } from "@util/auth/localUserData";
 import { isValidNewPassword } from "@util/auth/passwordPolicy";
 import { perministerAuthEnabled } from "@util/auth/perminister";
 import { assertSameOrigin } from "@util/auth/requestSecurity";
@@ -14,76 +11,42 @@ import {
 	getSessionUser,
 	revokeAllSessions,
 } from "@util/auth/session";
-import { getS3 } from "@util/storage/aws";
-import { findRecord, getCollection, handleRequest } from "@util/storage/mongo";
+import { findRecord, handleRequest } from "@util/storage/mongo";
 import { hash as bcryptHash } from "bcryptjs";
-import crypto from "crypto";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
 const collectionName = "users";
 
-async function deleteUserData(userId: string) {
-	const id = userId.trim().toLowerCase();
-	if (!/^[a-z0-9._-]{1,254}$/.test(id) || id.includes("..")) {
-		throw "INVALID_USER_ID";
-	}
+const protectedUserFields = [
+	"hash",
+	"salt",
+	"role",
+	"credentials",
+	"perministerSubjectId",
+	"resetToken",
+	"resetTokenExpiry",
+	"date",
+	"utc",
+];
 
-	const personalCollection = await getCollection({
-		collectionName: `fs_${id}`,
-	});
-	await personalCollection.deleteMany({});
-
-	const bucket = process.env.AWS_BUCKET;
-	if (bucket) {
-		const s3 = await getS3({});
-		const prefix = `personal/${id}/`;
-		const objectsToDelete: { Key: string }[] = [];
-		let continuationToken: string | undefined;
-		do {
-			const page = await s3.send(
-				new ListObjectsV2Command({
-					Bucket: bucket,
-					Prefix: prefix,
-					ContinuationToken: continuationToken,
-				}),
-			);
-			for (const item of page.Contents ?? []) {
-				const key = item.Key;
-				if (typeof key === "string" && key.startsWith(prefix)) {
-					objectsToDelete.push({ Key: key });
-				}
-			}
-			continuationToken = page.NextContinuationToken;
-		} while (continuationToken);
-
-		for (let offset = 0; offset < objectsToDelete.length; offset += 1000) {
-			const deleted = await s3.send(
-				new DeleteObjectsCommand({
-					Bucket: bucket,
-					Delete: {
-						Objects: objectsToDelete.slice(offset, offset + 1000),
-						Quiet: true,
-					},
-				}),
-			);
-			if (deleted.Errors?.length) {
-				throw new Error("PERSONAL_STORAGE_CLEANUP_FAILED");
-			}
+function preserveProtectedUserFields(records: any[], existing: any) {
+	for (const record of records) {
+		for (const field of protectedUserFields) {
+			record[field] = existing[field];
 		}
-
-		await s3.send(
-			new DeleteObjectCommand({ Bucket: bucket, Key: `personal/${id}` }),
-		);
+		delete record.password;
+		delete record.rssToken;
 	}
-
-	await revokeAllSessions(id);
 }
 
 async function handleUsers(request: any) {
 	try {
 		if (request.method !== "GET") assertSameOrigin(request);
+		if (request.method === "DELETE" && perministerAuthEnabled()) {
+			throw "USE_RETAINED_DATA_PURGE";
+		}
 		const user = await getSessionUser(request);
 		const id = user.id;
 		const queryId = request.headers.get("id");
@@ -105,7 +68,26 @@ async function handleUsers(request: any) {
 				: [body];
 		if (isWrite && !Array.isArray(records)) throw "INVALID_REQUEST";
 
-		if (!roleAuth(user && user.role, "admin")) {
+		if (perministerAuthEnabled()) {
+			if (!queryId || decodeURIComponent(queryId) !== id) {
+				throw "ACCESS_DENIED";
+			}
+			if (isWrite) {
+				const existing = await findRecord({
+					query: { id },
+					collectionName,
+				});
+				if (
+					request.method !== "PUT" ||
+					!existing ||
+					!records.length ||
+					records.some((record: any) => !record || record.id !== id)
+				) {
+					throw "ACCESS_DENIED";
+				}
+				preserveProtectedUserFields(records, existing);
+			}
+		} else if (!roleAuth(user && user.role, "admin")) {
 			if (!queryId) throw "ACCESS_DENIED";
 			const parsedId = decodeURIComponent(queryId);
 			if (parsedId !== id) throw "ACCESS_DENIED";
@@ -126,23 +108,7 @@ async function handleUsers(request: any) {
 					records.some((record: any) => record.role !== existing.role)
 				)
 					throw "ACCESS_DENIED";
-				for (const record of records) {
-					for (const field of [
-						"hash",
-						"salt",
-						"role",
-						"credentials",
-						"perministerSubjectId",
-						"resetToken",
-						"resetTokenExpiry",
-						"date",
-						"utc",
-					]) {
-						record[field] = existing[field];
-					}
-					delete record.password;
-					delete record.rssToken;
-				}
+				preserveProtectedUserFields(records, existing);
 			}
 		} else if (request.method === "PUT") {
 			for (const record of records) {
@@ -198,7 +164,8 @@ async function handleUsers(request: any) {
 		};
 		if (request.method === "DELETE") {
 			for (const record of req.body) {
-				if (typeof record?.id === "string") await deleteUserData(record.id);
+				if (typeof record?.id === "string")
+					await deleteLocalUserData(record.id);
 			}
 		}
 
@@ -206,7 +173,7 @@ async function handleUsers(request: any) {
 		const sanitizeUser = (user: any) => {
 			if (!user || typeof user.id !== "string") return user;
 			const {
-				hash,
+				hash: _hash,
 				salt: _salt,
 				resetToken: _resetToken,
 				resetTokenExpiry: _resetTokenExpiry,
@@ -214,12 +181,7 @@ async function handleUsers(request: any) {
 				perministerSubjectId: _perministerSubjectId,
 				...rest
 			} = user;
-			const rssToken = crypto
-				.createHash("sha256")
-				.update(
-					user.id + hash + (process.env.RSS_SECRET || process.env.AWS_SECRET),
-				)
-				.digest("hex");
+			const rssToken = getApiToken(user);
 			return { ...rest, rssToken };
 		};
 		const sanitizedResult = Array.isArray(result)

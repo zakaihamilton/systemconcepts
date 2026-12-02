@@ -187,7 +187,12 @@ export default [
 		name: "USERS",
 		Icon: PeopleIcon,
 		Component: Users,
-		visible: () => Cookies.get("id") && Cookies.get("hash"),
+		visible: () =>
+			process.env.NEXT_PUBLIC_PERMINISTER_LOGIN_ENABLED === "true"
+				? Cookies.get("productManager") === "true"
+				: Cookies.get("id") &&
+					Cookies.get("hash") &&
+					Cookies.get("role") === "admin",
 	},
 	{
 		id: "user",

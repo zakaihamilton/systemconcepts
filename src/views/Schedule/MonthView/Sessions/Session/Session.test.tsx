@@ -1,13 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { useSessionTextColor } from "@util/data/colors";
-import { addPath, toPath } from "@util/domain/views";
+import { toPath } from "@util/domain/views";
 import Session from "./Session";
 
 jest.mock("@util/data/colors", () => ({
 	useSessionTextColor: jest.fn(() => "#000"),
 }));
 jest.mock("@util/domain/views", () => ({
-	addPath: jest.fn(),
 	toPath: jest.fn((p) => p),
 }));
 jest.mock("@ui/Link", () => ({ children, onClick, href }: any) => (
@@ -24,7 +23,7 @@ describe("MonthView Sessions Session", () => {
 		asMock(toPath).mockImplementation((p: any) => p);
 	});
 
-	it("renders name, group, and navigates", () => {
+	it("renders the name, group, and a session link", () => {
 		render(
 			<Session
 				group="alpha"
@@ -38,7 +37,9 @@ describe("MonthView Sessions Session", () => {
 		);
 		expect(screen.getByText("Meet")).toBeInTheDocument();
 		expect(screen.getByText("Alpha")).toBeInTheDocument();
-		fireEvent.click(screen.getByText("Meet"));
-		expect(addPath).toHaveBeenCalled();
+		expect(screen.getByText("Meet").closest("a")).toHaveAttribute(
+			"href",
+			expect.stringContaining("session?group=alpha"),
+		);
 	});
 });

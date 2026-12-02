@@ -12,7 +12,7 @@ export function requireRelogin(response: any) {
 	if (response.status !== 401 || reloginRedirectStarted) return false;
 	reloginRedirectStarted = true;
 	clearFetchCache();
-	for (const name of ["id", "hash", "role"]) {
+	for (const name of ["id", "hash", "role", "productManager"]) {
 		Cookies.remove(name, { path: "/" });
 		Cookies.remove(name);
 	}
