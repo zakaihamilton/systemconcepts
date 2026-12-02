@@ -15,7 +15,6 @@ jest.mock("next/cache", () => ({
 	unstable_cache: jest.fn((callback) => callback),
 }));
 
-
 jest.mock("next/server", () => {
 	const NextResponse: any = function (
 		body: any,
