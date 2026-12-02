@@ -23,7 +23,6 @@ jest.mock("@ui/Link", () => ({
 	),
 }));
 
-
 describe("DayView Session", () => {
 	it("renders name, type icon, and a session link", () => {
 		render(
