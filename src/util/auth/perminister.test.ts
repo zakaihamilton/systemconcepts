@@ -139,6 +139,50 @@ describe("Perminister-backed local profile provisioning", () => {
 		expect(insertRecord).not.toHaveBeenCalled();
 	});
 
+	it("links a verified Gmail alias to a profile with another dot spelling", async () => {
+		const existing = {
+			id: "jane-profile",
+			email: "jane.smith@gmail.com",
+			role: "visitor",
+		};
+		asMock(listCollection).mockResolvedValue([
+			{ id: existing.id, email: existing.email },
+		]);
+		asMock(findRecord).mockImplementation(async ({ query }: any) =>
+			query.id === existing.id ? existing : null,
+		);
+
+		const result = await localUserForPerministerSession(session(), {
+			verifiedEmail: "j.a.n.e.s.m.i.t.h@googlemail.com",
+		});
+
+		expect(result).toMatchObject({ id: existing.id, role: "teacher" });
+		expect(replaceRecord).toHaveBeenCalledWith({
+			collectionName: "users",
+			query: { id: existing.id },
+			record: { ...existing, perministerSubjectId: subjectId },
+		});
+		const [{ query }] = asMock(listCollection).mock.calls[0] as any;
+		expect(query.email).toBeInstanceOf(RegExp);
+		expect(query.email.test("jane.smith@gmail.com")).toBe(true);
+		expect(query.email.test("janesmith@googlemail.com")).toBe(true);
+	});
+
+	it("rejects verified Gmail identities that match multiple local profiles", async () => {
+		asMock(listCollection).mockResolvedValue([
+			{ id: "profile-one", email: "jane.smith@gmail.com" },
+			{ id: "profile-two", email: "janesmith@googlemail.com" },
+		]);
+
+		await expect(
+			localUserForPerministerSession(session(), {
+				verifiedEmail: "jane.smith@gmail.com",
+			}),
+		).rejects.toThrow("conflicts with multiple System Concepts accounts");
+		expect(replaceRecord).not.toHaveBeenCalled();
+		expect(insertRecord).not.toHaveBeenCalled();
+	});
+
 	it("rejects ambiguous legacy identifiers instead of linking either profile", async () => {
 		asMock(findRecord).mockImplementation(async ({ query }: any) => {
 			if (query.id === "legacy-person") return { id: "legacy-person" };

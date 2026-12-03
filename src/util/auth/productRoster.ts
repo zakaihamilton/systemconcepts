@@ -15,6 +15,7 @@ import {
 } from "@util/auth/session";
 import { listCollection } from "@util/storage/mongo";
 import { NextResponse } from "next/server";
+import { emailIdentityKey, gmailIdentityLocalPart } from "./emailIdentity";
 
 export async function requireProductRosterManager(request: any) {
 	if (!perministerAuthEnabled()) {
@@ -86,12 +87,13 @@ export function localUserMatchesMember(user: any, member: any): boolean {
 		typeof member.email === "string" ? member.email.trim().toLowerCase() : "";
 	const localEmail =
 		typeof user?.email === "string" ? user.email.trim().toLowerCase() : "";
-	if (email && email === localEmail) return true;
-	const [name = "", domain = ""] = email.split("@");
+	if (email && emailIdentityKey(email) === emailIdentityKey(localEmail))
+		return true;
+	const gmailLocalPart = gmailIdentityLocalPart(email);
 	return (
-		["gmail.com", "googlemail.com"].includes(domain) &&
-		/^[a-z0-9_-]{1,254}$/.test(name) &&
-		name === localId
+		gmailLocalPart !== null &&
+		/^[a-z0-9_-]{1,254}$/.test(gmailLocalPart) &&
+		gmailLocalPart === localId
 	);
 }
 

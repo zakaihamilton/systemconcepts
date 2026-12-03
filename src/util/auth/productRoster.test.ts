@@ -116,6 +116,39 @@ describe("Perminister product roster authorization", () => {
 		).toBe(true);
 	});
 
+	it("matches verified Gmail dot aliases but keeps non-Gmail dots significant", () => {
+		expect(
+			localUserMatchesMember(
+				{ id: "janesmith", email: "jane.smith@gmail.com" },
+				{
+					subjectId: "subject-id",
+					email: "janesmith@googlemail.com",
+					emailVerified: true,
+				},
+			),
+		).toBe(true);
+		expect(
+			localUserMatchesMember(
+				{ id: "janesmith", email: "jane.smith@gmail.com" },
+				{
+					subjectId: "subject-id",
+					email: "janesmith@googlemail.com",
+					emailVerified: false,
+				},
+			),
+		).toBe(false);
+		expect(
+			localUserMatchesMember(
+				{ id: "firstlast", email: "first.last@example.com" },
+				{
+					subjectId: "subject-id",
+					email: "firstlast@example.com",
+					emailVerified: true,
+				},
+			),
+		).toBe(false);
+	});
+
 	it("returns only product catalog roles for local roster mutations", () => {
 		const roster = {
 			members: [],
