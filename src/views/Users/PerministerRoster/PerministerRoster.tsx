@@ -477,7 +477,7 @@ export default function PerministerRoster() {
 					{renderRoleControl(person, key)}
 				</td>
 				<td data-column="actions" data-label={columnLabels.actions}>
-					<div className={styles.actions}>
+					<div className={`${styles.actions} ${styles.memberActions}`}>
 						<Button
 							variant="outlined"
 							size="small"

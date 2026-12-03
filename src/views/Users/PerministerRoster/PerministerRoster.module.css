@@ -289,6 +289,11 @@
 	white-space: nowrap;
 }
 
+.memberActions {
+	justify-content: space-between;
+	width: 100%;
+}
+
 .actionButton {
 	min-width: 0;
 	padding-inline: 0.5rem;
@@ -445,6 +450,10 @@
 	.actions {
 		justify-content: flex-start;
 		gap: 0.4rem;
+	}
+
+	.memberActions {
+		justify-content: space-between;
 	}
 }
 
