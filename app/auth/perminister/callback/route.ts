@@ -1,4 +1,5 @@
 import { logger as structuredLogger } from "@util/api/logger";
+import { emailIdentityKey } from "@util/auth/emailIdentity";
 import {
 	isPerministerSessionToken,
 	localUserForPerministerSession,
@@ -146,7 +147,9 @@ export async function GET(request: Request) {
 		}
 		const sessionEmail = session.account.email?.trim().toLowerCase() ?? null;
 		const verifiedEmail =
-			exchanged.verifiedEmail && exchanged.verifiedEmail === sessionEmail
+			exchanged.verifiedEmail &&
+			sessionEmail &&
+			emailIdentityKey(exchanged.verifiedEmail) === emailIdentityKey(sessionEmail)
 				? exchanged.verifiedEmail
 				: null;
 		const user = await localUserForPerministerSession(session, {
