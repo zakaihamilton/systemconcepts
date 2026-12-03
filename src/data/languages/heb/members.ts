@@ -95,4 +95,7 @@ export default [
 		id: "PERMINISTER_NO_RETAINED_USERS",
 		value: "לא נמצאו פרופילים מקומיים שמורים המתאימים לסינון.",
 	},
+	{ id: "PERMINISTER_COLUMN_PRODUCT_ACCESS", value: "גישת מוצר" },
+	{ id: "PERMINISTER_COLUMN_ACTIONS", value: "פעולות" },
+	{ id: "PERMINISTER_SORT_BY", value: "מיון לפי" },
 ];

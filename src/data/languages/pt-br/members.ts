@@ -109,4 +109,7 @@ export default [
 		id: "PERMINISTER_NO_RETAINED_USERS",
 		value: "Nenhum perfil local mantido corresponde a este filtro.",
 	},
+	{ id: "PERMINISTER_COLUMN_PRODUCT_ACCESS", value: "Acesso ao produto" },
+	{ id: "PERMINISTER_COLUMN_ACTIONS", value: "Ações" },
+	{ id: "PERMINISTER_SORT_BY", value: "Ordenar por" },
 ];

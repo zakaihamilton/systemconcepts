@@ -102,4 +102,7 @@ export default [
 		id: "PERMINISTER_NO_RETAINED_USERS",
 		value: "No retained local profiles match this filter.",
 	},
+	{ id: "PERMINISTER_COLUMN_PRODUCT_ACCESS", value: "Product access" },
+	{ id: "PERMINISTER_COLUMN_ACTIONS", value: "Actions" },
+	{ id: "PERMINISTER_SORT_BY", value: "Sort by" },
 ];

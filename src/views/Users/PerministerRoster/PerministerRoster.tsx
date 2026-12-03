@@ -1,16 +1,21 @@
+import ArrowDownwardIcon from "@icons/svg/ArrowDownward.svg";
+import ArrowUpwardIcon from "@icons/svg/ArrowUpward.svg";
+import ExpandMoreIcon from "@icons/svg/ExpandMore.svg";
+import ImportExportIcon from "@icons/svg/ImportExport.svg";
 import Button from "@ui/Button";
 import Typography from "@ui/Typography";
 import { fetchJSON } from "@util/api/fetch";
 import { useTranslations } from "@util/domain/translations";
+import MenuWidget from "@widgets/Menu";
 import type { FormEvent } from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import styles from "./PerministerRoster.module.css";
 
 type ProductRole = { id: string; name: string; role: string };
 type RosterPerson = {
 	subjectId?: string;
 	invitationId?: string;
-	email: string;
+	email: string | null;
 	firstName?: string | null;
 	lastName?: string | null;
 	status: "active" | "pending";
@@ -34,6 +39,60 @@ type Roster = {
 };
 
 const ROLE_IDS = ["visitor", "student", "upper", "teacher", "admin"];
+type SortKey = "name" | "email" | "status" | "membershipRole" | "role" | "id";
+type SortDirection = "asc" | "desc";
+
+type DropdownOption = { value: string; label: string };
+
+function RosterDropdown({
+	label,
+	value,
+	options,
+	placeholder,
+	disabled = false,
+	onChange,
+}: {
+	label: string;
+	value: string;
+	options: DropdownOption[];
+	placeholder: string;
+	disabled?: boolean;
+	onChange: (value: string) => void;
+}) {
+	const [open, setOpen] = useState(false);
+	const menuId = `roster-dropdown-${useId().replace(/:/g, "")}`;
+	const selectedLabel =
+		options.find((option) => option.value === value)?.label || placeholder;
+	const items = options.map((option) => ({
+		id: option.value,
+		name: option.label,
+		onClick: () => onChange(option.value),
+	}));
+
+	return (
+		<div className={styles.dropdown}>
+			<MenuWidget
+				items={items}
+				selected={value}
+				onVisible={setOpen}
+				id={menuId}
+			>
+				<button
+					type="button"
+					className={styles.dropdownTrigger}
+					disabled={disabled}
+					aria-label={`${label}: ${selectedLabel}`}
+					aria-haspopup="menu"
+					aria-expanded={open}
+					aria-controls={open ? menuId : undefined}
+				>
+					<span>{selectedLabel}</span>
+					<ExpandMoreIcon aria-hidden="true" />
+				</button>
+			</MenuWidget>
+		</div>
+	);
+}
 
 function requestError(error: unknown, translations: Record<string, string>) {
 	if (error === 401)
@@ -60,8 +119,19 @@ export default function PerministerRoster() {
 	const [email, setEmail] = useState("");
 	const [newRole, setNewRole] = useState("");
 	const [filter, setFilter] = useState("");
+	const [sortBy, setSortBy] = useState<SortKey>("name");
+	const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
+	const [retainedSortBy, setRetainedSortBy] = useState<"name" | "email" | "id">(
+		"name",
+	);
+	const [retainedSortDirection, setRetainedSortDirection] =
+		useState<SortDirection>("asc");
 	const [draftRoles, setDraftRoles] = useState<Record<string, string>>({});
 	const [busyKey, setBusyKey] = useState("");
+	const collator = useMemo(
+		() => new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }),
+		[],
+	);
 
 	const load = useCallback(async () => {
 		setLoading(true);
@@ -89,7 +159,7 @@ export default function PerministerRoster() {
 		(person: RosterPerson | RetainedUser) => {
 			const search = filter.trim().toLowerCase();
 			if (!search) return true;
-			return `${person.firstName ?? ""} ${person.lastName ?? ""} ${person.email} ${"id" in person ? person.id : ""}`
+			return `${person.firstName ?? ""} ${person.lastName ?? ""} ${person.email ?? ""} ${"id" in person ? person.id : ""}`
 				.toLowerCase()
 				.includes(search);
 		},
@@ -109,6 +179,100 @@ export default function PerministerRoster() {
 	const managementRoleLabel = (role: string) =>
 		translations[`PERMINISTER_ACCESS_${role.toUpperCase()}`] ||
 		role.slice(0, 1).toUpperCase() + role.slice(1);
+	const columnLabels = {
+		name: translations.NAME || "Name",
+		email: translations.EMAIL_ADDRESS || "Email",
+		status: translations.STATUS || "Status",
+		membershipRole:
+			translations.PERMINISTER_COLUMN_PRODUCT_ACCESS || "Product access",
+		role:
+			translations.PERMINISTER_SYSTEM_CONCEPTS_ROLE || "System Concepts role",
+		id: translations.PERMINISTER_LOCAL_ID || "Local account ID",
+		actions: translations.PERMINISTER_COLUMN_ACTIONS || "Actions",
+	};
+	const sortOptions: DropdownOption[] = [
+		{ value: "name", label: columnLabels.name },
+		{ value: "email", label: columnLabels.email },
+		{ value: "status", label: columnLabels.status },
+		{ value: "membershipRole", label: columnLabels.membershipRole },
+		{ value: "role", label: columnLabels.role },
+	];
+	const retainedSortOptions: DropdownOption[] = [
+		{ value: "name", label: columnLabels.name },
+		{ value: "email", label: columnLabels.email },
+		{ value: "id", label: columnLabels.id },
+	];
+	const getSortValue = (
+		person: RosterPerson | RetainedUser,
+		key: SortKey,
+	): string => {
+		const name = [person.firstName, person.lastName]
+			.filter(Boolean)
+			.join(" ")
+			.trim();
+		switch (key) {
+			case "name":
+				return name || person.email || ("id" in person ? person.id : "");
+			case "email":
+				return person.email || "";
+			case "status":
+				return "status" in person ? person.status : "";
+			case "membershipRole":
+				return "membershipRole" in person
+					? managementRoleLabel(person.membershipRole)
+					: "";
+			case "role":
+				return "role" in person ? roleLabel(person.role) : "";
+			case "id":
+				return "id" in person ? person.id : "";
+			default:
+				return "";
+		}
+	};
+	const sortRows = <T extends RosterPerson | RetainedUser>(
+		people: T[],
+		key: SortKey = sortBy,
+		direction: SortDirection = sortDirection,
+	) =>
+		[...people].sort((left, right) => {
+			const comparison = collator.compare(
+				getSortValue(left, key),
+				getSortValue(right, key),
+			);
+			return direction === "asc" ? comparison : -comparison;
+		});
+	const changeSort = (key: SortKey) => {
+		if (sortBy === key) {
+			setSortDirection((direction) => (direction === "asc" ? "desc" : "asc"));
+		} else {
+			setSortBy(key);
+			setSortDirection("asc");
+		}
+	};
+	const selectSort = (key: SortKey) => {
+		if (sortBy !== key) {
+			setSortBy(key);
+			setSortDirection("asc");
+		}
+	};
+	const changeRetainedSort = (key: SortKey) => {
+		if (key !== "name" && key !== "email" && key !== "id") return;
+		if (retainedSortBy === key) {
+			setRetainedSortDirection((direction) =>
+				direction === "asc" ? "desc" : "asc",
+			);
+		} else {
+			setRetainedSortBy(key);
+			setRetainedSortDirection("asc");
+		}
+	};
+	const selectRetainedSort = (key: SortKey) => {
+		if (key !== "name" && key !== "email" && key !== "id") return;
+		if (retainedSortBy !== key) {
+			setRetainedSortBy(key);
+			setRetainedSortDirection("asc");
+		}
+	};
 
 	const onAdd = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
@@ -170,7 +334,7 @@ export default function PerministerRoster() {
 		if (!window.confirm(title) || busyKey) return;
 		const key = person.invitationId
 			? `invitation:${person.invitationId}`
-			: person.subjectId || person.email;
+			: person.subjectId || person.email || "member";
 		setBusyKey(key);
 		setNotice("");
 		try {
@@ -237,101 +401,323 @@ export default function PerministerRoster() {
 	const renderRoleControl = (person: RosterPerson, key: string) => {
 		const selectedRole = draftRoles[key] ?? person.role ?? "";
 		const disabled = !!busyKey || !roles.length;
+		const roleName =
+			translations.PERMINISTER_SYSTEM_CONCEPTS_ROLE || "System Concepts role";
 		return (
 			<div className={styles.roleEditor}>
-				<label className={styles.srOnly} htmlFor={`role-${key}`}>
-					{translations.PERMINISTER_SYSTEM_CONCEPTS_ROLE ||
-						"System Concepts role"}
-				</label>
-				<select
-					id={`role-${key}`}
+				<RosterDropdown
+					label={`${roleName} ${
+						[person.firstName, person.lastName].filter(Boolean).join(" ") ||
+						person.email ||
+						""
+					}`}
 					value={selectedRole}
+					options={roles.map((role) => ({
+						value: role.role,
+						label: roleLabel(role.role),
+					}))}
+					placeholder={
+						person.role
+							? roleLabel(person.role)
+							: translations.PERMINISTER_UNASSIGNED || "Unassigned"
+					}
 					disabled={disabled}
-					onChange={(event) =>
+					onChange={(value) =>
 						setDraftRoles((current) => ({
 							...current,
-							[key]: event.target.value,
+							[key]: value,
 						}))
 					}
-				>
-					<option value="">
-						{person.role
-							? roleLabel(person.role)
-							: translations.PERMINISTER_UNASSIGNED || "Unassigned"}
-					</option>
-					{roles.map((role) => (
-						<option value={role.role} key={role.id}>
-							{roleLabel(role.role)}
-						</option>
-					))}
-				</select>
-				<Button
-					variant="outlined"
-					disabled={
-						disabled || !draftRoles[key] || draftRoles[key] === person.role
-					}
-					onClick={() => void saveRole(person, key)}
-				>
-					{translations.SAVE || "Save"}
-				</Button>
+				/>
 			</div>
 		);
 	};
 
-	const renderPerson = (person: RosterPerson, invitation = false) => {
+	const renderPersonRow = (person: RosterPerson, invitation = false) => {
 		const key = invitation
 			? `invitation:${person.invitationId}`
 			: `member:${person.subjectId}`;
 		const displayName = [person.firstName, person.lastName]
 			.filter(Boolean)
-			.join(" ");
+			.join(" ")
+			.trim();
+		const emailValue = person.email || "";
+		const saveDisabled =
+			!!busyKey || !draftRoles[key] || draftRoles[key] === person.role;
 		return (
-			<article className={styles.person} key={key}>
-				<div className={styles.identity}>
-					<strong>{displayName || person.email}</strong>
-					<span>{person.email}</span>
+			<tr key={key}>
+				<td data-column="name" data-label={columnLabels.name}>
+					<strong className={styles.personName}>
+						{displayName || emailValue || "—"}
+					</strong>
+				</td>
+				<td data-column="email" data-label={columnLabels.email}>
+					<span className={styles.emailValue}>{emailValue || "—"}</span>
 					{person.status === "active" && (
-						<small>
+						<small className={styles.emailStatus}>
 							{person.emailVerified
 								? translations.PERMINISTER_VERIFIED_EMAIL || "Verified email"
 								: translations.PERMINISTER_EMAIL_UNVERIFIED ||
 									"Email not verified"}
 						</small>
 					)}
-				</div>
-				<div className={styles.status}>
-					<span>
-						{person.status === "active"
-							? translations.PERMINISTER_ACTIVE || "Active"
-							: translations.PERMINISTER_PENDING || "Pending invitation"}
-					</span>
-					<span>{managementRoleLabel(person.membershipRole)}</span>
-				</div>
-				<div className={styles.appRole}>
-					<span className={styles.fieldLabel}>
-						{translations.PERMINISTER_SYSTEM_CONCEPTS_ROLE ||
-							"System Concepts role"}
-					</span>
-					{renderRoleControl(person, key)}
-				</div>
-				<Button
-					variant="outlined"
-					color="secondary"
-					disabled={!!busyKey}
-					onClick={() => void removePerson(person)}
+				</td>
+				<td data-column="status" data-label={columnLabels.status}>
+					{person.status === "active"
+						? translations.PERMINISTER_ACTIVE || "Active"
+						: translations.PERMINISTER_PENDING || "Pending invitation"}
+				</td>
+				<td
+					data-column="membershipRole"
+					data-label={columnLabels.membershipRole}
 				>
-					{invitation
-						? translations.PERMINISTER_CANCEL_INVITATION || "Cancel invitation"
-						: translations.PERMINISTER_REMOVE_MEMBER || "Remove member"}
-				</Button>
-			</article>
+					{managementRoleLabel(person.membershipRole)}
+				</td>
+				<td data-column="role" data-label={columnLabels.role}>
+					{renderRoleControl(person, key)}
+				</td>
+				<td data-column="actions" data-label={columnLabels.actions}>
+					<div className={styles.actions}>
+						<Button
+							variant="outlined"
+							size="small"
+							className={styles.actionButton}
+							disabled={saveDisabled}
+							aria-label={`${translations.SAVE || "Save"} ${displayName || emailValue}`}
+							onClick={() => void saveRole(person, key)}
+						>
+							{translations.SAVE || "Save"}
+						</Button>
+						<Button
+							variant="outlined"
+							color="secondary"
+							size="small"
+							className={styles.actionButton}
+							disabled={!!busyKey}
+							aria-label={`${invitation ? translations.PERMINISTER_CANCEL_INVITATION || "Cancel invitation" : translations.PERMINISTER_REMOVE_MEMBER || "Remove member"} ${displayName || emailValue}`}
+							onClick={() => void removePerson(person)}
+						>
+							{invitation
+								? translations.PERMINISTER_CANCEL_INVITATION ||
+									"Cancel invitation"
+								: translations.PERMINISTER_REMOVE_MEMBER || "Remove member"}
+						</Button>
+					</div>
+				</td>
+			</tr>
 		);
 	};
 
-	const activeMembers = roster.members.filter(matchesFilter);
-	const pendingInvitations = roster.invitations.filter(matchesFilter);
-	const retainedUsers = roster.retainedLocalUsers.filter(matchesFilter);
+	const renderSortHeader = (
+		key: SortKey,
+		label: string,
+		activeKey: SortKey,
+		direction: SortDirection,
+		onSort: (key: SortKey) => void,
+	) => (
+		<th
+			scope="col"
+			aria-sort={
+				activeKey === key
+					? direction === "asc"
+						? "ascending"
+						: "descending"
+					: "none"
+			}
+		>
+			<button
+				type="button"
+				className={styles.sortButton}
+				onClick={() => onSort(key)}
+			>
+				<span>{label}</span>
+				{activeKey === key ? (
+					direction === "asc" ? (
+						<ArrowUpwardIcon aria-hidden="true" />
+					) : (
+						<ArrowDownwardIcon aria-hidden="true" />
+					)
+				) : (
+					<ImportExportIcon aria-hidden="true" />
+				)}
+			</button>
+		</th>
+	);
+
+	const activeMembers = sortRows(roster.members.filter(matchesFilter));
+	const pendingInvitations = sortRows(roster.invitations.filter(matchesFilter));
+	const retainedUsers = sortRows(
+		roster.retainedLocalUsers.filter(matchesFilter),
+		retainedSortBy,
+		retainedSortDirection,
+	);
 	const roleChoicesReady = roles.length > 0;
+	const sortLabel = translations.PERMINISTER_SORT_BY || "Sort by";
+
+	const renderMemberTable = (
+		people: RosterPerson[],
+		tableLabel: string,
+		emptyMessage: string,
+		invitation = false,
+	) =>
+		people.length === 0 ? (
+			<p className={styles.empty}>{emptyMessage}</p>
+		) : (
+			<>
+				<div className={styles.mobileSort}>
+					<span>{sortLabel}</span>
+					<RosterDropdown
+						label={sortLabel}
+						value={sortBy}
+						options={sortOptions}
+						placeholder={columnLabels.name}
+						onChange={(value) => selectSort(value as SortKey)}
+					/>
+				</div>
+				<div className={styles.tableWrap}>
+					<table className={styles.table} aria-label={tableLabel}>
+						<thead>
+							<tr>
+								{renderSortHeader(
+									"name",
+									columnLabels.name,
+									sortBy,
+									sortDirection,
+									changeSort,
+								)}
+								{renderSortHeader(
+									"email",
+									columnLabels.email,
+									sortBy,
+									sortDirection,
+									changeSort,
+								)}
+								{renderSortHeader(
+									"status",
+									columnLabels.status,
+									sortBy,
+									sortDirection,
+									changeSort,
+								)}
+								{renderSortHeader(
+									"membershipRole",
+									columnLabels.membershipRole,
+									sortBy,
+									sortDirection,
+									changeSort,
+								)}
+								{renderSortHeader(
+									"role",
+									columnLabels.role,
+									sortBy,
+									sortDirection,
+									changeSort,
+								)}
+								<th scope="col">{columnLabels.actions}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{people.map((person) => renderPersonRow(person, invitation))}
+						</tbody>
+					</table>
+				</div>
+			</>
+		);
+
+	const renderRetainedTable = () =>
+		retainedUsers.length === 0 ? (
+			<p className={styles.empty}>
+				{translations.PERMINISTER_NO_RETAINED_USERS ||
+					"No retained local profiles match this filter."}
+			</p>
+		) : (
+			<>
+				<div className={styles.mobileSort}>
+					<span>{sortLabel}</span>
+					<RosterDropdown
+						label={sortLabel}
+						value={retainedSortBy}
+						options={retainedSortOptions}
+						placeholder={columnLabels.name}
+						onChange={(value) => selectRetainedSort(value as SortKey)}
+					/>
+				</div>
+				<div className={styles.tableWrap}>
+					<table
+						className={`${styles.table} ${styles.retainedTable}`}
+						aria-label={
+							translations.PERMINISTER_RETAINED_DATA || "Retained local data"
+						}
+					>
+						<thead>
+							<tr>
+								{renderSortHeader(
+									"name",
+									columnLabels.name,
+									retainedSortBy,
+									retainedSortDirection,
+									changeRetainedSort,
+								)}
+								{renderSortHeader(
+									"email",
+									columnLabels.email,
+									retainedSortBy,
+									retainedSortDirection,
+									changeRetainedSort,
+								)}
+								{renderSortHeader(
+									"id",
+									columnLabels.id,
+									retainedSortBy,
+									retainedSortDirection,
+									changeRetainedSort,
+								)}
+								<th scope="col">{columnLabels.actions}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{retainedUsers.map((user) => {
+								const name =
+									[user.firstName, user.lastName].filter(Boolean).join(" ") ||
+									user.email ||
+									user.id;
+								return (
+									<tr key={user.id}>
+										<td data-column="name" data-label={columnLabels.name}>
+											<strong className={styles.personName}>{name}</strong>
+										</td>
+										<td data-column="email" data-label={columnLabels.email}>
+											<span className={styles.emailValue}>
+												{user.email || "—"}
+											</span>
+										</td>
+										<td data-column="id" data-label={columnLabels.id}>
+											<span className={styles.localId}>{user.id}</span>
+										</td>
+										<td data-column="actions" data-label={columnLabels.actions}>
+											<div className={styles.actions}>
+												<Button
+													variant="outlined"
+													color="secondary"
+													size="small"
+													className={styles.actionButton}
+													disabled={!!busyKey}
+													aria-label={`${translations.PERMINISTER_PURGE_LOCAL_DATA || "Purge local data"} ${user.email || user.id}`}
+													onClick={() => void purgeLocalUser(user)}
+												>
+													{translations.PERMINISTER_PURGE_LOCAL_DATA ||
+														"Purge local data"}
+												</Button>
+											</div>
+										</td>
+									</tr>
+								);
+							})}
+						</tbody>
+					</table>
+				</div>
+			</>
+		);
 
 	return (
 		<main className={styles.root}>
@@ -396,21 +782,22 @@ export default function PerministerRoster() {
 							{translations.PERMINISTER_SYSTEM_CONCEPTS_ROLE ||
 								"System Concepts role"}
 						</span>
-						<select
-							required
+						<RosterDropdown
+							label={
+								translations.PERMINISTER_SYSTEM_CONCEPTS_ROLE ||
+								"System Concepts role"
+							}
 							value={newRole}
-							onChange={(event) => setNewRole(event.target.value)}
-							disabled={!roleChoicesReady}
-						>
-							<option value="">
-								{translations.PERMINISTER_CHOOSE_ROLE || "Choose a role"}
-							</option>
-							{roles.map((role) => (
-								<option value={role.role} key={role.id}>
-									{roleLabel(role.role)}
-								</option>
-							))}
-						</select>
+							options={roles.map((role) => ({
+								value: role.role,
+								label: roleLabel(role.role),
+							}))}
+							placeholder={
+								translations.PERMINISTER_CHOOSE_ROLE || "Choose a role"
+							}
+							disabled={!roleChoicesReady || !!busyKey}
+							onChange={setNewRole}
+						/>
 					</label>
 					<Button
 						type="submit"
@@ -456,15 +843,12 @@ export default function PerministerRoster() {
 						/>
 					</label>
 				</div>
-				<div className={styles.list}>
-					{activeMembers.map((person) => renderPerson(person))}
-					{activeMembers.length === 0 && (
-						<p className={styles.empty}>
-							{translations.PERMINISTER_NO_MEMBERS ||
-								"No active members match this filter."}
-						</p>
-					)}
-				</div>
+				{renderMemberTable(
+					activeMembers,
+					translations.PERMINISTER_PRODUCT_MEMBERS || "Product members",
+					translations.PERMINISTER_NO_MEMBERS ||
+						"No active members match this filter.",
+				)}
 			</section>
 
 			<section className={styles.card} aria-labelledby="pending-heading">
@@ -480,15 +864,13 @@ export default function PerministerRoster() {
 						</p>
 					</div>
 				</div>
-				<div className={styles.list}>
-					{pendingInvitations.map((person) => renderPerson(person, true))}
-					{pendingInvitations.length === 0 && (
-						<p className={styles.empty}>
-							{translations.PERMINISTER_NO_INVITATIONS ||
-								"No pending invitations match this filter."}
-						</p>
-					)}
-				</div>
+				{renderMemberTable(
+					pendingInvitations,
+					translations.PERMINISTER_PENDING_INVITATIONS || "Pending invitations",
+					translations.PERMINISTER_NO_INVITATIONS ||
+						"No pending invitations match this filter.",
+					true,
+				)}
 			</section>
 
 			<section className={styles.card} aria-labelledby="retained-heading">
@@ -503,43 +885,7 @@ export default function PerministerRoster() {
 						</p>
 					</div>
 				</div>
-				<div className={styles.list}>
-					{retainedUsers.map((user) => (
-						<article className={styles.person} key={user.id}>
-							<div className={styles.identity}>
-								<strong>
-									{[user.firstName, user.lastName].filter(Boolean).join(" ") ||
-										user.email ||
-										user.id}
-								</strong>
-								<span>{user.email}</span>
-								<small>
-									{translations.PERMINISTER_LOCAL_ID || "Local account ID"}:{" "}
-									{user.id}
-								</small>
-							</div>
-							<p className={styles.note}>
-								{translations.PERMINISTER_PURGE_WARNING ||
-									"Purge deletes this profile, personal data, files, and local sessions. It does not change Perminister membership."}
-							</p>
-							<Button
-								variant="outlined"
-								color="secondary"
-								disabled={!!busyKey}
-								onClick={() => void purgeLocalUser(user)}
-							>
-								{translations.PERMINISTER_PURGE_LOCAL_DATA ||
-									"Purge local data"}
-							</Button>
-						</article>
-					))}
-					{retainedUsers.length === 0 && (
-						<p className={styles.empty}>
-							{translations.PERMINISTER_NO_RETAINED_USERS ||
-								"No retained local profiles match this filter."}
-						</p>
-					)}
-				</div>
+				{renderRetainedTable()}
 			</section>
 		</main>
 	);
