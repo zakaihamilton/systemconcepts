@@ -42,7 +42,7 @@
 		"jszip": "^3.10.1",
 		"mongodb": "^7.10.0",
 		"next": "16.5.1",
-		"nodemailer": "^10.0.10",
+		"nodemailer": "^10.6.5",
 		"p-limit": "^7.3.0",
 		"pako": "^2.1.0",
 		"pullstate": "^1.25.0",
@@ -95,19 +95,23 @@
 	"resolutions": {
 		"baseline-browser-mapping": "2.11.25",
 		"browserslist": "4.29.0",
-		"fast-uri": "3.1.8",
+		"fast-uri": "3.1.9",
+		"fast-xml-parser": "5.12.1",
 		"nanoid": "3.3.18",
 		"postcss": "8.5.23",
-		"sharp": "0.35.5"
+		"sharp": "0.35.5",
+		"terser": "5.51.4"
 	},
 	"overrides": {
 		"baseline-browser-mapping": "2.11.25",
 		"browserslist": "4.29.0",
 		"glob": "^13.0.0",
-		"fast-uri": "3.1.8",
+		"fast-uri": "3.1.9",
+		"fast-xml-parser": "5.12.1",
 		"nanoid": "3.3.18",
 		"postcss": "8.5.23",
-		"sharp": "0.35.5"
+		"sharp": "0.35.5",
+		"terser": "5.51.4"
 	},
 	"engines": {
 		"node": ">=24.22.1 <25"
