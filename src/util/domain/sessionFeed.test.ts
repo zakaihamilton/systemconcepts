@@ -1,10 +1,17 @@
 import { logger as structuredLogger } from "@util/api/logger";
 import {
+	__clearSessionFeedCachesForTests,
+	getSessions,
+	getSProxyUrl,
+	getTranscriptProxyUrl,
+	getTranscriptProxyUrlFast,
+	sortSessions,
+} from "@util/domain/sessionFeed";
+import {
 	metadataInfo as awsMetadataInfo,
 	downloadData,
 } from "@util/storage/aws";
 import { metadataInfo as wasabiMetadataInfo } from "@util/storage/wasabi";
-import { TextDecoder } from "util";
 
 jest.mock("@util/storage/aws", () => ({
 	downloadData: jest.fn(),
@@ -24,25 +31,9 @@ jest.mock("@util/api/logger", () => ({
 	},
 }));
 
-let getSProxyUrl: any;
-let getSessions: any;
-let getTranscriptProxyUrl: any;
-let getTranscriptProxyUrlFast: any;
-let sortSessions: any;
-let clearSessionFeedCaches;
-
 beforeEach(() => {
 	jest.clearAllMocks();
-	global.TextDecoder = TextDecoder;
-	({
-		__clearSessionFeedCachesForTests: clearSessionFeedCaches,
-		getSessions,
-		getSProxyUrl,
-		getTranscriptProxyUrl,
-		getTranscriptProxyUrlFast,
-		sortSessions,
-	} = require("@util/domain/sessionFeed"));
-	clearSessionFeedCaches();
+	__clearSessionFeedCachesForTests();
 });
 
 describe("sessionFeed transcript URLs", () => {

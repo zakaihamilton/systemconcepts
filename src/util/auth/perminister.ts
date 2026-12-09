@@ -6,8 +6,8 @@ import {
 	listCollection,
 	replaceRecord,
 } from "@util/storage/mongo";
-import { exchangePerministerOidcCode } from "./perministerOidc";
 import { emailIdentityPattern, gmailIdentityLocalPart } from "./emailIdentity";
+import { exchangePerministerOidcCode } from "./perministerOidc";
 
 const REQUEST_TIMEOUT_MS = 12_000;
 const SYSTEM_CONCEPTS_PRODUCT_ID = "systemconcepts";
@@ -19,14 +19,14 @@ const SYSTEM_CONCEPTS_ROLES = [
 	"admin",
 ] as const;
 
-export interface PerministerProductRole {
+interface PerministerProductRole {
 	id: string;
 	name: string;
 	role: string;
 	description?: string;
 }
 
-export interface PerministerRosterMember {
+interface PerministerRosterMember {
 	subjectId: string;
 	email: string | null;
 	firstName: string | null;
@@ -41,7 +41,7 @@ export interface PerministerRosterMember {
 	username?: string | null;
 }
 
-export interface PerministerRosterInvitation {
+interface PerministerRosterInvitation {
 	invitationId: string;
 	email: string;
 	status: "pending";
@@ -677,14 +677,15 @@ export async function localUserForPerministerSession(
 		);
 	}
 	const verifiedEmail = options.verifiedEmail?.trim().toLowerCase() ?? "";
-	const emailPattern = verifiedEmail ? emailIdentityPattern(verifiedEmail) : null;
+	const emailPattern = verifiedEmail
+		? emailIdentityPattern(verifiedEmail)
+		: null;
 
 	const verifiedEmailLocalPart = gmailIdentityLocalPart(verifiedEmail) ?? "";
 	// Legacy System Concepts IDs can match a verified personal Gmail local part,
 	// with Gmail dot variants folded by emailIdentityKey.
 	const emailLocalPartUserId =
-		verifiedEmailLocalPart &&
-		/^[a-z0-9_-]{1,254}$/.test(verifiedEmailLocalPart)
+		verifiedEmailLocalPart && /^[a-z0-9_-]{1,254}$/.test(verifiedEmailLocalPart)
 			? verifiedEmailLocalPart
 			: null;
 	const collectionName = "users";

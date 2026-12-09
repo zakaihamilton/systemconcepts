@@ -149,7 +149,8 @@ export async function GET(request: Request) {
 		const verifiedEmail =
 			exchanged.verifiedEmail &&
 			sessionEmail &&
-			emailIdentityKey(exchanged.verifiedEmail) === emailIdentityKey(sessionEmail)
+			emailIdentityKey(exchanged.verifiedEmail) ===
+				emailIdentityKey(sessionEmail)
 				? exchanged.verifiedEmail
 				: null;
 		const user = await localUserForPerministerSession(session, {

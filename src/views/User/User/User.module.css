@@ -25,57 +25,6 @@
 	overflow: hidden;
 }
 
-.header {
-	display: flex;
-	align-items: center;
-	position: relative;
-	margin-bottom: 2rem;
-	width: 100%;
-	justify-content: center;
-	min-height: 48px;
-}
-
-.backButton {
-	position: absolute;
-	left: -0.5rem;
-	color: var(--primary-500) !important;
-	transition: all 0.2s ease !important;
-	z-index: 1;
-
-	&:hover {
-		background-color: rgba(var(--primary-color-rgb), 0.05) !important;
-		transform: scale(1.1);
-	}
-
-	&.rtl {
-		left: auto;
-		right: -0.5rem;
-		transform: scaleX(-1);
-
-		&:hover {
-			transform: scaleX(-1) scale(1.1);
-		}
-	}
-}
-
-.title {
-	font-size: 2rem;
-	font-weight: 800;
-	color: var(--primary-500);
-	margin: 0 !important;
-	text-align: center;
-	letter-spacing: -0.02em;
-	background: linear-gradient(135deg, var(--primary-600), var(--primary-400));
-	-webkit-background-clip: text;
-	background-clip: text;
-	-webkit-text-fill-color: transparent;
-	padding: 0 2.5rem;
-}
-
-.form {
-	width: 100%;
-}
-
 .submit {
 	margin-top: 1.5rem !important;
 	padding: 0.8rem !important;
