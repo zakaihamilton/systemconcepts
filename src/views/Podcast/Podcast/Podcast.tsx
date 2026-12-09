@@ -1,35 +1,18 @@
 import PageLoad from "@components/PageLoad";
 import Button from "@ui/Button";
 import Typography from "@ui/Typography";
-import { fetchJSON } from "@util/api/fetch";
-import { logger as structuredLogger } from "@util/api/logger";
 import { useTranslations } from "@util/domain/translations";
 import { getOrigin } from "@util/domain/views";
 import Tooltip from "@widgets/Tooltip";
-import Cookies from "js-cookie";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import sharedUrlStyles from "../../SharedUrlCopy.module.css";
+import { useAuthenticatedUser } from "../../useAuthenticatedUser";
 import styles from "./Podcast.module.css";
 
 export default function Podcast() {
 	const translations = useTranslations();
-	const [user, setUser] = useState<any>(null);
+	const { user, userId, isSignedIn } = useAuthenticatedUser();
 	const [copiedUrl, setCopiedUrl] = useState(false);
-	const userId = Cookies.get("id");
-	const isSignedIn = userId && Cookies.get("hash");
-
-	useEffect(() => {
-		if (isSignedIn) {
-			fetchJSON("/api/users", {
-				headers: {
-					id: userId,
-				},
-			})
-				.then((data) => {
-					setUser(data);
-				})
-				.catch(structuredLogger.error);
-		}
-	}, [isSignedIn, userId]);
 
 	if (!isSignedIn) {
 		return null;
@@ -72,17 +55,19 @@ export default function Podcast() {
 				<Typography className={styles.podcastDescription}>
 					{translations.PODCAST_FEED_DESCRIPTION}
 				</Typography>
-				<div className={styles.urlContainer}>
-					<div className={styles.urlTextWrap}>
+				<div
+					className={`${styles.urlContainer} ${sharedUrlStyles.urlContainer}`}
+				>
+					<div className={sharedUrlStyles.urlTextWrap}>
 						<Tooltip title={podcastUrl}>
-							<div className={styles.urlText}>{podcastUrl}</div>
+							<div className={sharedUrlStyles.urlText}>{podcastUrl}</div>
 						</Tooltip>
 					</div>
 					<Button
 						variant="contained"
 						size="small"
 						onClick={handleCopyUrl}
-						className={styles.copyButton}
+						className={`${styles.copyButton} ${sharedUrlStyles.copyButton}`}
 					>
 						{copiedUrl
 							? translations.API_COPIED || "Copied!"

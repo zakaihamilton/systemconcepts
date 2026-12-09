@@ -3,6 +3,7 @@ import Grid from "@ui/Grid";
 import Typography from "@ui/Typography";
 import Tooltip from "@widgets/Tooltip";
 import { useState } from "react";
+import sharedUrlStyles from "../../SharedUrlCopy.module.css";
 import styles from "./SessionsApiDocs.module.css";
 import {
 	buildSessionsCodeExamples,
@@ -50,17 +51,19 @@ export default function SessionsApiDocsView({
 						"Use the following personal endpoint to integrate session data into your external services, scripts, or platforms."}
 				</Typography>
 
-				<div className={styles.urlContainer}>
-					<div className={styles.urlTextWrap}>
+				<div
+					className={`${styles.urlContainer} ${sharedUrlStyles.urlContainer}`}
+				>
+					<div className={sharedUrlStyles.urlTextWrap}>
 						<Tooltip title={apiUrl}>
-							<div className={styles.urlText}>{apiUrl}</div>
+							<div className={sharedUrlStyles.urlText}>{apiUrl}</div>
 						</Tooltip>
 					</div>
 					<Button
 						variant="contained"
 						size="small"
 						onClick={handleCopyUrl}
-						className={styles.copyButton}
+						className={`${styles.copyButton} ${sharedUrlStyles.copyButton}`}
 					>
 						{copiedUrl
 							? translations.API_COPIED || "Copied!"

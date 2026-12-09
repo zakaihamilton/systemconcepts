@@ -3,7 +3,7 @@ import { useSessionTextColor } from "@util/data/colors";
 import { toPath } from "@util/domain/views";
 import SessionIcon from "@widgets/SessionIcon";
 import clsx from "clsx";
-import styles from "./Session.module.css";
+import styles from "../../SharedSession.module.css";
 
 export default function Session({
 	group,

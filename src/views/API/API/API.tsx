@@ -1,10 +1,8 @@
 import PageLoad from "@components/PageLoad";
 import Typography from "@ui/Typography";
-import { fetchJSON } from "@util/api/fetch";
-import { logger as structuredLogger } from "@util/api/logger";
 import { useTranslations } from "@util/domain/translations";
-import Cookies from "js-cookie";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useAuthenticatedUser } from "../../useAuthenticatedUser";
 import styles from "./API.module.css";
 import SessionsApiDocsView from "./SessionsApiDocsView";
 import StickySectionNav from "./StickySectionNav";
@@ -13,11 +11,9 @@ import { useStickySectionNav } from "./useStickySectionNav";
 
 export default function API() {
 	const translations = useTranslations();
-	const [user, setUser] = useState<any>(null);
+	const { user, userId, isSignedIn } = useAuthenticatedUser();
 	const [selectedApi, setSelectedApi] = useState("sessions");
 
-	const userId = Cookies.get("id");
-	const isSignedIn = userId && Cookies.get("hash");
 	const sessionSections = useMemo(
 		() => getSessionsApiSections(translations),
 		[translations],
@@ -35,20 +31,6 @@ export default function API() {
 		sections: sessionSections,
 		initialSectionId: "api-sessions-endpoint",
 	});
-
-	useEffect(() => {
-		if (isSignedIn) {
-			fetchJSON("/api/users", {
-				headers: {
-					id: userId,
-				},
-			})
-				.then((data) => {
-					setUser(data);
-				})
-				.catch(structuredLogger.error);
-		}
-	}, [isSignedIn, userId]);
 
 	if (!isSignedIn) {
 		return null;

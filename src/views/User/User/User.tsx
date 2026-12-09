@@ -12,12 +12,19 @@ import LinearProgress from "@ui/LinearProgress";
 import Typography from "@ui/Typography";
 import { fetchJSON, useFetchJSON } from "@util/api/fetch";
 import { logger as structuredLogger } from "@util/api/logger";
+import {
+	validateEmail,
+	validateField,
+	validateId,
+	validatePassword,
+} from "@util/domain/formValidation";
 import { useTranslations } from "@util/domain/translations";
 import { goBackPage, useParentPath } from "@util/domain/views";
 import Input from "@widgets/Input";
 import Tooltip from "@widgets/Tooltip";
 import clsx from "clsx";
 import { useState } from "react";
+import sharedAccountStyles from "../../Account/Account/Account.module.css";
 import styles from "./User.module.css";
 export default function User({ path = "" }: any) {
 	const { direction } = MainStore.useState();
@@ -40,54 +47,12 @@ export default function User({ path = "" }: any) {
 		};
 	};
 
-	const onValidateEmail = (text: any) => {
-		let error = "";
-		const emailPattern =
-			/[a-zA-Z0-9]+[\.]?([a-zA-Z0-9]+)?[\@][a-z]{3,25}[\.][a-z]{2,5}/g;
-		if (!text) {
-			error = translations.EMPTY_EMAIL;
-		} else if (!emailPattern.test(text)) {
-			error = translations.BAD_EMAIL;
-		}
-		return error;
-	};
-
-	const onValidatePassword = (text: any) => {
-		let error = "";
-		if (!text) {
-			error = translations.EMPTY_PASSWORD;
-		} else if (text.length < 8) {
-			error = translations.PASSWORD_TOO_SHORT;
-		} else if (text.length > 72) {
-			error = translations.PASSWORD_TOO_LONG;
-		}
-		return error;
-	};
-
-	const onValidateField = (text: any) => {
-		let error = "";
-		if (!text) {
-			error = translations.EMPTY_FIELD;
-		}
-		return error;
-	};
-
-	const onValidateId = (text: any) => {
-		let error = "";
-		if (!text) {
-			error = translations.EMPTY_FIELD;
-		} else if (!text.match(/^[a-z0-9\-_]+$/i)) {
-			error = translations.BAD_ID;
-		}
-		return error;
-	};
-
 	const invalidFields =
 		!data ||
-		onValidateEmail(data.email) ||
-		onValidateField(data.firstName) ||
-		onValidateField(data.lastName) ||
-		onValidateId(data.id);
+		validateEmail(data.email, translations) ||
+		validateField(data.firstName, translations) ||
+		validateField(data.lastName, translations) ||
+		validateId(data.id, translations);
 	const isInvalid = validate && invalidFields;
 
 	const onSubmit = () => {
@@ -133,11 +98,11 @@ export default function User({ path = "" }: any) {
 				{(loading || inProgress) && (
 					<LinearProgress className={styles.progress} />
 				)}
-				<div className={styles.header}>
+				<div className={sharedAccountStyles.header}>
 					<Tooltip title={translations.BACK} arrow>
 						<IconButton
 							className={clsx(
-								styles.backButton,
+								sharedAccountStyles.backButton,
 								direction === "rtl" && styles.rtl,
 							)}
 							onClick={onCancel}
@@ -145,12 +110,12 @@ export default function User({ path = "" }: any) {
 							<ArrowBackIcon />
 						</IconButton>
 					</Tooltip>
-					<Typography component="h1" className={styles.title}>
+					<Typography component="h1" className={sharedAccountStyles.title}>
 						{translations[editAccount ? "EDIT_ACCOUNT" : "USER"]}
 					</Typography>
 				</div>
 				{error && <Typography className={styles.error}>{error}</Typography>}
-				<div className={styles.form}>
+				<div className={sharedAccountStyles.form}>
 					<Grid container spacing={2}>
 						{!editAccount && (
 							<Grid size={12}>
@@ -158,7 +123,7 @@ export default function User({ path = "" }: any) {
 									id="id"
 									state={getState("id")}
 									label={translations.ID}
-									onValidate={onValidateId}
+									onValidate={(text: any) => validateId(text, translations)}
 									validate={validate}
 									icon={<AccountCircleIcon />}
 									background={true}
@@ -171,7 +136,7 @@ export default function User({ path = "" }: any) {
 								state={getState("email")}
 								label={translations.EMAIL_ADDRESS}
 								icon={<EmailIcon />}
-								onValidate={onValidateEmail}
+								onValidate={(text: any) => validateEmail(text, translations)}
 								validate={validate}
 								background={true}
 							/>
@@ -181,7 +146,7 @@ export default function User({ path = "" }: any) {
 								id="firstName"
 								state={getState("firstName")}
 								label={translations.FIRST_NAME}
-								onValidate={onValidateField}
+								onValidate={(text: any) => validateField(text, translations)}
 								validate={validate}
 								background={true}
 							/>
@@ -191,7 +156,7 @@ export default function User({ path = "" }: any) {
 								id="lastName"
 								state={getState("lastName")}
 								label={translations.LAST_NAME}
-								onValidate={onValidateField}
+								onValidate={(text: any) => validateField(text, translations)}
 								validate={validate}
 								background={true}
 							/>
@@ -219,7 +184,9 @@ export default function User({ path = "" }: any) {
 									label={translations.PASSWORD}
 									type="password"
 									background={true}
-									onValidate={onValidatePassword}
+									onValidate={(text: any) =>
+										validatePassword(text, translations)
+									}
 									validate={validate}
 									autoComplete="new-password"
 								/>

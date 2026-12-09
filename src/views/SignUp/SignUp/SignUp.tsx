@@ -13,6 +13,12 @@ import Link from "@ui/Link";
 import Typography from "@ui/Typography";
 import { fetchJSON } from "@util/api/fetch";
 import { logger as structuredLogger } from "@util/api/logger";
+import {
+	validateEmail,
+	validateField,
+	validateId,
+	validatePassword,
+} from "@util/domain/formValidation";
 import { useTranslations } from "@util/domain/translations";
 import { setHash, setPath } from "@util/domain/views";
 import Input from "@widgets/Input";
@@ -37,54 +43,12 @@ export default function SignUp() {
 
 	const changeRemember = (event: any) => setRemember(event.target.value);
 
-	const onValidateEmail = (text: any) => {
-		let error = "";
-		const emailPattern =
-			/[a-zA-Z0-9]+[\.]?([a-zA-Z0-9]+)?[\@][a-z]{3,25}[\.][a-z]{2,5}/g;
-		if (!text) {
-			error = translations.EMPTY_EMAIL;
-		} else if (!emailPattern.test(text)) {
-			error = translations.BAD_EMAIL;
-		}
-		return error;
-	};
-
-	const onValidatePassword = (text: any) => {
-		let error = "";
-		if (!text) {
-			error = translations.EMPTY_PASSWORD;
-		} else if (text.length < 8) {
-			error = translations.PASSWORD_TOO_SHORT;
-		} else if (text.length > 72) {
-			error = translations.PASSWORD_TOO_LONG;
-		}
-		return error;
-	};
-
-	const onValidateField = (text: any) => {
-		let error = "";
-		if (!text) {
-			error = translations.EMPTY_FIELD;
-		}
-		return error;
-	};
-
-	const onValidateId = (text: any) => {
-		let error = "";
-		if (!text) {
-			error = translations.EMPTY_FIELD;
-		} else if (!text.match(/^[a-z0-9\-_]+$/i)) {
-			error = translations.BAD_ID;
-		}
-		return error;
-	};
-
 	const invalidFields =
-		onValidateEmail(emailState[0]) ||
-		onValidatePassword(passwordState[0]) ||
-		onValidateField(firstNameState[0]) ||
-		onValidateField(lastNameState[0]) ||
-		onValidateId(idState[0]);
+		validateEmail(emailState[0], translations) ||
+		validatePassword(passwordState[0], translations) ||
+		validateField(firstNameState[0], translations) ||
+		validateField(lastNameState[0], translations) ||
+		validateId(idState[0], translations);
 	const isInvalid = validate && invalidFields;
 
 	const onSubmit = (event: any) => {
@@ -162,7 +126,7 @@ export default function SignUp() {
 								autoComplete="username"
 								helperText={translations.ID_DESCRIPTION}
 								validate={validate}
-								onValidate={onValidateId}
+								onValidate={(text: any) => validateId(text, translations)}
 								autoFocus
 								icon={<AccountCircleIcon />}
 								background={true}
@@ -177,7 +141,7 @@ export default function SignUp() {
 								id="fname"
 								autoComplete="fname"
 								validate={validate}
-								onValidate={onValidateField}
+								onValidate={(text: any) => validateField(text, translations)}
 								background={true}
 							/>
 						</Grid>
@@ -190,7 +154,7 @@ export default function SignUp() {
 								id="lname"
 								autoComplete="lname"
 								validate={validate}
-								onValidate={onValidateField}
+								onValidate={(text: any) => validateField(text, translations)}
 								background={true}
 							/>
 						</Grid>
@@ -204,7 +168,7 @@ export default function SignUp() {
 								type="email"
 								autoComplete="email"
 								validate={validate}
-								onValidate={onValidateEmail}
+								onValidate={(text: any) => validateEmail(text, translations)}
 								icon={<EmailIcon />}
 								background={true}
 							/>
@@ -219,7 +183,7 @@ export default function SignUp() {
 								id="password"
 								autoComplete="current-password"
 								validate={validate}
-								onValidate={onValidatePassword}
+								onValidate={(text: any) => validatePassword(text, translations)}
 								icon={<VpnKeyIcon />}
 								background={true}
 							/>

@@ -24,7 +24,7 @@
 		"health:duplication": "jscpd app src",
 		"health:coverage": "c8 --all --reporter=text pnpm test",
 		"health:architecture": "depcruise --output-type json --config .dependency-cruiser.json app src",
-		"health:documentation": "markdownlint-cli2 \"**/*.md\" \"#node_modules\"",
+		"health:documentation": "markdownlint-cli2 \"**/*.md\" \"#node_modules\" \"#playwright-report\" \"#test-results\" \"#coverage\" \"#dist\" \"#build\" \"#.next\" \"#.turbo\" \"#.git\" \"#.repnix\" \"#generated\" \"#.jules\"",
 		"health:a11y": "pnpm build && playwright test tests/e2e/guardrails.spec.ts --project=chromium --grep=WCAG",
 		"health:visual": "if [ \"$RUN_VISUAL_REGRESSION\" = \"1\" ] || [ \"$(uname)\" = \"Darwin\" ]; then pnpm build && playwright test tests/e2e/guardrails.spec.ts --project=chromium; else echo \"Visual regression runs in the macOS guardrail job.\"; fi",
 		"health:interactions": "jest --runInBand src/views/Account/Account/Account.test.tsx",
@@ -40,8 +40,8 @@
 		"clsx": "^2.1.1",
 		"js-cookie": "^3.0.7",
 		"jszip": "^3.10.1",
-		"mongodb": "^7.2.0",
-		"next": "16.4.6",
+		"mongodb": "^7.10.0",
+		"next": "16.5.1",
 		"nodemailer": "^10.0.10",
 		"p-limit": "^7.3.0",
 		"pako": "^2.1.0",
@@ -62,7 +62,7 @@
 		"@axe-core/playwright": "^4.13.0",
 		"@babel/core": "^7.29.7",
 		"@biomejs/biome": "^2.4.15",
-		"@next/bundle-analyzer": "16.4.6",
+		"@next/bundle-analyzer": "16.5.1",
 		"@playwright/test": "^1.60.0",
 		"@svgr/core": "8.1.0",
 		"@svgr/webpack": "^8.1.0",
@@ -83,14 +83,14 @@
 		"jscpd": "^5.0.14",
 		"knip": "^6.32.2",
 		"markdownlint-cli2": "^0.23.2",
-		"repnix": "^1.1.0",
+		"repnix": "^1.2.0",
 		"stylelint": "^17.11.1",
 		"stylelint-config-standard": "^40.0.0",
 		"typescript": "^6.0.3",
 		"yarn-upgrade-all": "^0.8.1"
 	},
 	"optionalDependencies": {
-		"@next/swc-linux-x64-gnu": "16.4.6"
+		"@next/swc-linux-x64-gnu": "16.5.1"
 	},
 	"resolutions": {
 		"baseline-browser-mapping": "2.11.25",
