@@ -28,9 +28,11 @@ export function getJobatariumSubmissionForSession(
 ): JobatariumSessionSubmission | null {
 	const sessionName = String(session?.name || session?.id || "").trim();
 	const sessionIdentifier = String(session?.id || sessionName).trim();
-	const dateAndTitle = /^(\d{4})-\d{2}-\d{2}\s+(.+)$/.exec(sessionIdentifier);
+	const dateAndTitle = /^(\d{4}-\d{2}-\d{2})\s+(.+)$/.exec(sessionIdentifier);
+	const sessionDate =
+		dateAndTitle?.[1] || String(session?.date || "").trim();
 	const year =
-		dateAndTitle?.[1] || /^(\d{4})-\d{2}-\d{2}$/.exec(String(session?.date || ""))?.[1];
+		sessionDate.match(/^(\d{4})-\d{2}-\d{2}$/)?.[1];
 	const title = dateAndTitle?.[2] || sessionName;
 	const audioFiles = (Array.isArray(session?.files) ? session.files : [])
 		.filter(
@@ -40,8 +42,8 @@ export function getJobatariumSubmissionForSession(
 		.sort((a: string, b: string) => a.localeCompare(b));
 	const fileName =
 		audioFiles.at(-1)?.split("/").pop() ||
-		(allowNameFallback && title
-			? `${title}.m4a`
+		(allowNameFallback && sessionDate && title
+			? `${sessionDate} ${title}.m4a`
 			: undefined);
 	const group = String(groupName || "").trim();
 	const sessionId = String(session?.id || session?.name || "").trim();
