@@ -252,7 +252,7 @@ export function useUpdateSessions(groups: any) {
 			name: any,
 			updateAll: any,
 			forceUpdate: any,
-			targetSessionId = null,
+			targetSessionId: string | null = null,
 		) =>
 			runUpdateSessions(`group ${name}`, async () => {
 				const groupInfo = groups.find((g: any) => g.name === name);
