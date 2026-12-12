@@ -108,10 +108,26 @@ export async function POST(request: any) {
 
 	const submittedSessions: unknown[] = body.sessions;
 	const submissions = new Map<string, SessionSubmission>();
-	let validSubmissionCount = 0;
+	const results: Array<{
+		sourceKey: string;
+		sessionId: string;
+		queued: boolean;
+		error?: string;
+	}> = [];
 	for (const candidate of submittedSessions) {
-		if (!candidate || typeof candidate !== "object" || Array.isArray(candidate))
+		if (
+			!candidate ||
+			typeof candidate !== "object" ||
+			Array.isArray(candidate)
+		) {
+			results.push({
+				sourceKey: "",
+				sessionId: "",
+				queued: false,
+				error: "Session submission must be an object.",
+			});
 			continue;
+		}
 		const value = candidate as Record<string, unknown>;
 		const sourceKey = normalizeSourceKey(value.sourceKey);
 		const sessionId =
@@ -122,24 +138,31 @@ export async function POST(request: any) {
 				? value.sessionId
 				: null;
 		if (sourceKey && sessionId) {
-			validSubmissionCount += 1;
-			submissions.set(sourceKey, { sourceKey, sessionId });
+			if (!submissions.has(sourceKey)) {
+				submissions.set(sourceKey, { sourceKey, sessionId });
+				results.push({ sourceKey, sessionId, queued: false });
+			}
+		} else {
+			const error = !sourceKey
+				? "The audio source key must point to an .m4a file in a group/year folder."
+				: "Session ID must start with YYYY-MM-DD followed by the session name.";
+			results.push({
+				sourceKey: typeof value.sourceKey === "string" ? value.sourceKey : "",
+				sessionId: typeof value.sessionId === "string" ? value.sessionId : "",
+				queued: false,
+				error,
+			});
 		}
 	}
-	const invalidCount = submittedSessions.length - validSubmissionCount;
 	const sourceKeys = [...submissions.keys()];
-	let queued = 0;
-	let failed = invalidCount;
 	let nextIndex = 0;
 
 	async function submitNext() {
 		while (nextIndex < sourceKeys.length) {
 			const sourceKey = sourceKeys[nextIndex++];
 			const submission = submissions.get(sourceKey);
-			if (!submission) {
-				failed += 1;
-				continue;
-			}
+			if (!submission) continue;
+			const result = results.find((item) => item.sourceKey === sourceKey);
 			const idempotencyKey =
 				"systemconcepts:" +
 				createHash("sha256").update(sourceKey).digest("hex");
@@ -168,10 +191,37 @@ export async function POST(request: any) {
 					redirect: "error",
 					signal: AbortSignal.timeout(15_000),
 				});
-				if (response.ok) queued += 1;
-				else failed += 1;
-			} catch {
-				failed += 1;
+				if (response.ok) {
+					if (result) result.queued = true;
+				} else {
+					const bodyText = await response.text().catch(() => "");
+					let body: any = null;
+					try {
+						body = bodyText ? JSON.parse(bodyText) : null;
+					} catch {
+						body = null;
+					}
+					const detail =
+						typeof body?.error === "string"
+							? body.error
+							: typeof body?.message === "string"
+								? body.message
+								: bodyText ||
+									response.statusText ||
+									"No error details returned.";
+					if (result)
+						result.error =
+							`Jobatarium rejected the job (HTTP ${response.status}): ${detail}`.slice(
+								0,
+								500,
+							);
+				}
+			} catch (error) {
+				if (result) {
+					const detail =
+						error instanceof Error ? error.message : "Network request failed.";
+					result.error = `Could not reach Jobatarium: ${detail}`.slice(0, 500);
+				}
 			}
 		}
 	}
@@ -183,5 +233,7 @@ export async function POST(request: any) {
 		),
 	);
 
-	return NextResponse.json({ queued, failed });
+	const queued = results.filter((result) => result.queued).length;
+	const failed = results.length - queued;
+	return NextResponse.json({ queued, failed, results });
 }

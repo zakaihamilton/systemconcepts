@@ -17,6 +17,9 @@ export default function SyncLogPanel({
 	copyStatus,
 	logNotice,
 	onCopy,
+	pendingRetries = 0,
+	retryingJobatarium = false,
+	onRetryJobatarium = () => {},
 }: {
 	syncing: boolean;
 	syncProgress?: { processed: number; total: number };
@@ -24,6 +27,9 @@ export default function SyncLogPanel({
 	copyStatus: "idle" | "copied" | "error";
 	logNotice: string;
 	onCopy: () => void;
+	pendingRetries?: number;
+	retryingJobatarium?: boolean;
+	onRetryJobatarium?: () => void;
 }) {
 	const translations = useTranslations();
 	const logRef = useRef<HTMLDivElement>(null);
@@ -34,13 +40,25 @@ export default function SyncLogPanel({
 	}, [syncLogs, syncing]);
 	return (
 		<div className={styles.syncTabContent}>
-			{syncing || (syncLogs && syncLogs.length > 0) ? (
+			{syncing || pendingRetries > 0 || (syncLogs && syncLogs.length > 0) ? (
 				<div className={styles.syncSection}>
 					<div className={styles.syncHeader}>
 						<UploadIcon className={styles.titleIcon} />
 						<span style={{ flex: 1 }}>
 							{translations.UPDATE_LOG || "Update log"}
 						</span>
+						{pendingRetries > 0 && (
+							<button
+								type="button"
+								className={styles.retryButton}
+								onClick={onRetryJobatarium}
+								disabled={retryingJobatarium || syncing}
+							>
+								{retryingJobatarium
+									? "Retrying…"
+									: `Retry ${pendingRetries} Jobatarium submission${pendingRetries === 1 ? "" : "s"}`}
+							</button>
+						)}
 						{syncLogs?.length > 0 && (
 							<IconButton
 								onClick={onCopy}

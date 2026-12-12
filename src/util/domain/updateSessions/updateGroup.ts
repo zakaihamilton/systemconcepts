@@ -7,6 +7,13 @@ import { makePath } from "@util/data/path";
 import storage from "@util/storage/storage";
 import { persistGroupSessions } from "./persistGroupSessions";
 import { processGroupYear } from "./processGroupYear";
+import {
+	getJobatariumSubmissionForSession,
+	forgetJobatariumRetries,
+	rememberJobatariumFailures,
+	submitJobatariumSessions,
+	type JobatariumSessionSubmission,
+} from "./jobatariumSubmissions";
 import { recordGroupError } from "./sessionProgress";
 import {
 	getGroupMetadataFiles,
@@ -19,33 +26,37 @@ import { getListing, updateYearSync } from "./utils";
 const prefix = "wasabi/";
 const JOBATARIUM_BATCH_SIZE = 500;
 
-function getJobatariumSourceKey(groupName: any, session: any) {
-	const sessionId = String(session?.name || "").trim();
-	const year = /^(\d{4})-\d{2}-\d{2}(?:\s|$)/.exec(sessionId)?.[1];
-	const audioFiles = (Array.isArray(session?.files) ? session.files : [])
-		.filter((file: any) => typeof file === "string" && /\.m4a$/i.test(file))
-		.sort((a: string, b: string) => a.localeCompare(b));
-	const audioPath = audioFiles[audioFiles.length - 1];
-	const fileName =
-		typeof audioPath === "string" ? audioPath.split("/").pop() : null;
-	const group = String(groupName || "").trim();
-
-	if (!year || !fileName || !group) return null;
-	return group + "/" + year + "/" + fileName;
+export async function queueJobatariumSession(groupName: string, session: any) {
+	const submission = getJobatariumSubmissionForSession(groupName, session);
+	if (!submission) {
+		const message = `[${groupName}] Could not queue ${session?.name || session?.id || "session"}: no valid .m4a source key was found.`;
+		addSyncLog(message, "warning");
+		return null;
+	}
+	const [result] = await submitJobatariumSessions([submission]);
+	if (!result?.queued) {
+		if (result) rememberJobatariumFailures([result]);
+		addSyncLog(
+			`[${groupName}] Jobatarium submission failed for ${submission.sessionId} (${submission.sourceKey}): ${result?.error || "No submission result returned."}`,
+			"warning",
+		);
+		return result || null;
+	}
+	forgetJobatariumRetries([submission.sourceKey]);
+	addSyncLog(
+		`[${groupName}] Queued ${submission.sessionId} for transcription in Jobatarium.`,
+		"success",
+	);
+	return result;
 }
 
 async function queueNewAudioSessions(groupName: any, sessions: any[]) {
 	if (typeof window === "undefined" || !Array.isArray(sessions)) return;
 
-	const submissionMap = new Map<
-		string,
-		{ sourceKey: string; sessionId: string }
-	>();
+	const submissionMap = new Map<string, JobatariumSessionSubmission>();
 	for (const session of sessions) {
-		const sourceKey = getJobatariumSourceKey(groupName, session);
-		const sessionId = String(session?.id || session?.name || "").trim();
-		if (sourceKey && sessionId)
-			submissionMap.set(sourceKey, { sourceKey, sessionId });
+		const submission = getJobatariumSubmissionForSession(groupName, session);
+		if (submission) submissionMap.set(submission.sourceKey, submission);
 	}
 	const submissions = [...submissionMap.values()];
 	if (submissions.length === 0) return;
@@ -58,21 +69,16 @@ async function queueNewAudioSessions(groupName: any, sessions: any[]) {
 		offset += JOBATARIUM_BATCH_SIZE
 	) {
 		const batch = submissions.slice(offset, offset + JOBATARIUM_BATCH_SIZE);
-		try {
-			const response = await fetch("/api/jobatarium/sessions", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ sessions: batch }),
-			});
-			const result = await response.json().catch(() => null);
-			if (!response.ok || !result || typeof result !== "object") {
-				failed += batch.length;
-				continue;
-			}
-			queued += Number(result.queued) || 0;
-			failed += Number(result.failed) || 0;
-		} catch {
-			failed += batch.length;
+		const results = await submitJobatariumSessions(batch);
+		queued += results.filter((result) => result.queued).length;
+		const failures = results.filter((result) => !result.queued);
+		failed += failures.length;
+		rememberJobatariumFailures(failures);
+		for (const result of failures) {
+			addSyncLog(
+				`[${groupName}] Jobatarium submission failed for ${result.sessionId || "session"} (${result.sourceKey || "unknown source"}): ${result.error || "Unknown error."}`,
+				"warning",
+			);
 		}
 	}
 

@@ -1,5 +1,6 @@
 import AutorenewIcon from "@icons/svg/Autorenew.svg";
 import InfoIcon from "@icons/svg/Info.svg";
+import UploadIcon from "@icons/svg/Upload.svg";
 import { IconButton } from "@ui";
 import clsx from "clsx";
 import styles from "./RecentSessionsTab.module.css";
@@ -10,6 +11,8 @@ interface RecentSessionsTabProps {
 	busy: boolean;
 	activeSyncingSessionId: string | null;
 	onUpdateSession: (session: any) => void;
+	onQueueSession: (session: any) => void;
+	queueingSessionId: string | null;
 }
 
 const INDICATOR_HEADERS = [
@@ -30,6 +33,8 @@ export default function RecentSessionsTab({
 	busy,
 	activeSyncingSessionId,
 	onUpdateSession,
+	onQueueSession,
+	queueingSessionId,
 }: RecentSessionsTabProps) {
 	return (
 		<div className={styles.recentTabContent}>
@@ -59,6 +64,12 @@ export default function RecentSessionsTab({
 						</thead>
 						<tbody>
 							{sessions.map((session, idx) => {
+								const hasAudio =
+									Array.isArray(session.files) &&
+									session.files.some(
+										(file: unknown) =>
+											typeof file === "string" && /\.m4a$/i.test(file),
+									);
 								const indicators = [
 									Array.isArray(session.tags) && session.tags.length > 0,
 									typeof session.duration === "number" &&
@@ -109,6 +120,24 @@ export default function RecentSessionsTab({
 													)}
 												/>
 											</IconButton>
+											{hasAudio && (
+												<IconButton
+													onClick={() => onQueueSession(session)}
+													disabled={busy || queueingSessionId === session.id}
+													size="small"
+													className={styles.tableActionBtn}
+													title="Queue transcription in Jobatarium"
+													aria-label={`Queue ${session.name || session.id} for transcription in Jobatarium`}
+												>
+													<UploadIcon
+														className={clsx(
+															styles.tableActionIcon,
+															queueingSessionId === session.id &&
+																styles.rotating,
+														)}
+													/>
+												</IconButton>
+											)}
 										</td>
 									</tr>
 								);

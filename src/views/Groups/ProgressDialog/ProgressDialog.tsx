@@ -5,6 +5,7 @@ import ExpandLessIcon from "@icons/svg/ExpandLess.svg";
 import ExpandMoreIcon from "@icons/svg/ExpandMore.svg";
 import InfoIcon from "@icons/svg/Info.svg";
 import UploadIcon from "@icons/svg/Upload.svg";
+import { addSyncLog } from "@sync/sync";
 import { SyncActiveStore, UpdateSessionsStore } from "@sync/syncState";
 import Tab from "@ui/Tab";
 import { logger as structuredLogger } from "@util/api/logger";
@@ -12,6 +13,15 @@ import { formatDuration } from "@util/data/string";
 import { SessionsStore, useSessions } from "@util/domain/sessions";
 import { useTranslations } from "@util/domain/translations";
 import { useUpdateSessions } from "@util/domain/updateSessions";
+import {
+	forgetJobatariumRetries,
+	getJobatariumSubmissionForSession,
+	getPendingJobatariumRetries,
+	rememberJobatariumFailures,
+	subscribeToJobatariumRetries,
+	submitJobatariumSessions,
+} from "@util/domain/updateSessions/jobatariumSubmissions";
+import { queueJobatariumSession } from "@util/domain/updateSessions/updateGroup";
 import SessionIcon from "@widgets/SessionIcon";
 import Tabs from "@widgets/Tabs";
 import clsx from "clsx";
@@ -53,6 +63,18 @@ export default function ProgressDialog() {
 	const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">(
 		"idle",
 	);
+	const [pendingRetries, setPendingRetries] = useState(0);
+	const [retryingJobatarium, setRetryingJobatarium] = useState(false);
+	const [queueingSessionId, setQueueingSessionId] = useState<string | null>(
+		null,
+	);
+
+	useEffect(() => {
+		const refreshPendingRetries = () =>
+			setPendingRetries(getPendingJobatariumRetries().length);
+		refreshPendingRetries();
+		return subscribeToJobatariumRetries(refreshPendingRetries);
+	}, []);
 
 	const last50 = useMemo(() => {
 		return [...(allSessions || [])]
@@ -141,6 +163,61 @@ export default function ProgressDialog() {
 			);
 			setActiveSyncingSessionId(session.id);
 			updateGroup(session.group, false, true, session.id); // updateAll = false, forceUpdate = true, targetSessionId = session.id
+		}
+	};
+
+	const handleQueueSession = async (session: any) => {
+		const sessionId = String(session?.id || session?.name || "");
+		setQueueingSessionId(sessionId);
+		try {
+			await queueJobatariumSession(session.group, session);
+			const sourceKey = getJobatariumSubmissionForSession(
+				session.group,
+				session,
+			)?.sourceKey;
+			if (sourceKey) forgetJobatariumRetries([sourceKey]);
+		} finally {
+			setQueueingSessionId(null);
+		}
+	};
+
+	const handleRetryJobatarium = async () => {
+		const pending = getPendingJobatariumRetries();
+		if (pending.length === 0 || retryingJobatarium) return;
+		setRetryingJobatarium(true);
+		try {
+			const results = [];
+			for (let offset = 0; offset < pending.length; offset += 500) {
+				results.push(
+					...(await submitJobatariumSessions(
+						pending.slice(offset, offset + 500),
+					)),
+				);
+			}
+			const failures = results.filter((result) => !result.queued);
+			const successes = results.filter((result) => result.queued);
+			rememberJobatariumFailures(failures);
+			forgetJobatariumRetries(successes.map((result) => result.sourceKey));
+			for (const result of successes) {
+				addSyncLog(
+					`[${result.group || "Jobatarium"}] Queued ${result.sessionId} for transcription.`,
+					"success",
+				);
+			}
+			for (const result of failures) {
+				addSyncLog(
+					`[${result.group || "Jobatarium"}] Retry failed for ${result.sessionId} (${result.sourceKey}): ${result.error || "Unknown error."}`,
+					"warning",
+				);
+			}
+			if (successes.length > 0) {
+				addSyncLog(
+					`Jobatarium retry queued ${successes.length} session(s); ${failures.length} still need attention.`,
+					failures.length > 0 ? "warning" : "success",
+				);
+			}
+		} finally {
+			setRetryingJobatarium(false);
 		}
 	};
 
@@ -291,6 +368,9 @@ export default function ProgressDialog() {
 							copyStatus={copyStatus}
 							logNotice={logNotice}
 							onCopy={handleCopySyncLog}
+							pendingRetries={pendingRetries}
+							retryingJobatarium={retryingJobatarium}
+							onRetryJobatarium={handleRetryJobatarium}
 						/>
 					)}
 					{activeTab === "recent" && (
@@ -300,6 +380,8 @@ export default function ProgressDialog() {
 							busy={busy}
 							activeSyncingSessionId={activeSyncingSessionId}
 							onUpdateSession={handleUpdateSession}
+							onQueueSession={handleQueueSession}
+							queueingSessionId={queueingSessionId}
 						/>
 					)}
 				</div>

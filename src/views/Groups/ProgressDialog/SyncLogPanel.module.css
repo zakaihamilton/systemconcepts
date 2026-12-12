@@ -29,6 +29,31 @@
 	color: var(--primary-color, #40c4ff) !important;
 }
 
+.retryButton {
+	border: 1px solid var(--primary-color, #40c4ff);
+	border-radius: 999px;
+	padding: 0.35rem 0.7rem;
+	background: transparent;
+	color: var(--primary-color, #40c4ff);
+	font: inherit;
+	font-size: 0.75rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.retryButton:hover:not(:disabled) {
+	background: color-mix(
+		in srgb,
+		var(--primary-color, #40c4ff) 12%,
+		transparent
+	);
+}
+
+.retryButton:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
 .syncChip {
 	background: color-mix(
 		in srgb,
