@@ -70,6 +70,11 @@ export default function RecentSessionsTab({
 										(file: unknown) =>
 											typeof file === "string" && /\.m4a$/i.test(file),
 									);
+								const canInferAudioSource =
+									typeof session.name === "string" &&
+									session.name.trim().length > 0 &&
+									(/^\d{4}-\d{2}-\d{2}$/.test(String(session.date || "")) ||
+										/^\d{4}-\d{2}-\d{2}\s+/.test(String(session.id || "")));
 								const indicators = [
 									Array.isArray(session.tags) && session.tags.length > 0,
 									typeof session.duration === "number" &&
@@ -120,7 +125,7 @@ export default function RecentSessionsTab({
 													)}
 												/>
 											</IconButton>
-											{hasAudio && (
+							{(hasAudio || canInferAudioSource) && (
 												<IconButton
 													onClick={() => onQueueSession(session)}
 													disabled={busy || queueingSessionId === session.id}

@@ -24,16 +24,25 @@ function getRetryStorageKey() {
 export function getJobatariumSubmissionForSession(
 	groupName: unknown,
 	session: any,
+	allowNameFallback = false,
 ): JobatariumSessionSubmission | null {
 	const sessionName = String(session?.name || session?.id || "").trim();
-	const year = /^(\d{4})-\d{2}-\d{2}(?:\s|$)/.exec(sessionName)?.[1];
+	const sessionIdentifier = String(session?.id || sessionName).trim();
+	const dateAndTitle = /^(\d{4})-\d{2}-\d{2}\s+(.+)$/.exec(sessionIdentifier);
+	const year =
+		dateAndTitle?.[1] || /^(\d{4})-\d{2}-\d{2}$/.exec(String(session?.date || ""))?.[1];
+	const title = dateAndTitle?.[2] || sessionName;
 	const audioFiles = (Array.isArray(session?.files) ? session.files : [])
 		.filter(
 			(file: unknown): file is string =>
 				typeof file === "string" && /\.m4a$/i.test(file),
 		)
 		.sort((a: string, b: string) => a.localeCompare(b));
-	const fileName = audioFiles.at(-1)?.split("/").pop();
+	const fileName =
+		audioFiles.at(-1)?.split("/").pop() ||
+		(allowNameFallback && title
+			? `${title}.m4a`
+			: undefined);
 	const group = String(groupName || "").trim();
 	const sessionId = String(session?.id || session?.name || "").trim();
 

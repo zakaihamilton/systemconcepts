@@ -27,7 +27,11 @@ const prefix = "wasabi/";
 const JOBATARIUM_BATCH_SIZE = 500;
 
 export async function queueJobatariumSession(groupName: string, session: any) {
-	const submission = getJobatariumSubmissionForSession(groupName, session);
+	const submission = getJobatariumSubmissionForSession(
+		groupName,
+		session,
+		true,
+	);
 	if (!submission) {
 		const message = `[${groupName}] Could not queue ${session?.name || session?.id || "session"}: no valid .m4a source key was found.`;
 		addSyncLog(message, "warning");
