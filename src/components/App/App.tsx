@@ -4,6 +4,7 @@ import React from "react";
 import Head from "../Head";
 import Main from "../Main";
 import Theme from "../Theme";
+import JobatariumCompletionWatcher from "./JobatariumCompletionWatcher";
 
 export class AppErrorBoundary extends React.Component<
 	React.PropsWithChildren,
@@ -56,6 +57,7 @@ export default function App() {
 			<NoSsr>
 				<AppErrorBoundary>
 					<Theme>
+						<JobatariumCompletionWatcher />
 						<Main />
 					</Theme>
 				</AppErrorBoundary>

@@ -37,30 +37,32 @@ function getJobatariumSourceKey(groupName: any, session: any) {
 async function queueNewAudioSessions(groupName: any, sessions: any[]) {
 	if (typeof window === "undefined" || !Array.isArray(sessions)) return;
 
-	const sourceKeys = [
-		...new Set(
-			sessions
-				.map((session) => getJobatariumSourceKey(groupName, session))
-				.filter(
-					(sourceKey): sourceKey is string => typeof sourceKey === "string",
-				),
-		),
-	];
-	if (sourceKeys.length === 0) return;
+	const submissionMap = new Map<
+		string,
+		{ sourceKey: string; sessionId: string }
+	>();
+	for (const session of sessions) {
+		const sourceKey = getJobatariumSourceKey(groupName, session);
+		const sessionId = String(session?.id || session?.name || "").trim();
+		if (sourceKey && sessionId)
+			submissionMap.set(sourceKey, { sourceKey, sessionId });
+	}
+	const submissions = [...submissionMap.values()];
+	if (submissions.length === 0) return;
 
 	let queued = 0;
 	let failed = 0;
 	for (
 		let offset = 0;
-		offset < sourceKeys.length;
+		offset < submissions.length;
 		offset += JOBATARIUM_BATCH_SIZE
 	) {
-		const batch = sourceKeys.slice(offset, offset + JOBATARIUM_BATCH_SIZE);
+		const batch = submissions.slice(offset, offset + JOBATARIUM_BATCH_SIZE);
 		try {
 			const response = await fetch("/api/jobatarium/sessions", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ sourceKeys: batch }),
+				body: JSON.stringify({ sessions: batch }),
 			});
 			const result = await response.json().catch(() => null);
 			if (!response.ok || !result || typeof result !== "object") {

@@ -14,6 +14,8 @@ const MAX_SOURCE_KEYS = 500;
 const MAX_SOURCE_KEY_LENGTH = 512;
 const SUBMIT_CONCURRENCY = 5;
 
+type SessionSubmission = { sourceKey: string; sessionId: string };
+
 function normalizeSourceKey(value: unknown) {
 	if (
 		typeof value !== "string" ||
@@ -56,8 +58,11 @@ export async function POST(request: any) {
 		);
 	}
 
+	let requesterId = "";
 	try {
-		await getSessionUser(request);
+		const user = await getSessionUser(request);
+		requesterId = String(user.id || "");
+		if (!requesterId) throw new Error("Missing user id.");
 	} catch (error) {
 		return NextResponse.json(
 			{ error: "Sign in to submit sessions." },
@@ -76,12 +81,12 @@ export async function POST(request: any) {
 		!body ||
 		typeof body !== "object" ||
 		Array.isArray(body) ||
-		!Array.isArray(body.sourceKeys) ||
-		body.sourceKeys.length === 0 ||
-		body.sourceKeys.length > MAX_SOURCE_KEYS
+		!Array.isArray(body.sessions) ||
+		body.sessions.length === 0 ||
+		body.sessions.length > MAX_SOURCE_KEYS
 	) {
 		return NextResponse.json(
-			{ error: "Provide 1 to " + MAX_SOURCE_KEYS + " source keys." },
+			{ error: "Provide 1 to " + MAX_SOURCE_KEYS + " sessions." },
 			{ status: 400 },
 		);
 	}
@@ -101,18 +106,40 @@ export async function POST(request: any) {
 		);
 	}
 
-	const submittedSourceKeys: unknown[] = body.sourceKeys;
-	const normalizedSourceKeys = submittedSourceKeys
-		.map((sourceKey) => normalizeSourceKey(sourceKey))
-		.filter((sourceKey): sourceKey is string => typeof sourceKey === "string");
-	const sourceKeys = [...new Set(normalizedSourceKeys)];
+	const submittedSessions: unknown[] = body.sessions;
+	const submissions = new Map<string, SessionSubmission>();
+	let validSubmissionCount = 0;
+	for (const candidate of submittedSessions) {
+		if (!candidate || typeof candidate !== "object" || Array.isArray(candidate))
+			continue;
+		const value = candidate as Record<string, unknown>;
+		const sourceKey = normalizeSourceKey(value.sourceKey);
+		const sessionId =
+			typeof value.sessionId === "string" &&
+			/^\d{4}-\d{2}-\d{2} [^/\\\u0000-\u001f\u007f]{1,180}$/.test(
+				value.sessionId,
+			)
+				? value.sessionId
+				: null;
+		if (sourceKey && sessionId) {
+			validSubmissionCount += 1;
+			submissions.set(sourceKey, { sourceKey, sessionId });
+		}
+	}
+	const invalidCount = submittedSessions.length - validSubmissionCount;
+	const sourceKeys = [...submissions.keys()];
 	let queued = 0;
-	let failed = submittedSourceKeys.length - normalizedSourceKeys.length;
+	let failed = invalidCount;
 	let nextIndex = 0;
 
 	async function submitNext() {
 		while (nextIndex < sourceKeys.length) {
 			const sourceKey = sourceKeys[nextIndex++];
+			const submission = submissions.get(sourceKey);
+			if (!submission) {
+				failed += 1;
+				continue;
+			}
 			const idempotencyKey =
 				"systemconcepts:" +
 				createHash("sha256").update(sourceKey).digest("hex");
@@ -128,7 +155,14 @@ export async function POST(request: any) {
 					body: JSON.stringify({
 						organizationId,
 						handler: JOBATARIUM_HANDLER,
-						payload: { arguments: { sourceKey } },
+						payload: {
+							arguments: { sourceKey },
+							systemConcepts: {
+								sessionId: submission.sessionId,
+								requesterId,
+								completionTarget: "systemconcepts",
+							},
+						},
 					}),
 					cache: "no-store",
 					redirect: "error",
