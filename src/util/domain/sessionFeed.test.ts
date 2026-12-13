@@ -26,6 +26,18 @@ jest.mock("@util/api/logger", () =>
 	require("@util/api/testApiMocks").createApiLoggerMock(),
 );
 
+function summarizedAudioSession() {
+	return {
+		id: "2026-04-28 Overview - Effort vs Finding Favor",
+		group: "american",
+		year: "2026",
+		summaryText: "Summary created from the transcription.",
+		audio: {
+			path: "/aws/sessions/american/2026/2026-04-28 Overview - Effort vs Finding Favor.m4a",
+		},
+	};
+}
+
 beforeEach(() => {
 	jest.clearAllMocks();
 	__clearSessionFeedCachesForTests();
@@ -106,15 +118,7 @@ describe("sessionFeed transcript URLs", () => {
 		asMock(wasabiMetadataInfo).mockResolvedValue(null);
 
 		const url: any = await getTranscriptProxyUrl(
-			{
-				id: "2026-04-28 Overview - Effort vs Finding Favor",
-				group: "american",
-				year: "2026",
-				summaryText: "Summary created from the transcription.",
-				audio: {
-					path: "/aws/sessions/american/2026/2026-04-28 Overview - Effort vs Finding Favor.m4a",
-				},
-			},
+			summarizedAudioSession(),
 			"https://systemconcepts.app",
 		);
 
@@ -159,15 +163,7 @@ describe("sessionFeed transcript URLs", () => {
 		asMock(wasabiMetadataInfo).mockResolvedValue(null);
 
 		const url: any = await getTranscriptProxyUrl(
-			{
-				id: "2026-04-28 Overview - Effort vs Finding Favor",
-				group: "american",
-				year: "2026",
-				summaryText: "Summary created from the transcription.",
-				audio: {
-					path: "/aws/sessions/american/2026/2026-04-28 Overview - Effort vs Finding Favor.m4a",
-				},
-			},
+			summarizedAudioSession(),
 			"https://systemconcepts.app",
 		);
 
