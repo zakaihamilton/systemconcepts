@@ -22,22 +22,11 @@ import {
 	metadataInfo as wasabiMetadataInfo,
 } from "@util/storage/wasabi";
 import { NextResponse } from "next/server";
+import { getWasabiKey } from "./storagePath";
 
 export const dynamic = "force-dynamic";
 
 const component = "player";
-function getWasabiKey(path: any) {
-	let key = path.startsWith("/") ? path.substring(1) : path;
-	if (key.startsWith("aws/sessions/")) {
-		key = key.substring("aws/sessions/".length);
-	} else if (key.startsWith("sessions/")) {
-		key = key.substring("sessions/".length);
-	} else if (key.startsWith("wasabi/")) {
-		key = key.substring("wasabi/".length);
-	}
-	return key;
-}
-
 async function getSessionTranscriptPath(s3Key: any) {
 	try {
 		const parts = s3Key.split("/");
@@ -96,7 +85,7 @@ export async function GET(request: any) {
 				}
 			}
 
-			const fileName = s3Key.split("/").pop();
+			const fileName = s3Key.split("/").pop() ?? "";
 			let playerUrl;
 			let downloadUrl;
 			if (useAwsPrimary) {
