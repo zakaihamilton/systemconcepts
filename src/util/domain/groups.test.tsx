@@ -34,6 +34,19 @@ function GroupsHarness({ onReady }: any) {
 	);
 }
 
+async function renderGroupsApi() {
+	let api: any;
+	render(
+		<GroupsHarness
+			onReady={(value: any) => {
+				api = value;
+			}}
+		/>,
+	);
+	await waitFor(() => expect(api).toBeTruthy());
+	return api;
+}
+
 describe("useGroups", () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
@@ -128,15 +141,7 @@ describe("useGroups", () => {
 	});
 
 	it("updateGroups accepts an array and writes groups", async () => {
-		let api: any;
-		render(
-			<GroupsHarness
-				onReady={(value: any) => {
-					api = value;
-				}}
-			/>,
-		);
-		await waitFor(() => expect(api).toBeTruthy());
+		const api = await renderGroupsApi();
 
 		await act(async () => {
 			await api.updateGroups([{ name: "new-group" }]);
@@ -162,15 +167,7 @@ describe("useGroups", () => {
 			version: 1,
 		});
 
-		let api: any;
-		render(
-			<GroupsHarness
-				onReady={(value: any) => {
-					api = value;
-				}}
-			/>,
-		);
-		await waitFor(() => expect(api).toBeTruthy());
+		const api = await renderGroupsApi();
 
 		await act(async () => {
 			await api.updateGroups((groups: any) => [
@@ -192,15 +189,7 @@ describe("useGroups", () => {
 			s.busy = false;
 		});
 
-		let api: any;
-		render(
-			<GroupsHarness
-				onReady={(value: any) => {
-					api = value;
-				}}
-			/>,
-		);
-		await waitFor(() => expect(api).toBeTruthy());
+		const api = await renderGroupsApi();
 
 		await act(async () => {
 			await api.updateGroups([{ name: "alpha", counter: 1 }]);
@@ -212,15 +201,7 @@ describe("useGroups", () => {
 
 	it("updateGroups clears busy when writeGroups fails", async () => {
 		asMock(writeGroups).mockRejectedValue(new Error("write failed"));
-		let api: any;
-		render(
-			<GroupsHarness
-				onReady={(value: any) => {
-					api = value;
-				}}
-			/>,
-		);
-		await waitFor(() => expect(api).toBeTruthy());
+		const api = await renderGroupsApi();
 
 		await act(async () => {
 			await api.updateGroups([{ name: "x" }]);
