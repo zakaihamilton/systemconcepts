@@ -25,12 +25,10 @@ describe("loadParagraphsForFile sessions", () => {
 		transcription: true,
 	};
 
-	beforeEach(() => {
-		jest.clearAllMocks();
-		clearParagraphCaches();
-	});
-
-	it("reloads summaryText from sync when the catalogue item was stripped", async () => {
+	function mockSessionSummary(
+		summaryText: string,
+		extra: Record<string, unknown> = {},
+	) {
 		asMock(storage.exists).mockImplementation((path: any) =>
 			Promise.resolve(path.endsWith("american.json")),
 		);
@@ -42,12 +40,23 @@ describe("loadParagraphsForFile sessions", () => {
 						group: "american",
 						year: "2026",
 						date: "2026-01-01",
-						description: "Weekly gathering",
-						summaryText: "Grace abounds in practice.\n\nHope follows.",
+						...extra,
+						summaryText,
 					},
 				],
 			}),
 		);
+	}
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		clearParagraphCaches();
+	});
+
+	it("reloads summaryText from sync when the catalogue item was stripped", async () => {
+		mockSessionSummary("Grace abounds in practice.\n\nHope follows.", {
+			description: "Weekly gathering",
+		});
 
 		const paragraphs = await loadParagraphsForFile(
 			fileId,
@@ -127,22 +136,7 @@ describe("loadParagraphsForFile sessions", () => {
 	});
 
 	it("reuses cached session records on subsequent loads", async () => {
-		asMock(storage.exists).mockImplementation((path: any) =>
-			Promise.resolve(path.endsWith("american.json")),
-		);
-		asMock(storage.readFile).mockResolvedValue(
-			JSON.stringify({
-				sessions: [
-					{
-						name: "Grace study",
-						group: "american",
-						year: "2026",
-						date: "2026-01-01",
-						summaryText: "Cached session body",
-					},
-				],
-			}),
-		);
+		mockSessionSummary("Cached session body");
 
 		await loadParagraphsForFile(fileId, new Map([[fileId, listSession]]));
 		asMock(storage.readFile).mockClear();
@@ -168,22 +162,7 @@ describe("loadParagraphsForFile sessions", () => {
 	});
 
 	it("returns cached paragraphs on a subsequent call", async () => {
-		asMock(storage.exists).mockImplementation((path: any) =>
-			Promise.resolve(path.endsWith("american.json")),
-		);
-		asMock(storage.readFile).mockResolvedValue(
-			JSON.stringify({
-				sessions: [
-					{
-						name: "Grace study",
-						group: "american",
-						year: "2026",
-						date: "2026-01-01",
-						summaryText: "Cached body",
-					},
-				],
-			}),
-		);
+		mockSessionSummary("Cached body");
 
 		const first = await loadParagraphsForFile(
 			fileId,
