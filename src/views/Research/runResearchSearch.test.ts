@@ -18,6 +18,32 @@ const searchGraceSession = (paragraphs: string[], tokenRefs: number[]) => {
 	});
 };
 
+async function runTwoArticleProgressSearch(
+	tokenRefs: number[],
+	texts: string[][],
+) {
+	const onProgress = jest.fn();
+	const loadParagraphsForFile = jest
+		.fn()
+		.mockResolvedValueOnce(texts[0])
+		.mockResolvedValueOnce(texts[1]);
+	await runResearchSearch({
+		indexData: {
+			v: 5,
+			f: ["article-1", "article-2"],
+			t: { grace: tokenRefs },
+		},
+		searchQuery: "grace",
+		libraryTags: [
+			{ _id: "article-1", title: "One" },
+			{ _id: "article-2", title: "Two" },
+		],
+		loadParagraphsForFile,
+		onProgress,
+	});
+	return onProgress;
+}
+
 describe("runResearchSearch", () => {
 	it("returns empty results without an index", async () => {
 		await expect(runResearchSearch({})).resolves.toEqual({
@@ -210,27 +236,10 @@ describe("runResearchSearch", () => {
 	});
 
 	it("reports progress while loading v5 paragraphs", async () => {
-		const onProgress = jest.fn();
-		const indexData = {
-			v: 5,
-			f: ["article-1", "article-2"],
-			t: { grace: [-1, 0, -2, 0] },
-		};
-		const loadParagraphsForFile = jest
-			.fn()
-			.mockResolvedValueOnce(["grace one"])
-			.mockResolvedValueOnce(["grace two"]);
-
-		await runResearchSearch({
-			indexData,
-			searchQuery: "grace",
-			libraryTags: [
-				{ _id: "article-1", title: "One" },
-				{ _id: "article-2", title: "Two" },
-			],
-			loadParagraphsForFile,
-			onProgress,
-		});
+		const onProgress = await runTwoArticleProgressSearch(
+			[-1, 0, -2, 0],
+			[["grace one"], ["grace two"]],
+		);
 
 		expect(onProgress).toHaveBeenCalled();
 		expect(onProgress).toHaveBeenCalledWith(50);
@@ -666,27 +675,10 @@ describe("runResearchSearch", () => {
 	});
 
 	it("reports progress while loading missing v5 files after search", async () => {
-		const onProgress = jest.fn();
-		const indexData = {
-			v: 5,
-			f: ["article-1", "article-2"],
-			t: { grace: [-1, 0] },
-		};
-		const loadParagraphsForFile = jest
-			.fn()
-			.mockResolvedValueOnce(["Grace one"])
-			.mockResolvedValueOnce(["Grace two"]);
-
-		await runResearchSearch({
-			indexData,
-			searchQuery: "grace",
-			libraryTags: [
-				{ _id: "article-1", title: "One" },
-				{ _id: "article-2", title: "Two" },
-			],
-			loadParagraphsForFile,
-			onProgress,
-		});
+		const onProgress = await runTwoArticleProgressSearch(
+			[-1, 0],
+			[["Grace one"], ["Grace two"]],
+		);
 
 		expect(onProgress).toHaveBeenCalledWith(expect.any(Number));
 	});
