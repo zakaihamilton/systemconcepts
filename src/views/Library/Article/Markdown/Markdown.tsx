@@ -296,17 +296,21 @@ export default React.memo(function Markdown({
 			);
 		};
 
+		const getParagraphVisibility = (node: any) => {
+			const paragraphIndex = node?.properties?.dataParagraphIndex;
+			const span = node?.properties?.dataParagraphSpan || 1;
+			const visible =
+				!Array.isArray(filteredParagraphs) ||
+				filteredParagraphs.some(
+					(p) => p >= paragraphIndex && p < paragraphIndex + span,
+				);
+			return { paragraphIndex, span, visible };
+		};
+
 		const BlockRenderer = (Tag: any) => {
 			const Renderer = ({ node, children }: any) => {
-				const paragraphIndex = node?.properties?.dataParagraphIndex;
-				const span = node?.properties?.dataParagraphSpan || 1;
-
-				if (Array.isArray(filteredParagraphs)) {
-					const isVisible = filteredParagraphs.some(
-						(p) => p >= paragraphIndex && p < paragraphIndex + span,
-					);
-					if (!isVisible) return null;
-				}
+				const { paragraphIndex, span, visible } = getParagraphVisibility(node);
+				if (!visible) return null;
 
 				return (
 					<Tag data-paragraph-index={paragraphIndex} data-paragraph-span={span}>
@@ -320,15 +324,8 @@ export default React.memo(function Markdown({
 
 		const VoidRenderer = (Tag: any) => {
 			const Renderer = ({ node }: any) => {
-				const paragraphIndex = node?.properties?.dataParagraphIndex;
-				const span = node?.properties?.dataParagraphSpan || 1;
-
-				if (Array.isArray(filteredParagraphs)) {
-					const isVisible = filteredParagraphs.some(
-						(p) => p >= paragraphIndex && p < paragraphIndex + span,
-					);
-					if (!isVisible) return null;
-				}
+				const { paragraphIndex, span, visible } = getParagraphVisibility(node);
+				if (!visible) return null;
 
 				return (
 					<Tag
