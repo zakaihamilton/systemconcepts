@@ -5,15 +5,13 @@ import { roleAuth } from "@util/auth/roles";
 import { getAuthErrorStatus, getSessionUser } from "@util/auth/session";
 import { getDownloadUrl, handleRequest } from "@util/storage/aws";
 import { shouldRedirectStorageFileRead } from "@util/storage/storageRedirect";
+import {
+	NO_CACHE_HEADERS,
+	storageResultResponse,
+} from "@util/storage/storageResponse";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
-
-const NO_CACHE_HEADERS = {
-	"Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
-	Pragma: "no-cache",
-	Expires: "0",
-};
 
 async function handleAWS(request: any) {
 	try {
@@ -116,19 +114,7 @@ async function handleAWS(request: any) {
 			path,
 		});
 
-		const headers = new Headers(NO_CACHE_HEADERS);
-
-		if (Buffer.isBuffer(result)) {
-			const bytes = result.buffer.slice(
-				result.byteOffset,
-				result.byteOffset + result.byteLength,
-			) as ArrayBuffer;
-			return new NextResponse(bytes, { status: 200, headers });
-		} else if (typeof result === "object") {
-			return NextResponse.json(result, { status: 200, headers });
-		} else {
-			return new NextResponse(result, { status: 200, headers });
-		}
+		return storageResultResponse(result);
 	} catch (err: any) {
 		structuredLogger.error("aws error: ", err);
 		return NextResponse.json(

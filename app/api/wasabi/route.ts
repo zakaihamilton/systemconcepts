@@ -2,16 +2,14 @@ import { getSafeError } from "@util/api/safeError";
 import { roleAuth } from "@util/auth/roles";
 import { getAuthErrorStatus, getSessionUser } from "@util/auth/session";
 import { shouldRedirectStorageFileRead } from "@util/storage/storageRedirect";
+import {
+	NO_CACHE_HEADERS,
+	storageResultResponse,
+} from "@util/storage/storageResponse";
 import { getDownloadUrl, handleRequest } from "@util/storage/wasabi";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
-
-const NO_CACHE_HEADERS = {
-	"Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
-	Pragma: "no-cache",
-	Expires: "0",
-};
 
 export async function GET(request: any) {
 	try {
@@ -38,19 +36,7 @@ export async function GET(request: any) {
 		};
 
 		const result = await handleRequest({ req, path });
-		const headers = new Headers(NO_CACHE_HEADERS);
-
-		if (Buffer.isBuffer(result)) {
-			const bytes = result.buffer.slice(
-				result.byteOffset,
-				result.byteOffset + result.byteLength,
-			) as ArrayBuffer;
-			return new NextResponse(bytes, { status: 200, headers });
-		} else if (typeof result === "object") {
-			return NextResponse.json(result, { status: 200, headers });
-		} else {
-			return new NextResponse(result, { status: 200, headers });
-		}
+		return storageResultResponse(result);
 	} catch (err: any) {
 		return NextResponse.json(
 			{ err: getSafeError(err) },
