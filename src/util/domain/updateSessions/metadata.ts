@@ -56,6 +56,70 @@ async function loadFromCache(
 	}
 }
 
+async function loadCachedMetadata(
+	property: string,
+	year: any,
+	name: any,
+	isMerged: any,
+	isBundled: any,
+) {
+	const metadataMap: Record<string, any> = Object.create(null);
+	let loaded = false;
+	const metadataLoader = (data: any) => {
+		if (!Array.isArray(data?.sessions)) return;
+		for (const session of data.sessions) {
+			if (!session?.[property]) continue;
+			let value = session[property];
+			const hasValue = Array.isArray(value) ? value.length > 0 : value;
+			if (!hasValue) continue;
+			if (property === "tags" && Array.isArray(value)) {
+				value = normalizeTags(value);
+			}
+			metadataMap[session.id] = value;
+			if (!session.name) continue;
+			metadataMap[session.name] = value;
+			if (session.name.startsWith(year.name)) loaded = true;
+		}
+	};
+	await loadFromCache(
+		property,
+		name,
+		year,
+		isMerged,
+		isBundled,
+		metadataLoader,
+		() => loaded,
+	);
+	return { metadataMap, loaded };
+}
+
+async function loadCacheState(
+	property: string,
+	year: any,
+	name: any,
+	isMerged: any,
+	isBundled: any,
+	forceUpdate: boolean,
+) {
+	if (forceUpdate) {
+		return {
+			metadataMap: Object.create(null),
+			updateLocalMetadata: true,
+		};
+	}
+	const cache = await loadCachedMetadata(
+		property,
+		year,
+		name,
+		isMerged,
+		isBundled,
+	);
+	return {
+		metadataMap: cache.metadataMap,
+		updateLocalMetadata: !cache.loaded,
+	};
+}
+
 async function loadMetadata(
 	property: any,
 	extension: any,
@@ -66,52 +130,16 @@ async function loadMetadata(
 	isMerged: any,
 	isBundled: any,
 ) {
-	const sessionMetadataMap: Record<string, any> = {};
-	let updateLocalMetadata = forceUpdate;
-
-	if (!forceUpdate) {
-		let metadataLoaded = false;
-		const metadataLoader = (data: any) => {
-			if (data && Array.isArray(data.sessions)) {
-				data.sessions.forEach((session: any) => {
-					if (session && session[property]) {
-						// Check if array has length for tags, or if value exists for others
-						const hasValue = Array.isArray(session[property])
-							? session[property].length > 0
-							: session[property];
-						if (hasValue) {
-							let value = session[property];
-							if (property === "tags" && Array.isArray(value)) {
-								value = normalizeTags(value);
-							}
-							sessionMetadataMap[session.id] = value;
-							if (session.name) {
-								sessionMetadataMap[session.name] = value;
-
-								if (session.name.startsWith(year.name)) {
-									metadataLoaded = true;
-								}
-							}
-						}
-					}
-				});
-			}
-		};
-
-		await loadFromCache(
-			property,
-			name,
-			year,
-			isMerged,
-			isBundled,
-			metadataLoader,
-			() => metadataLoaded,
-		);
-
-		if (!metadataLoaded) {
-			updateLocalMetadata = true;
-		}
-	}
+	const cache = await loadCacheState(
+		property,
+		year,
+		name,
+		isMerged,
+		isBundled,
+		forceUpdate,
+	);
+	const sessionMetadataMap = cache.metadataMap;
+	const { updateLocalMetadata } = cache;
 
 	if (updateLocalMetadata) {
 		const metadataFileName = `${year.name}${extension}`;
@@ -183,45 +211,17 @@ export async function loadSummaries(
 	isMerged: any,
 	isBundled: any,
 ) {
-	const sessionMetadataMap = Object.create(null);
-	let updateLocalMetadata = forceUpdate;
 	const property = "summaryText";
-
-	if (!forceUpdate) {
-		let metadataLoaded = false;
-		const metadataLoader = (data: any) => {
-			if (data && Array.isArray(data.sessions)) {
-				data.sessions.forEach((session: any) => {
-					if (session && session[property]) {
-						const value = session[property];
-						if (value) {
-							sessionMetadataMap[session.id] = value;
-							if (session.name) {
-								sessionMetadataMap[session.name] = value;
-								if (session.name.startsWith(year.name)) {
-									metadataLoaded = true;
-								}
-							}
-						}
-					}
-				});
-			}
-		};
-
-		await loadFromCache(
-			property,
-			name,
-			year,
-			isMerged,
-			isBundled,
-			metadataLoader,
-			() => metadataLoaded,
-		);
-
-		if (!metadataLoaded) {
-			updateLocalMetadata = true;
-		}
-	}
+	const cache = await loadCacheState(
+		property,
+		year,
+		name,
+		isMerged,
+		isBundled,
+		forceUpdate,
+	);
+	const sessionMetadataMap = cache.metadataMap;
+	const { updateLocalMetadata } = cache;
 
 	if (updateLocalMetadata) {
 		const metadataFileName = `${year.name}.md`;
@@ -250,45 +250,17 @@ export async function loadTranscriptions(
 	isMerged: any,
 	isBundled: any,
 ) {
-	const sessionMetadataMap = Object.create(null);
-	let updateLocalMetadata = forceUpdate;
 	const property = "transcription";
-
-	if (!forceUpdate) {
-		let metadataLoaded = false;
-		const metadataLoader = (data: any) => {
-			if (data && Array.isArray(data.sessions)) {
-				data.sessions.forEach((session: any) => {
-					if (session && session[property]) {
-						const value = session[property];
-						if (value) {
-							sessionMetadataMap[session.id] = value;
-							if (session.name) {
-								sessionMetadataMap[session.name] = value;
-								if (session.name.startsWith(year.name)) {
-									metadataLoaded = true;
-								}
-							}
-						}
-					}
-				});
-			}
-		};
-
-		await loadFromCache(
-			property,
-			name,
-			year,
-			isMerged,
-			isBundled,
-			metadataLoader,
-			() => metadataLoaded,
-		);
-
-		if (!metadataLoaded) {
-			updateLocalMetadata = true;
-		}
-	}
+	const cache = await loadCacheState(
+		property,
+		year,
+		name,
+		isMerged,
+		isBundled,
+		forceUpdate,
+	);
+	const sessionMetadataMap = cache.metadataMap;
+	const { updateLocalMetadata } = cache;
 
 	if (updateLocalMetadata) {
 		const metadataFileName = `${year.name}.zip`;
