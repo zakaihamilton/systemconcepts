@@ -1,0 +1,22 @@
+.scrollableList {
+	box-sizing: border-box;
+	-webkit-overflow-scrolling: touch;
+
+	&::-webkit-scrollbar {
+		width: 8px;
+		height: 8px;
+	}
+
+	&::-webkit-scrollbar-track {
+		background: transparent;
+	}
+
+	&::-webkit-scrollbar-thumb {
+		background: rgba(255, 255, 255, 0.2);
+		border-radius: 4px;
+	}
+
+	&:hover::-webkit-scrollbar-thumb {
+		background: rgba(255, 255, 255, 0.4);
+	}
+}
