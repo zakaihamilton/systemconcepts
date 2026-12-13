@@ -1,10 +1,11 @@
 import { logger as structuredLogger } from "@util/api/logger";
 import Cookies from "js-cookie";
-import { LOCAL_SYNC_PATH, SYNC_BASE_PATH, SYNC_BATCH_SIZE } from "../constants";
+import { LOCAL_SYNC_PATH, SYNC_BASE_PATH } from "../constants";
 import { addSyncLog } from "../logs";
 import type { SyncProgressTracker } from "../progressTracker";
 import { SyncActiveStore } from "../syncState";
-import { uploadFile } from "./uploadFile";
+import { selectUploadCandidates } from "./selectUploadCandidates";
+import { uploadInBatches } from "./uploadInBatches";
 
 /**
  * Step 6: Upload new files not present in remote manifest
@@ -21,19 +22,11 @@ export async function uploadNewFiles(
 	addSyncLog("Step 6: Uploading new files...", "info");
 
 	try {
-		const remoteMap = new Map<string, any>(
-			(remoteManifest || []).map((f: any) => [f.path, f]),
+		const toUpload = selectUploadCandidates(
+			localManifest,
+			remoteManifest,
+			(localFile, remoteMap) => !remoteMap.has(localFile.path),
 		);
-		const toUpload = [];
-		const createdFolders = new Set<any>();
-
-		// Collect new files
-		for (const localFile of localManifest) {
-			if (localFile.deleted) continue;
-			if (!remoteMap.has(localFile.path)) {
-				toUpload.push(localFile);
-			}
-		}
 
 		if (toUpload.length === 0) {
 			addSyncLog("✓ No new files to upload", "info");
@@ -47,51 +40,14 @@ export async function uploadNewFiles(
 
 		addSyncLog(`Uploading ${toUpload.length} new file(s)...`, "info");
 
-		if (progressTracker) {
-			progressTracker.updateProgress("uploadNewFiles", {
-				processed: 0,
-				total: toUpload.length,
-			});
-		}
-
-		// Upload in parallel batches
-		const updates = [];
-		for (let i = 0; i < toUpload.length; i += SYNC_BATCH_SIZE) {
-			// Check for cancellation
-			if (SyncActiveStore.getRawState().stopping) {
-				addSyncLog("Upload stopped by user", "warning");
-				break;
-			}
-			const batch = toUpload.slice(i, i + SYNC_BATCH_SIZE);
-			const progress = Math.min(i + batch.length, toUpload.length);
-			const percent = Math.round((progress / toUpload.length) * 100);
-
-			addSyncLog(
-				`Uploading ${progress}/${toUpload.length} (${percent}%)...`,
-				"info",
-			);
-
-			if (progressTracker) {
-				progressTracker.updateProgress("uploadNewFiles", {
-					processed: progress,
-					total: toUpload.length,
-				});
-			}
-
-			const results = await Promise.all(
-				batch.map((localFile) =>
-					uploadFile({
-						localFile,
-						createdFolders,
-						localPath,
-						remotePath,
-						logLabel: " new",
-					}),
-				),
-			);
-
-			updates.push(...results.filter(Boolean));
-		}
+		const updates = await uploadInBatches({
+			files: toUpload,
+			operation: "uploadNewFiles",
+			localPath,
+			remotePath,
+			progressTracker,
+			logLabel: " new",
+		});
 
 		// Keep the version that was already generated locally
 		const validUpdates = updates.filter((f) => f && f.path);

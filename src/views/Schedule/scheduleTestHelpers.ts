@@ -10,8 +10,8 @@ export function createStore(initial: Record<string, any> = {}) {
 export function createToolbarHelpers(useToolbar: any) {
 	const getToolbarItem = (id: any) =>
 		asMock(useToolbar)
-			.mock.calls.at(-1)[0]
-			.items.find((item: any) => item.id === id);
+			.mock.calls.at(-1)?.[0]
+			?.items?.find((item: any) => item.id === id);
 	return {
 		getToolbarItem,
 		getWidgetState: (id: any) => getToolbarItem(id).element.props.state,
