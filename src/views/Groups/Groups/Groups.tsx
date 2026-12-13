@@ -1,4 +1,5 @@
 import { registerToolbar, useToolbar } from "@components/Toolbar";
+import { addSyncLog } from "@sync/sync";
 import UpdateIcon from "@icons/svg/Update.svg";
 import UploadIcon from "@icons/svg/Upload.svg";
 import VisibilityIcon from "@icons/svg/Visibility.svg";
@@ -9,6 +10,14 @@ import { GroupsStore } from "@util/domain/groups";
 import { useSessions } from "@util/domain/sessions";
 import { useTranslations } from "@util/domain/translations";
 import { useUpdateSessions } from "@util/domain/updateSessions";
+import {
+	forgetJobatariumMetadataRetries,
+	getJobatariumMetadataSubmission,
+	getPendingJobatariumMetadataRetries,
+	rememberJobatariumMetadataFailures,
+	submitJobatariumMetadataSessions,
+	subscribeToJobatariumMetadataRetries,
+} from "@util/domain/updateSessions/jobatariumMetadata";
 import Table from "@widgets/Table";
 import Cookies from "js-cookie";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -31,6 +40,11 @@ export default function Groups() {
 	const [sessions, loading, groups, setGroups] = useSessions([counter], {
 		filterSessions: false,
 	});
+	const isAdmin = Cookies.get("role") === "admin";
+	const [queueingMetadata, setQueueingMetadata] = useState(false);
+	const [retryingMetadata, setRetryingMetadata] = useState(false);
+	const [pendingMetadataRetries, setPendingMetadataRetries] = useState(0);
+	const [metadataQueueStatus, setMetadataQueueStatus] = useState("");
 	const {
 		status,
 		busy,
@@ -48,6 +62,21 @@ export default function Groups() {
 	const syncEnabled = !!isSignedIn;
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const groupSizes = useGroupStorageSizes(groups, counter, busy);
+	const metadataSubmissions = useMemo(
+		() =>
+			(sessions || [])
+				.filter((session: any) => session.type !== "image")
+				.map((session: any) => getJobatariumMetadataSubmission(session))
+				.filter(Boolean),
+		[sessions],
+	);
+
+	useEffect(() => {
+		const refreshRetries = () =>
+			setPendingMetadataRetries(getPendingJobatariumMetadataRetries().length);
+		refreshRetries();
+		return subscribeToJobatariumMetadataRetries(refreshRetries);
+	}, []);
 
 	const animatedClassName = useStyles(styles, {
 		animated: busy,
@@ -107,7 +136,90 @@ export default function Groups() {
 		event.target.value = "";
 	};
 
+	const queueEnglishMetadata = async () => {
+		if (!metadataSubmissions.length || queueingMetadata) return;
+		const accepted = window.confirm(
+			translations.QUEUE_ENGLISH_METADATA_CONFIRM.replace(
+				"{count}",
+				String(metadataSubmissions.length),
+			),
+		);
+		if (!accepted) return;
+		setQueueingMetadata(true);
+		setMetadataQueueStatus("");
+		try {
+			const results = await submitJobatariumMetadataSessions(metadataSubmissions);
+			const queued = results.filter((result) => result.queued);
+			const failed = results.filter((result) => !result.queued);
+			rememberJobatariumMetadataFailures(failed);
+			forgetJobatariumMetadataRetries(queued.map((result) => result.sourceKey));
+			for (const result of failed) {
+				addSyncLog(
+					`[${result.group}] English metadata submission failed for ${result.sessionId}: ${result.error || "Unknown error."}`,
+					"warning",
+				);
+			}
+			const status = `Queued ${queued.length}; ${failed.length} failed.`;
+			setMetadataQueueStatus(status);
+			addSyncLog(
+				`Jobatarium English metadata: ${status}`,
+				failed.length ? "warning" : "success",
+			);
+		} catch (error) {
+			const status = `Queueing failed: ${error instanceof Error ? error.message : String(error)}`;
+			setMetadataQueueStatus(status);
+			addSyncLog(`Jobatarium English metadata ${status}`, "warning");
+		} finally {
+			setQueueingMetadata(false);
+		}
+	};
+
+	const retryEnglishMetadata = async () => {
+		const retries = getPendingJobatariumMetadataRetries();
+		if (!retries.length || retryingMetadata) return;
+		setRetryingMetadata(true);
+		try {
+			const results = await submitJobatariumMetadataSessions(retries);
+			const queued = results.filter((result) => result.queued);
+			const failed = results.filter((result) => !result.queued);
+			rememberJobatariumMetadataFailures(failed);
+			forgetJobatariumMetadataRetries(queued.map((result) => result.sourceKey));
+			const status = `Retry queued ${queued.length}; ${failed.length} still failed.`;
+			setMetadataQueueStatus(status);
+			addSyncLog(
+				`Jobatarium English metadata ${status}`,
+				failed.length ? "warning" : "success",
+			);
+		} finally {
+			setRetryingMetadata(false);
+		}
+	};
+
 	const toolbarItems = [
+		isAdmin && syncEnabled && {
+			id: "queue_english_metadata",
+			name: queueingMetadata
+				? translations.QUEUEING_ENGLISH_METADATA
+				: `${translations.QUEUE_ENGLISH_METADATA} (${metadataSubmissions.length})`,
+			icon: <UpdateIcon className={queueingMetadata ? animatedClassName : undefined} />,
+			onClick: queueEnglishMetadata,
+			disabled: loading || queueingMetadata || metadataSubmissions.length === 0,
+			location: "header",
+			menu: true,
+		},
+		isAdmin &&
+			syncEnabled &&
+			pendingMetadataRetries > 0 && {
+				id: "retry_english_metadata",
+				name: retryingMetadata
+					? translations.RETRYING_METADATA
+					: `${translations.RETRY_FAILED_METADATA} (${pendingMetadataRetries})`,
+				icon: <UpdateIcon className={retryingMetadata ? animatedClassName : undefined} />,
+				onClick: retryEnglishMetadata,
+				disabled: retryingMetadata || queueingMetadata,
+				location: "header",
+				menu: true,
+			},
 		!!busy && {
 			id: "busy",
 			name: (
@@ -190,6 +302,10 @@ export default function Groups() {
 			Math.floor(duration / 1000),
 			groups,
 			showDisabled,
+			metadataSubmissions.length,
+			queueingMetadata,
+			retryingMetadata,
+			pendingMetadataRetries,
 			currentTime,
 		],
 	});
@@ -216,6 +332,11 @@ export default function Groups() {
 
 	return (
 		<>
+			{metadataQueueStatus && isAdmin && syncEnabled && (
+				<div role="status" aria-live="polite">
+					{metadataQueueStatus}
+				</div>
+			)}
 			<input
 				ref={fileInputRef}
 				type="file"

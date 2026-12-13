@@ -1,22 +1,12 @@
 import ViewTransition from "@components/ViewTransition";
-import { addSyncLog } from "@sync/sync";
 import { SyncActiveStore } from "@sync/syncState";
 import { useSessionReloadOnSyncComplete } from "@sync/useSessionReloadOnSyncComplete";
-import Button from "@ui/Button";
 import { useLocalStorage } from "@util/browser/store";
 import { useDeviceType } from "@util/browser/styles";
 import { useDateFormatter } from "@util/data/locale";
 import { useRecentHistory } from "@util/domain/history";
 import { SessionsStore, useSessions } from "@util/domain/sessions";
 import { useTranslations } from "@util/domain/translations";
-import {
-	forgetJobatariumMetadataRetries,
-	getJobatariumMetadataSubmission,
-	getPendingJobatariumMetadataRetries,
-	rememberJobatariumMetadataFailures,
-	submitJobatariumMetadataSessions,
-	subscribeToJobatariumMetadataRetries,
-} from "@util/domain/updateSessions/jobatariumMetadata";
 import { useRequireSigninMode } from "@util/domain/useRequireSigninMode";
 import { addPath, toPath } from "@util/domain/views";
 import { PlayerStore } from "@views/Player/Player";
@@ -40,7 +30,6 @@ import { useSessionTreeGrouping } from "./useSessionTreeGrouping";
 
 export default function SessionsPage() {
 	const isSignedIn = Cookies.get("id") && Cookies.get("hash");
-	const isAdmin = Cookies.get("role") === "admin";
 	const isMobile = useDeviceType() === "phone";
 	const translations = useTranslations();
 	const sessionDateLocale = useMemo(() => getSessionDateLocale(), []);
@@ -95,7 +84,6 @@ export default function SessionsPage() {
 	);
 
 	const [sessions, loading] = useSessions();
-	const allSessions = SessionsStore.useState((s) => s.sessions);
 	const viewMode = SessionsStore.useState((s) => s.viewMode);
 	const groupFilter = SessionsStore.useState((s) => s.groupFilter);
 	const typeFilter = SessionsStore.useState((s) => s.typeFilter);
@@ -109,10 +97,6 @@ export default function SessionsPage() {
 	const [history] = useRecentHistory();
 	const prevSessionIdsRef = useRef<any>(null);
 	const [newSessionsScrollKey, setNewSessionsScrollKey] = useState(0);
-	const [queueingMetadata, setQueueingMetadata] = useState(false);
-	const [retryingMetadata, setRetryingMetadata] = useState(false);
-	const [pendingMetadataRetries, setPendingMetadataRetries] = useState(0);
-	const [metadataQueueStatus, setMetadataQueueStatus] = useState("");
 	useLocalStorage("SessionsStore", SessionsStore, [
 		"viewMode",
 		"scrollOffset",
@@ -451,119 +435,12 @@ export default function SessionsPage() {
 
 	const statusBar = useMemo(() => <StatusBar store={SessionsStore} />, []);
 	const syncBusy = SyncActiveStore.useState((s) => s.busy);
-	const metadataSubmissions = useMemo(
-		() =>
-			(allSessions || [])
-				.filter((item: any) => item.type !== "image")
-				.map((item: any) => getJobatariumMetadataSubmission(item))
-				.filter(Boolean),
-		[allSessions],
-	);
-
-	useEffect(() => {
-		const refreshRetries = () =>
-			setPendingMetadataRetries(getPendingJobatariumMetadataRetries().length);
-		refreshRetries();
-		return subscribeToJobatariumMetadataRetries(refreshRetries);
-	}, []);
-
-	const queueEnglishMetadata = useCallback(async () => {
-		if (!metadataSubmissions.length || queueingMetadata) return;
-		const accepted = window.confirm(
-			translations.QUEUE_ENGLISH_METADATA_CONFIRM.replace(
-				"{count}",
-				String(metadataSubmissions.length),
-			),
-		);
-		if (!accepted) return;
-		setQueueingMetadata(true);
-		setMetadataQueueStatus("");
-		try {
-			const results =
-				await submitJobatariumMetadataSessions(metadataSubmissions);
-			const queued = results.filter((result) => result.queued);
-			const failed = results.filter((result) => !result.queued);
-			rememberJobatariumMetadataFailures(failed);
-			forgetJobatariumMetadataRetries(queued.map((result) => result.sourceKey));
-			for (const result of failed) {
-				addSyncLog(
-					`[${result.group}] English metadata submission failed for ${result.sessionId}: ${result.error || "Unknown error."}`,
-					"warning",
-				);
-			}
-			const status = `Queued ${queued.length}; ${failed.length} failed.`;
-			setMetadataQueueStatus(status);
-			addSyncLog(
-				`Jobatarium English metadata: ${status}`,
-				failed.length ? "warning" : "success",
-			);
-		} catch (error) {
-			const status = `Queueing failed: ${error instanceof Error ? error.message : String(error)}`;
-			setMetadataQueueStatus(status);
-			addSyncLog(`Jobatarium English metadata ${status}`, "warning");
-		} finally {
-			setQueueingMetadata(false);
-		}
-	}, [metadataSubmissions, queueingMetadata, translations]);
-
-	const retryEnglishMetadata = useCallback(async () => {
-		const retries = getPendingJobatariumMetadataRetries();
-		if (!retries.length || retryingMetadata) return;
-		setRetryingMetadata(true);
-		try {
-			const results = await submitJobatariumMetadataSessions(retries);
-			const queued = results.filter((result) => result.queued);
-			const failed = results.filter((result) => !result.queued);
-			rememberJobatariumMetadataFailures(failed);
-			forgetJobatariumMetadataRetries(queued.map((result) => result.sourceKey));
-			const status = `Retry queued ${queued.length}; ${failed.length} still failed.`;
-			setMetadataQueueStatus(status);
-			addSyncLog(
-				`Jobatarium English metadata ${status}`,
-				failed.length ? "warning" : "success",
-			);
-		} finally {
-			setRetryingMetadata(false);
-		}
-	}, [retryingMetadata]);
-
 	useRequireSigninMode(SessionsStore, isSignedIn, translations);
 	useSessionReloadOnSyncComplete();
 
 	return (
 		<>
 			{!isMobile && <FilterBar />}
-			{isSignedIn && isAdmin && (
-				<div className={styles.metadataQueue}>
-					<Button
-						variant="contained"
-						onClick={queueEnglishMetadata}
-						disabled={
-							loading || queueingMetadata || metadataSubmissions.length === 0
-						}
-					>
-						{queueingMetadata
-							? translations.QUEUEING_ENGLISH_METADATA
-							: `${translations.QUEUE_ENGLISH_METADATA} (${metadataSubmissions.length})`}
-					</Button>
-					{pendingMetadataRetries > 0 && (
-						<Button
-							variant="outlined"
-							onClick={retryEnglishMetadata}
-							disabled={retryingMetadata || queueingMetadata}
-						>
-							{retryingMetadata
-								? translations.RETRYING_METADATA
-								: `${translations.RETRY_FAILED_METADATA} (${pendingMetadataRetries})`}
-						</Button>
-					)}
-					{metadataQueueStatus && (
-						<span role="status" aria-live="polite">
-							{metadataQueueStatus}
-						</span>
-					)}
-				</div>
-			)}
 			<ViewTransition transitionKey={viewMode}>
 				<Table
 					cellWidth={isMobile ? "11em" : "16em"}
