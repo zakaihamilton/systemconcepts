@@ -2,6 +2,8 @@ import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import {
 	testCommonStorageListResults,
+	testDirectoryMetadataFallback,
+	testFileMetadataFromHead,
 	testHandleRequestReadOperations,
 	testMissingMetadataFallbacks,
 	testRepeatedContinuationToken,
@@ -152,31 +154,13 @@ describe("downloadData", () => {
 
 describe("metadataInfo", () => {
 	testMissingMetadataFallbacks(metadataInfo, () => sendMock);
-	it("returns file metadata from HeadObject", async () => {
-		asMock(sendMock).mockResolvedValue({
-			ContentType: "text/plain",
-			ContentLength: 12,
-			LastModified: new Date("2024-06-01"),
-		});
-
-		const result = await metadataInfo({ path: "file.txt" });
-
-		expect(result).toMatchObject({
-			type: "text/plain",
-			name: "file.txt",
-			size: 12,
-		});
-	});
-
-	it("falls back to a directory listing when the head request fails", async () => {
-		asMock(sendMock)
-			.mockRejectedValueOnce(new Error("not found"))
-			.mockResolvedValueOnce({ CommonPrefixes: [{ Prefix: "folder/" }] });
-
-		const result = await metadataInfo({ path: "folder" });
-
-		expect(result).toEqual({ type: "application/x-directory", name: "folder" });
-	});
+	testDirectoryMetadataFallback(metadataInfo, () => sendMock);
+	testFileMetadataFromHead(
+		metadataInfo,
+		() => sendMock,
+		12,
+		new Date("2024-06-01"),
+	);
 });
 
 describe("list", () => {

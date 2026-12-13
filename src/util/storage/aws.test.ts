@@ -22,6 +22,8 @@ import {
 } from "@util/storage/aws";
 import {
 	testCommonStorageListResults,
+	testDirectoryMetadataFallback,
+	testFileMetadataFromHead,
 	testHandleRequestReadOperations,
 	testMissingMetadataFallbacks,
 	testRepeatedContinuationToken,
@@ -325,34 +327,13 @@ describe("copyFile / moveFile / deleteFile", () => {
 
 describe("metadataInfo", () => {
 	testMissingMetadataFallbacks(metadataInfo, () => sendMock);
-	it("returns file metadata from HeadObject", async () => {
-		asMock(sendMock).mockResolvedValue({
-			ContentType: "text/plain",
-			ContentLength: 42,
-			LastModified: new Date("2024-01-01"),
-		});
-
-		const result = await metadataInfo({ path: "file.txt" });
-
-		expect(result).toMatchObject({
-			type: "text/plain",
-			name: "file.txt",
-			size: 42,
-		});
-	});
-
-	it("falls back to a directory listing when the head request fails", async () => {
-		asMock(sendMock)
-			.mockRejectedValueOnce(new Error("not found"))
-			.mockResolvedValueOnce({ CommonPrefixes: [{ Prefix: "folder/" }] });
-
-		const result = await metadataInfo({ path: "folder" });
-
-		expect(result).toEqual({
-			type: "application/x-directory",
-			name: "folder",
-		});
-	});
+	testDirectoryMetadataFallback(metadataInfo, () => sendMock);
+	testFileMetadataFromHead(
+		metadataInfo,
+		() => sendMock,
+		42,
+		new Date("2024-01-01"),
+	);
 });
 
 describe("list", () => {

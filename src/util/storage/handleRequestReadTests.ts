@@ -143,3 +143,40 @@ export function testMissingMetadataFallbacks(
 		await expect(metadataInfo({ path: "missing" })).resolves.toBe(null);
 	});
 }
+
+export function testDirectoryMetadataFallback(
+	metadataInfo: (options: any) => Promise<any>,
+	getSendMock: () => any,
+) {
+	it("falls back to a directory listing when the head request fails", async () => {
+		asMock(getSendMock())
+			.mockRejectedValueOnce(new Error("not found"))
+			.mockResolvedValueOnce({ CommonPrefixes: [{ Prefix: "folder/" }] });
+
+		await expect(metadataInfo({ path: "folder" })).resolves.toEqual({
+			type: "application/x-directory",
+			name: "folder",
+		});
+	});
+}
+
+export function testFileMetadataFromHead(
+	metadataInfo: (options: any) => Promise<any>,
+	getSendMock: () => any,
+	size: number,
+	lastModified: Date,
+) {
+	it("returns file metadata from HeadObject", async () => {
+		asMock(getSendMock()).mockResolvedValue({
+			ContentType: "text/plain",
+			ContentLength: size,
+			LastModified: lastModified,
+		});
+
+		await expect(metadataInfo({ path: "file.txt" })).resolves.toMatchObject({
+			type: "text/plain",
+			name: "file.txt",
+			size,
+		});
+	});
+}
