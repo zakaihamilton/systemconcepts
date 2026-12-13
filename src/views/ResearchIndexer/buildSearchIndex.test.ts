@@ -218,7 +218,7 @@ describe("buildSearchIndex", () => {
 		const groupsPath = makePath("local/sync/groups.json");
 		const groupPath = makePath("local/sync/study.json");
 		const summaryPath = makePath("local/sync", "summaries/s1.txt");
-		const storage = createMockStorage({
+		const files = {
 			[tagsPath]: JSON.stringify([
 				{ _id: "a1", path: "articles/many.json" },
 				{ _id: "a2", path: "articles/many.json" },
@@ -241,52 +241,14 @@ describe("buildSearchIndex", () => {
 				],
 			}),
 			[summaryPath]: "Summary path content mango",
-		});
+		};
+		const storage = createMockStorage(files);
 		storage.readFile = jest.fn(async (path) => {
 			if (path.includes("gone.json")) throw new Error("boom");
-			if (!Object.hasOwn(storage._files || {}, path)) {
-				// fall through to files map via exists/read pattern
-			}
-			const files = {
-				[tagsPath]: storage.exists.mock ? undefined : undefined,
-			};
-			void files;
-			const map = {
-				[tagsPath]: JSON.stringify([
-					{ _id: "a1", path: "articles/many.json" },
-					{ _id: "a2", path: "articles/many.json" },
-					{ _id: "missing", path: "articles/gone.json" },
-				]),
-				[articlePath]: JSON.stringify([
-					{ _id: "a1", text: "Array article zebra" },
-					{ _id: "a2", text: "" },
-				]),
-				[groupsPath]: JSON.stringify({ groups: [{ name: "study" }] }),
-				[groupPath]: JSON.stringify({
-					sessions: [
-						{
-							group: "study",
-							year: "2024",
-							date: "2024-03-03",
-							name: "Summary Path",
-							summary: { path: "summaries/s1.txt" },
-						},
-					],
-				}),
-				[summaryPath]: "Summary path content mango",
-			};
-			if (!Object.hasOwn(map, path)) throw new Error(`missing ${path}`);
-			return map[path];
+			if (!Object.hasOwn(files, path)) throw new Error(`missing ${path}`);
+			return files[path];
 		});
-		storage.exists = jest.fn(async (path) => {
-			return (
-				path === tagsPath ||
-				path === articlePath ||
-				path === groupsPath ||
-				path === groupPath ||
-				path === summaryPath
-			);
-		});
+		storage.exists = jest.fn(async (path) => Object.hasOwn(files, path));
 
 		const result = await buildIndex(storage);
 
