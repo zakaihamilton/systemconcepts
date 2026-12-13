@@ -1,3 +1,5 @@
+import { getNonNegativeInt, getPositiveInt } from "@util/data/queryParams";
+
 export const API_CACHE_PREFIX = "api-cache";
 
 const CACHE_EXTENSIONS: Record<string, string> = {
@@ -17,17 +19,6 @@ const CACHE_CONTENT_VERSIONS: Record<string, string> = {
 };
 
 const AUTH_PARAMS = new Set(["id", "token"]);
-
-function getPositiveInt(value: any, fallback: any, max: any) {
-	const parsed = Number.parseInt(value || "", 10);
-	const safe = Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-	return Math.min(safe, max);
-}
-
-function getNonNegativeInt(value: any, fallback = 0) {
-	const parsed = Number.parseInt(value || "", 10);
-	return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
-}
 
 export function getCacheObjectPath(type: any, key: any) {
 	const extension = CACHE_EXTENSIONS[type];

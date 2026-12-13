@@ -14,6 +14,7 @@ import {
 } from "@util/api/apiCacheKeys";
 import { authenticateEdge, scheduleApiCacheWrite } from "@util/api/edgeApi";
 import { logger as structuredLogger } from "@util/api/logger";
+import { getPositiveInt } from "@util/data/queryParams";
 import { buildRssEtag, buildRssFeed } from "@util/domain/rssFeedResponse";
 import {
 	getSessions,
@@ -30,12 +31,6 @@ export const dynamic = "force-dynamic";
 // feed two hours earlier, leaving enough time for the one-hour CDN response
 // and stale window without publishing an expired enclosure URL.
 const RSS_MEDIA_URL_WINDOW_MS = 22 * 60 * 60 * 1000;
-
-function getPositiveInt(value: any, fallback: any, max: any) {
-	const parsed = Number.parseInt(value || "", 10);
-	const safe = Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-	return Math.min(safe, max);
-}
 
 function getMaxDateFromRss(rss: any) {
 	const matches = [...rss.matchAll(/<pubDate>([^<]+)<\/pubDate>/g)];
