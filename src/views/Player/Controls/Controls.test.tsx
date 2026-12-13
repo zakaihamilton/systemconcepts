@@ -401,6 +401,24 @@ describe("Controls Component", () => {
 		});
 	};
 
+	const startPlaybackForRenewal = (currentTime: number) => {
+		mockPlayer.currentTime = currentTime;
+		const { rerender }: any = render(
+			<Controls
+				show
+				playerRef={mockPlayer}
+				path="https://media.example/a?sig=1"
+				sessionKey="session-a"
+			/>,
+		);
+		fireEvent.click(screen.getByTestId("button-Play"));
+		act(() => {
+			eventListeners.playing();
+			eventListeners.timeupdate();
+		});
+		return rerender;
+	};
+
 	it("reloads when path changes", () => {
 		const { rerender }: any = render(
 			<Controls show playerRef={mockPlayer} path="/a.mp3" />,
@@ -479,20 +497,7 @@ describe("Controls Component", () => {
 	});
 
 	it("keeps play intent when error is followed by pause before renew", () => {
-		mockPlayer.currentTime = 48;
-		const { rerender }: any = render(
-			<Controls
-				show
-				playerRef={mockPlayer}
-				path="https://media.example/a?sig=1"
-				sessionKey="session-a"
-			/>,
-		);
-		fireEvent.click(screen.getByTestId("button-Play"));
-		act(() => {
-			eventListeners.playing();
-			eventListeners.timeupdate();
-		});
+		const rerender = startPlaybackForRenewal(48);
 		asMock(mockPlayer.play).mockClear();
 		mockPlayer.error = { code: 2 };
 
@@ -536,20 +541,7 @@ describe("Controls Component", () => {
 	});
 
 	it("cancels renew autoplay when pause fires after the media error clears", () => {
-		mockPlayer.currentTime = 30;
-		const { rerender }: any = render(
-			<Controls
-				show
-				playerRef={mockPlayer}
-				path="https://media.example/a?sig=1"
-				sessionKey="session-a"
-			/>,
-		);
-		fireEvent.click(screen.getByTestId("button-Play"));
-		act(() => {
-			eventListeners.playing();
-			eventListeners.timeupdate();
-		});
+		const rerender = startPlaybackForRenewal(30);
 		mockPlayer.error = { code: 2 };
 		act(() => {
 			eventListeners.error();
