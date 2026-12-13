@@ -18,6 +18,17 @@ function createMockStorage(files: Record<string, string> = {}) {
 	};
 }
 
+function createSingleArticleStorage(text = "Meaningful content here.") {
+	const tagsPath = makePath(LIBRARY_LOCAL_PATH, "tags.json");
+	const articlePath = makePath(LIBRARY_LOCAL_PATH, "articles/one.json");
+	return createMockStorage({
+		[tagsPath]: JSON.stringify([
+			{ _id: "article-1", path: "articles/one.json" },
+		]),
+		[articlePath]: JSON.stringify({ _id: "article-1", text }),
+	});
+}
+
 describe("buildSearchIndex", () => {
 	it("fails when tags.json is missing", async () => {
 		const storage = createMockStorage();
@@ -103,17 +114,7 @@ describe("buildSearchIndex", () => {
 	});
 
 	it("returns CANCELLED when cancelled before write", async () => {
-		const tagsPath = makePath(LIBRARY_LOCAL_PATH, "tags.json");
-		const articlePath = makePath(LIBRARY_LOCAL_PATH, "articles/one.json");
-		const storage = createMockStorage({
-			[tagsPath]: JSON.stringify([
-				{ _id: "article-1", path: "articles/one.json" },
-			]),
-			[articlePath]: JSON.stringify({
-				_id: "article-1",
-				text: "Meaningful content here.",
-			}),
-		});
+		const storage = createSingleArticleStorage();
 
 		const result = await buildSearchIndex({
 			storage,
@@ -128,17 +129,7 @@ describe("buildSearchIndex", () => {
 	});
 
 	it("skips write when cancelled after createFolderPath", async () => {
-		const tagsPath = makePath(LIBRARY_LOCAL_PATH, "tags.json");
-		const articlePath = makePath(LIBRARY_LOCAL_PATH, "articles/one.json");
-		const storage = createMockStorage({
-			[tagsPath]: JSON.stringify([
-				{ _id: "article-1", path: "articles/one.json" },
-			]),
-			[articlePath]: JSON.stringify({
-				_id: "article-1",
-				text: "Meaningful content here.",
-			}),
-		});
+		const storage = createSingleArticleStorage();
 		let cancel = false;
 		storage.createFolderPath = jest.fn(async () => {
 			cancel = true;
@@ -156,17 +147,7 @@ describe("buildSearchIndex", () => {
 	});
 
 	it("reports success with cancelledAfterWrite if cancelled after persist", async () => {
-		const tagsPath = makePath(LIBRARY_LOCAL_PATH, "tags.json");
-		const articlePath = makePath(LIBRARY_LOCAL_PATH, "articles/one.json");
-		const storage = createMockStorage({
-			[tagsPath]: JSON.stringify([
-				{ _id: "article-1", path: "articles/one.json" },
-			]),
-			[articlePath]: JSON.stringify({
-				_id: "article-1",
-				text: "Meaningful content here.",
-			}),
-		});
+		const storage = createSingleArticleStorage();
 		let cancel = false;
 		storage.writeFile = jest.fn(async (_path: string, _data: string) => {
 			cancel = true;
@@ -355,17 +336,7 @@ describe("buildSearchIndex", () => {
 	});
 
 	it("returns CANCELLED when cancelled after optimize", async () => {
-		const tagsPath = makePath(LIBRARY_LOCAL_PATH, "tags.json");
-		const articlePath = makePath(LIBRARY_LOCAL_PATH, "articles/one.json");
-		const storage = createMockStorage({
-			[tagsPath]: JSON.stringify([
-				{ _id: "article-1", path: "articles/one.json" },
-			]),
-			[articlePath]: JSON.stringify({
-				_id: "article-1",
-				text: "Meaningful content here.",
-			}),
-		});
+		const storage = createSingleArticleStorage();
 		let phase = 0;
 		const result = await buildSearchIndex({
 			storage,

@@ -1,6 +1,6 @@
 {
 	"schemaVersion": 1,
-	"generatedAt": "2026-12-13T15:30:38.923Z",
+	"generatedAt": "2026-12-13T15:33:22.507Z",
 	"entries": [
 		{
 			"fingerprint": "8c3f4f2e0d8a26f719c79d0d",
@@ -3108,34 +3108,7 @@
 			"line": 803
 		},
 		{
-			"fingerprint": "b763fd3aedd74428a23385eb",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/ResearchIndexer/buildSearchIndex.test.ts",
-			"line": 105
-		},
-		{
-			"fingerprint": "94b43f76a64c95350fa28b02",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/ResearchIndexer/buildSearchIndex.test.ts",
-			"line": 105
-		},
-		{
 			"fingerprint": "a496e5515e7a91d82dcf04fd",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/ResearchIndexer/buildSearchIndex.test.ts",
-			"line": 105
-		},
-		{
-			"fingerprint": "a45bfab6cfe1081bbb1ff2b2",
 			"provider": "jscpd",
 			"category": "duplication",
 			"type": "duplication",
