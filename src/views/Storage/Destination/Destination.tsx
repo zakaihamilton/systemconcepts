@@ -14,6 +14,26 @@ import Tooltip from "@widgets/Tooltip";
 import StorageList from "../StorageList";
 import { StorageStore } from "../Store";
 import styles from "./Destination.module.css";
+
+async function transferItem(
+	item: any,
+	target: string,
+	mode: "move" | "copy",
+	message: string,
+) {
+	try {
+		if (await storage.exists(target)) throw message;
+		const kind = item.type === "dir" ? "Folder" : "File";
+		await storage[`${mode}${kind}`](item.path, target);
+	} catch (error) {
+		StorageStore.update((state) => {
+			state.message = error;
+			state.severity = "error";
+		});
+		structuredLogger.error(error);
+	}
+}
+
 export default function Destination({ path }: any) {
 	const translations = useTranslations();
 
@@ -40,42 +60,14 @@ export default function Destination({ path }: any) {
 
 	const clickAction = async () => {
 		for (const item of select) {
-			if (mode === "move") {
+			if (mode === "move" || mode === "copy") {
 				const target = [destination, item.name].filter(Boolean).join("/");
-				try {
-					if (await storage.exists(target)) {
-						throw translations.ALREADY_EXISTS.replace("${name}", item.name);
-					}
-					if (item.type === "dir") {
-						await storage.moveFolder(item.path, target);
-					} else {
-						await storage.moveFile(item.path, target);
-					}
-				} catch (err: any) {
-					StorageStore.update((s) => {
-						s.message = err;
-						s.severity = "error";
-					});
-					structuredLogger.error(err);
-				}
-			} else if (mode === "copy") {
-				const target = [destination, item.name].filter(Boolean).join("/");
-				try {
-					if (await storage.exists(target)) {
-						throw translations.ALREADY_EXISTS.replace("${name}", item.name);
-					}
-					if (item.type === "dir") {
-						await storage.copyFolder(item.path, target);
-					} else {
-						await storage.copyFile(item.path, target);
-					}
-				} catch (err: any) {
-					StorageStore.update((s) => {
-						s.message = err;
-						s.severity = "error";
-					});
-					structuredLogger.error(err);
-				}
+				await transferItem(
+					item,
+					target,
+					mode,
+					translations.ALREADY_EXISTS.replace("${name}", item.name),
+				);
 			}
 		}
 		handleClose(true);
