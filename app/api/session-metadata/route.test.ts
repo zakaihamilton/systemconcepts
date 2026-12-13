@@ -3,18 +3,15 @@ import { getSessionUser } from "@util/auth/session";
 import { aggregateSessionMetadata } from "@util/domain/updateSessions/sessionMetadataServer";
 import { GET } from "./route";
 
-jest.mock("@util/auth/session", () => ({
-	getSessionUser: jest.fn(),
-	getAuthErrorStatus: jest.fn((err, fallback = 403) =>
-		err === "AUTHENTICATION_REQUIRED" ? 401 : fallback,
-	),
-}));
-jest.mock("@util/auth/roles", () => ({
-	roleAuth: jest.fn(),
-}));
-jest.mock("@util/api/safeError", () => ({
-	getSafeError: jest.fn((err) => String(err?.message || err)),
-}));
+jest.mock("@util/auth/session", () =>
+	require("@util/api/testApiMocks").createSessionAuthMock("session-metadata"),
+);
+jest.mock("@util/auth/roles", () =>
+	require("@util/api/testApiMocks").createRoleAuthMock("session-metadata"),
+);
+jest.mock("@util/api/safeError", () =>
+	require("@util/api/testApiMocks").createSafeErrorMock("session-metadata"),
+);
 jest.mock("@util/domain/updateSessions/sessionMetadataServer", () => ({
 	aggregateSessionMetadata: jest.fn(),
 }));

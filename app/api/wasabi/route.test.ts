@@ -3,18 +3,15 @@ import { getSessionUser } from "@util/auth/session";
 import { getDownloadUrl, handleRequest } from "@util/storage/wasabi";
 import { GET } from "./route";
 
-jest.mock("@util/auth/session", () => ({
-	getSessionUser: jest.fn(),
-	getAuthErrorStatus: jest.fn((err, fallback = 403) =>
-		err === "AUTHENTICATION_REQUIRED" ? 401 : fallback,
-	),
-}));
-jest.mock("@util/auth/roles", () => ({
-	roleAuth: jest.fn(),
-}));
-jest.mock("@util/api/safeError", () => ({
-	getSafeError: jest.fn((err) => String(err?.message || err)),
-}));
+jest.mock("@util/auth/session", () =>
+	require("@util/api/testApiMocks").createSessionAuthMock("wasabi"),
+);
+jest.mock("@util/auth/roles", () =>
+	require("@util/api/testApiMocks").createRoleAuthMock("wasabi"),
+);
+jest.mock("@util/api/safeError", () =>
+	require("@util/api/testApiMocks").createSafeErrorMock("wasabi"),
+);
 jest.mock("@util/storage/wasabi", () => ({
 	getDownloadUrl: jest.fn(),
 	handleRequest: jest.fn(),

@@ -12,3 +12,26 @@ export function createApiLoggerMock() {
 		},
 	};
 }
+
+export function createSessionAuthMock(scope: string) {
+	return {
+		getSessionUser: jest.fn().mockName(`${scope}:getSessionUser`),
+		getAuthErrorStatus: jest
+			.fn((error: any, fallback = 403) =>
+				error === "AUTHENTICATION_REQUIRED" ? 401 : fallback,
+			)
+			.mockName(`${scope}:getAuthErrorStatus`),
+	};
+}
+
+export function createRoleAuthMock(scope: string) {
+	return { roleAuth: jest.fn().mockName(`${scope}:roleAuth`) };
+}
+
+export function createSafeErrorMock(scope: string) {
+	return {
+		getSafeError: jest
+			.fn((error: any) => String(error?.message || error))
+			.mockName(`${scope}:getSafeError`),
+	};
+}

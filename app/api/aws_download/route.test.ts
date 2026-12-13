@@ -4,18 +4,15 @@ import { getSessionUser } from "@util/auth/session";
 import { getS3, list } from "@util/storage/aws";
 import { GET } from "./route";
 
-jest.mock("@util/auth/session", () => ({
-	getSessionUser: jest.fn(),
-	getAuthErrorStatus: jest.fn((err, fallback = 403) =>
-		err === "AUTHENTICATION_REQUIRED" ? 401 : fallback,
-	),
-}));
-jest.mock("@util/auth/roles", () => ({
-	roleAuth: jest.fn(),
-}));
-jest.mock("@util/api/safeError", () => ({
-	getSafeError: jest.fn((err) => String(err?.message || err)),
-}));
+jest.mock("@util/auth/session", () =>
+	require("@util/api/testApiMocks").createSessionAuthMock("aws-download"),
+);
+jest.mock("@util/auth/roles", () =>
+	require("@util/api/testApiMocks").createRoleAuthMock("aws-download"),
+);
+jest.mock("@util/api/safeError", () =>
+	require("@util/api/testApiMocks").createSafeErrorMock("aws-download"),
+);
 jest.mock("@util/storage/aws", () => ({
 	getS3: jest.fn(),
 	list: jest.fn(),
