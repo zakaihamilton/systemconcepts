@@ -1,0 +1,15 @@
+.glassCard {
+	background: rgba(var(--bar-background-rgb), 0.7);
+	backdrop-filter: blur(25px);
+	-webkit-backdrop-filter: blur(25px);
+	border-radius: 28px;
+	padding: 3rem;
+	width: 100%;
+	max-width: 1200px;
+	border: 1px solid var(--border-color);
+	box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+	transition:
+		transform 0.3s ease,
+		box-shadow 0.3s ease;
+	position: relative;
+}
