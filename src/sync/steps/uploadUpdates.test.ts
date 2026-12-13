@@ -15,21 +15,13 @@ import {
 } from "./uploadTestSetup";
 import { uploadUpdates } from "./uploadUpdates";
 
-jest.mock("@util/storage/storage", () => ({
-	__esModule: true,
-	default: {
-		readFile: jest.fn(),
-		createFolderPath: jest.fn(),
-		writeFile: jest.fn(),
-	},
-}));
+jest.mock("@util/storage/storage", () =>
+	require("../syncTestMocks").createStorageMock(),
+);
 
 jest.mock("../bundle", () => ({ writeCompressedFile: jest.fn() }));
 jest.mock("../logs", () => ({ addSyncLog: jest.fn() }));
-jest.mock("js-cookie", () => ({
-	__esModule: true,
-	default: { get: jest.fn() },
-}));
+jest.mock("js-cookie", () => require("../syncTestMocks").createCookieMock());
 
 describe("uploadUpdates", () => {
 	beforeEach(() => {
