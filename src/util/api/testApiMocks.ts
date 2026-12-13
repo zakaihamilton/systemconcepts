@@ -35,3 +35,12 @@ export function createSafeErrorMock(scope: string) {
 			.mockName(`${scope}:getSafeError`),
 	};
 }
+
+export function createCookieRequest(url: any, cookie = "id=user; hash=secret") {
+	return {
+		url,
+		headers: {
+			get: (name: any) => (name.toLowerCase() === "cookie" ? cookie : null),
+		},
+	};
+}

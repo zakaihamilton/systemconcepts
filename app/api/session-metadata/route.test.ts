@@ -27,14 +27,7 @@ jest.mock("next/server", () => ({
 	},
 }));
 
-function request(url: any, cookie = "id=user; hash=secret") {
-	return {
-		url,
-		headers: {
-			get: (name: any) => (name.toLowerCase() === "cookie" ? cookie : null),
-		},
-	};
-}
+const request = require("@util/api/testApiMocks").createCookieRequest;
 
 describe("/api/session-metadata", () => {
 	beforeEach(() => {
