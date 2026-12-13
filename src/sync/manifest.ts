@@ -3,6 +3,19 @@ import storage from "@util/storage/storage";
 import { readCompressedFile, writeCompressedFile } from "./bundle";
 import { readFileIfExists } from "./storageReads";
 
+export function normalizeManifestEntries(manifest: any) {
+	if (manifest && !Array.isArray(manifest)) {
+		structuredLogger.debug(
+			"[Sync] Converting legacy dictionary manifest to array format",
+		);
+		return Object.entries(manifest).map(([path, info]) => ({
+			path,
+			...(info as Record<string, any>),
+		}));
+	}
+	return manifest;
+}
+
 /**
  * Helper to update manifest after file transfer
  */
@@ -22,16 +35,7 @@ export async function updateManifestEntry(manifestPath: any, entry: any) {
 		}
 	}
 
-	// Handle legacy dictionary-style manifest
-	if (manifest && !Array.isArray(manifest)) {
-		structuredLogger.debug(
-			"[Sync] Converting legacy dictionary manifest to array format",
-		);
-		manifest = Object.entries(manifest).map(([path, info]) => ({
-			path,
-			...(info as Record<string, any>),
-		}));
-	}
+	manifest = normalizeManifestEntries(manifest);
 
 	// Check if entry exists
 	const index = manifest.findIndex((f: any) => f.path === entry.path);

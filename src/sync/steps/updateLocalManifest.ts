@@ -4,6 +4,7 @@ import storage from "@util/storage/storage";
 import { FILES_MANIFEST, LOCAL_SYNC_PATH, SYNC_BATCH_SIZE } from "../constants";
 import { getFileInfo } from "../hash";
 import { addSyncLog } from "../logs";
+import { normalizeManifestEntries } from "../manifest";
 import { lockMutex } from "../mutex";
 import { readFileIfExists } from "../storageReads";
 import { SyncActiveStore } from "../syncState";
@@ -77,17 +78,7 @@ export async function updateLocalManifest(
 			}
 		}
 
-		// Create a map for faster lookup
-		// Handle old dictionary-style manifest or corruption
-		if (manifest && !Array.isArray(manifest)) {
-			structuredLogger.debug(
-				"[Sync] Converting legacy dictionary manifest to array format",
-			);
-			manifest = Object.entries(manifest).map(([path, info]) => ({
-				path,
-				...(info as Record<string, any>),
-			}));
-		}
+		manifest = normalizeManifestEntries(manifest);
 		const manifestMap = new Map<string, ManifestEntry>(
 			(manifest || []).map((f) => [f.path, f]),
 		);
