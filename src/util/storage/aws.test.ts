@@ -29,33 +29,13 @@ import {
 import { EventEmitter } from "events";
 import fs from "fs";
 
-jest.mock("@aws-sdk/client-s3", () => ({
-	S3Client: jest.fn().mockImplementation(() => ({ send: jest.fn() })),
-	GetObjectCommand: jest.fn().mockImplementation((params) => ({
-		commandName: "GetObjectCommand",
-		...params,
-	})),
-	PutObjectCommand: jest.fn().mockImplementation((params) => ({
-		commandName: "PutObjectCommand",
-		...params,
-	})),
-	DeleteObjectCommand: jest.fn().mockImplementation((params) => ({
-		commandName: "DeleteObjectCommand",
-		...params,
-	})),
-	CopyObjectCommand: jest.fn().mockImplementation((params) => ({
-		commandName: "CopyObjectCommand",
-		...params,
-	})),
-	HeadObjectCommand: jest.fn().mockImplementation((params) => ({
-		commandName: "HeadObjectCommand",
-		...params,
-	})),
-	ListObjectsV2Command: jest.fn().mockImplementation((params) => ({
-		commandName: "ListObjectsV2Command",
-		...params,
-	})),
-}));
+jest.mock("@aws-sdk/client-s3", () =>
+	require("@util/storage/testS3Mocks").createS3ClientMock([
+		"PutObjectCommand",
+		"DeleteObjectCommand",
+		"CopyObjectCommand",
+	]),
+);
 jest.mock("@aws-sdk/s3-request-presigner", () => ({
 	getSignedUrl: jest.fn(),
 }));

@@ -15,21 +15,9 @@ import {
 	metadataInfo,
 } from "@util/storage/wasabi";
 
-jest.mock("@aws-sdk/client-s3", () => ({
-	S3Client: jest.fn().mockImplementation(() => ({ send: jest.fn() })),
-	GetObjectCommand: jest.fn().mockImplementation((params) => ({
-		commandName: "GetObjectCommand",
-		...params,
-	})),
-	HeadObjectCommand: jest.fn().mockImplementation((params) => ({
-		commandName: "HeadObjectCommand",
-		...params,
-	})),
-	ListObjectsV2Command: jest.fn().mockImplementation((params) => ({
-		commandName: "ListObjectsV2Command",
-		...params,
-	})),
-}));
+jest.mock("@aws-sdk/client-s3", () =>
+	require("@util/storage/testS3Mocks").createS3ClientMock(),
+);
 jest.mock("@aws-sdk/s3-request-presigner", () => ({
 	getSignedUrl: jest.fn(),
 }));
