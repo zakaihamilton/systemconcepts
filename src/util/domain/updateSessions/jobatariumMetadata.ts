@@ -149,11 +149,20 @@ export async function submitJobatariumMetadataSessions(
 	const output: JobatariumMetadataResult[] = [];
 	for (let offset = 0; offset < sessions.length; offset += BATCH_SIZE) {
 		const batch = sessions.slice(offset, offset + BATCH_SIZE);
+		// Legacy session metadata can contain more tags than the API accepts.
+		// Keep valid hints within the API's limits so those sessions can still
+		// be retried without dropping their usable tags.
+		const requestBatch = batch.map((session) => ({
+			...session,
+			tags: (Array.isArray(session.tags) ? session.tags : [])
+				.filter((tag) => typeof tag === "string" && tag.length <= 100)
+				.slice(0, 100),
+		}));
 		try {
 			const response = await fetch("/api/jobatarium/metadata-sessions", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ sessions: batch }),
+				body: JSON.stringify({ sessions: requestBatch }),
 			});
 			const payload = await response.json().catch(() => null);
 			const bySourceKey = new Map<string, JobatariumMetadataResult>(

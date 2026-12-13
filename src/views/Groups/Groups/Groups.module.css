@@ -51,9 +51,16 @@
 	background: var(--error-background, #fff4f2);
 }
 
-.metadataFailurePanel h2 {
+.metadataFailureDetails > summary {
 	margin: 1rem 0 0.5rem;
 	font-size: 1rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.metadataFailureDetails > summary:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 3px;
 }
 
 .metadataFailureList {

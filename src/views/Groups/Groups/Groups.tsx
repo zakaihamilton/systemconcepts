@@ -372,8 +372,8 @@ export default function Groups() {
 								`${metadataFailures.length} metadata submissions still need retry.`}
 						</p>
 						{metadataFailures.length > 0 && (
-							<>
-								<h2>Failure details ({metadataFailures.length})</h2>
+							<details className={styles.metadataFailureDetails} open>
+								<summary>Failure details ({metadataFailures.length})</summary>
 								<ul className={styles.metadataFailureList}>
 									{metadataFailures.map((failure) => (
 										<li key={failure.sourceKey}>
@@ -388,7 +388,7 @@ export default function Groups() {
 										</li>
 									))}
 								</ul>
-							</>
+							</details>
 						)}
 					</section>
 				)}
