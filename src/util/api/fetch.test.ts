@@ -22,6 +22,29 @@ function mockResponse(body: any) {
 	});
 }
 
+async function settleFetchHook(hook: () => any, response: any, onStart?: any) {
+	asMock(global.fetch).mockResolvedValue(response);
+	const { result } = renderHook(hook);
+	onStart?.(result.current);
+	await act(async () => {
+		jest.runOnlyPendingTimers();
+		await Promise.resolve();
+	});
+	return result;
+}
+
+async function expectFetchHookResult(
+	hook: () => any,
+	response: any,
+	expected: any,
+	onStart?: any,
+) {
+	const result = await settleFetchHook(hook, response, onStart);
+	expect(result.current[0]).toEqual(expected);
+	expect(result.current[2]).toBe(false);
+	expect(result.current[3]).toBe("");
+}
+
 describe("fetch cache", () => {
 	beforeEach(() => {
 		clearFetchCache();
@@ -222,7 +245,7 @@ describe("fetchBlob", () => {
 	});
 });
 
-describe("useFetchJSON", () => {
+describe("fetch hooks", () => {
 	beforeEach(() => {
 		jest.useFakeTimers();
 		clearFetchCache();
@@ -236,156 +259,133 @@ describe("useFetchJSON", () => {
 		jest.restoreAllMocks();
 	});
 
-	it("fetches JSON and reports progress and the result", async () => {
-		asMock(global.fetch).mockResolvedValue(mockResponse('{"ok":true}'));
-		const { result } = renderHook(() => useFetchJSON("/api/data"));
-
-		expect(result.current[2]).toBe(true);
-
-		await act(async () => {
-			jest.runOnlyPendingTimers();
-			await Promise.resolve();
+	describe("useFetchJSON", () => {
+		it("fetches JSON and reports progress and the result", async () => {
+			await expectFetchHookResult(
+				() => useFetchJSON("/api/data"),
+				mockResponse('{"ok":true}'),
+				{ ok: true },
+				(current: any) => expect(current[2]).toBe(true),
+			);
 		});
 
-		expect(result.current[0]).toEqual({ ok: true });
-		expect(result.current[2]).toBe(false);
-		expect(result.current[3]).toBe("");
+		it("captures an error when the fetch fails", async () => {
+			asMock(global.fetch).mockResolvedValue({
+				status: 500,
+				text: () => Promise.resolve("oops"),
+			});
+			const { result } = renderHook(() => useFetchJSON("/api/data"));
+
+			await act(async () => {
+				jest.runOnlyPendingTimers();
+				await Promise.resolve();
+			});
+
+			expect(result.current[3]).toBe(500);
+			expect(result.current[2]).toBe(false);
+		});
+
+		it("does not fetch when cond is false", () => {
+			renderHook(() => useFetchJSON("/api/data", undefined, [], false));
+			act(() => {
+				jest.runOnlyPendingTimers();
+			});
+			expect(global.fetch).not.toHaveBeenCalled();
+		});
+
+		it("clears pending timers when cond becomes false", () => {
+			const { rerender } = renderHook(
+				({ cond }) => useFetchJSON("/api/data", undefined, [], cond),
+				{ initialProps: { cond: true } },
+			);
+			rerender({ cond: false });
+			act(() => {
+				jest.runOnlyPendingTimers();
+			});
+			expect(global.fetch).not.toHaveBeenCalled();
+		});
+
+		it("does not fetch while offline", () => {
+			asMock(useOnline).mockReturnValue(false);
+			renderHook(() => useFetchJSON("/api/data"));
+			act(() => {
+				jest.runOnlyPendingTimers();
+			});
+			expect(global.fetch).not.toHaveBeenCalled();
+		});
+
+		it("reload triggers another fetch", async () => {
+			asMock(global.fetch).mockResolvedValue(mockResponse('{"ok":true}'));
+			const { result } = renderHook(() => useFetchJSON("/api/data"));
+
+			await act(async () => {
+				jest.runOnlyPendingTimers();
+				await Promise.resolve();
+			});
+			expect(global.fetch).toHaveBeenCalledTimes(1);
+
+			act(() => {
+				result.current[4]();
+			});
+			await act(async () => {
+				jest.runOnlyPendingTimers();
+				await Promise.resolve();
+			});
+			expect(global.fetch).toHaveBeenCalledTimes(2);
+		});
+
+		it("cleans up pending timers on unmount", () => {
+			asMock(global.fetch).mockResolvedValue(mockResponse('{"ok":true}'));
+			const { unmount } = renderHook(() => useFetchJSON("/api/data"));
+			expect(() => unmount()).not.toThrow();
+		});
 	});
 
-	it("captures an error when the fetch fails", async () => {
-		asMock(global.fetch).mockResolvedValue({
-			status: 500,
-			text: () => Promise.resolve("oops"),
-		});
-		const { result } = renderHook(() => useFetchJSON("/api/data"));
-
-		await act(async () => {
-			jest.runOnlyPendingTimers();
-			await Promise.resolve();
+	describe("useFetch", () => {
+		it("fetches text and reports the result", async () => {
+			await expectFetchHookResult(
+				() => useFetch("/api/text"),
+				mockResponse("hello world"),
+				"hello world",
+			);
 		});
 
-		expect(result.current[3]).toBe(500);
-		expect(result.current[2]).toBe(false);
-	});
-
-	it("does not fetch when cond is false", () => {
-		renderHook(() => useFetchJSON("/api/data", undefined, [], false));
-		act(() => {
-			jest.runOnlyPendingTimers();
-		});
-		expect(global.fetch).not.toHaveBeenCalled();
-	});
-
-	it("clears pending timers when cond becomes false", () => {
-		const { rerender } = renderHook(
-			({ cond }) => useFetchJSON("/api/data", undefined, [], cond),
-			{ initialProps: { cond: true } },
-		);
-		rerender({ cond: false });
-		act(() => {
-			jest.runOnlyPendingTimers();
-		});
-		expect(global.fetch).not.toHaveBeenCalled();
-	});
-
-	it("does not fetch while offline", () => {
-		asMock(useOnline).mockReturnValue(false);
-		renderHook(() => useFetchJSON("/api/data"));
-		act(() => {
-			jest.runOnlyPendingTimers();
-		});
-		expect(global.fetch).not.toHaveBeenCalled();
-	});
-
-	it("reload triggers another fetch", async () => {
-		asMock(global.fetch).mockResolvedValue(mockResponse('{"ok":true}'));
-		const { result } = renderHook(() => useFetchJSON("/api/data"));
-
-		await act(async () => {
-			jest.runOnlyPendingTimers();
-			await Promise.resolve();
-		});
-		expect(global.fetch).toHaveBeenCalledTimes(1);
-
-		act(() => {
-			result.current[4]();
-		});
-		await act(async () => {
-			jest.runOnlyPendingTimers();
-			await Promise.resolve();
-		});
-		expect(global.fetch).toHaveBeenCalledTimes(2);
-	});
-
-	it("cleans up pending timers on unmount", () => {
-		asMock(global.fetch).mockResolvedValue(mockResponse('{"ok":true}'));
-		const { unmount } = renderHook(() => useFetchJSON("/api/data"));
-		expect(() => unmount()).not.toThrow();
-	});
-});
-
-describe("useFetch", () => {
-	beforeEach(() => {
-		jest.useFakeTimers();
-		clearFetchCache();
-		global.fetch = jest.fn();
-		asMock(useOnline).mockReturnValue(true);
-	});
-
-	afterEach(() => {
-		clearFetchCache();
-		jest.useRealTimers();
-		jest.restoreAllMocks();
-	});
-
-	it("fetches text and reports the result", async () => {
-		asMock(global.fetch).mockResolvedValue(mockResponse("hello world"));
-		const { result } = renderHook(() => useFetch("/api/text"));
-
-		await act(async () => {
-			jest.runOnlyPendingTimers();
-			await Promise.resolve();
+		it("does not fetch when no url is provided", () => {
+			renderHook(() => useFetch(null));
+			act(() => {
+				jest.runOnlyPendingTimers();
+			});
+			expect(global.fetch).not.toHaveBeenCalled();
 		});
 
-		expect(result.current[0]).toBe("hello world");
-		expect(result.current[2]).toBe(false);
-	});
+		it("captures errors and supports reload", async () => {
+			asMock(global.fetch).mockResolvedValue({
+				status: 500,
+				text: () => Promise.resolve("oops"),
+			});
+			const { result } = renderHook(() => useFetch("/api/text"));
 
-	it("does not fetch when no url is provided", () => {
-		renderHook(() => useFetch(null));
-		act(() => {
-			jest.runOnlyPendingTimers();
-		});
-		expect(global.fetch).not.toHaveBeenCalled();
-	});
+			await act(async () => {
+				jest.runOnlyPendingTimers();
+				await Promise.resolve();
+			});
 
-	it("captures errors and supports reload", async () => {
-		asMock(global.fetch).mockResolvedValue({
-			status: 500,
-			text: () => Promise.resolve("oops"),
-		});
-		const { result } = renderHook(() => useFetch("/api/text"));
-
-		await act(async () => {
-			jest.runOnlyPendingTimers();
-			await Promise.resolve();
+			expect(result.current[3]).toBe(500);
+			act(() => {
+				result.current[4]();
+			});
+			asMock(global.fetch).mockResolvedValue(mockResponse("again"));
+			await act(async () => {
+				jest.runOnlyPendingTimers();
+				await Promise.resolve();
+			});
+			expect(result.current[0]).toBe("again");
 		});
 
-		expect(result.current[3]).toBe(500);
-		act(() => {
-			result.current[4]();
+		it("clears timers when offline", () => {
+			asMock(useOnline).mockReturnValue(false);
+			const { unmount } = renderHook(() => useFetch("/api/text"));
+			expect(() => unmount()).not.toThrow();
 		});
-		asMock(global.fetch).mockResolvedValue(mockResponse("again"));
-		await act(async () => {
-			jest.runOnlyPendingTimers();
-			await Promise.resolve();
-		});
-		expect(result.current[0]).toBe("again");
-	});
-
-	it("clears timers when offline", () => {
-		asMock(useOnline).mockReturnValue(false);
-		const { unmount } = renderHook(() => useFetch("/api/text"));
-		expect(() => unmount()).not.toThrow();
 	});
 });
