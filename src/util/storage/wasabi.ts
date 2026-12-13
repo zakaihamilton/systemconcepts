@@ -8,6 +8,7 @@ import { lockMutex } from "@sync/mutex";
 import { validatePathAccess } from "@util/storage/aws";
 import { getStorageMetadata } from "@util/storage/metadataInfo";
 import { listObjectsV2ToItems } from "./listObjectsV2ToItems";
+import { resolveStorageRequestPath } from "./requestPath";
 
 let wasabiClient: any = null;
 let wasabiBucket: any = null;
@@ -132,16 +133,7 @@ export async function list({ path }: any) {
 export async function handleRequest({ req, path }: any) {
 	const headers = req.headers || {};
 
-	const resolvePath = () => {
-		if (path !== undefined) return path;
-		const headerPath = headers.path;
-		return headerPath ? decodeURIComponent(headerPath) : headerPath;
-	};
-
-	const currentPath = resolvePath();
-	if (currentPath) {
-		validatePathAccess(currentPath);
-	}
+	const currentPath = resolveStorageRequestPath(path, headers);
 
 	if (req.method === "GET") {
 		const query = req.query || {};

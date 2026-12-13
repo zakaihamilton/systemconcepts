@@ -1,6 +1,7 @@
 import { logger as structuredLogger } from "@util/api/logger";
 import { getSafeError } from "@util/api/safeError";
 import { isBinaryFile } from "@util/data/path";
+import { resolveStorageRequestPath } from "../requestPath";
 import {
 	deleteFile,
 	downloadData,
@@ -13,17 +14,7 @@ import { validatePathAccess } from "./pathSecurity";
 export async function handleRequest({ readOnly, req, path }: any) {
 	const headers = req.headers || {};
 
-	const resolvePath = () => {
-		if (path !== undefined) return path;
-		const headerPath = headers.path;
-		return headerPath ? decodeURIComponent(headerPath) : headerPath;
-	};
-
-	const currentPath = resolvePath();
-
-	if (currentPath) {
-		validatePathAccess(currentPath);
-	}
+	const currentPath = resolveStorageRequestPath(path, headers);
 
 	if (req.method === "GET") {
 		const query = req.query || {};
