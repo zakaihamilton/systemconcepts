@@ -90,6 +90,29 @@ async function expectReadFileError(message: string, code?: string) {
 	return error;
 }
 
+async function renderFileHook(
+	device: any,
+	url = "local/data.json",
+	mapping?: any,
+) {
+	storageDevices.push(device);
+	const { result } = renderHook(() => useFile(url, [], mapping));
+	await waitFor(() => expect(result.current[1]).toBe(false));
+	return result;
+}
+
+function rejectAfterTimer(mock: any, error: Error) {
+	mock.mockImplementation(
+		() => new Promise((_resolve, reject) => setTimeout(() => reject(error), 5)),
+	);
+}
+
+async function updateFileHook(result: any, value: any) {
+	await act(async () => {
+		await result.current[3](value);
+	});
+}
+
 beforeEach(() => {
 	jest.clearAllMocks();
 	storageDevices.length = 0;
@@ -783,12 +806,8 @@ describe("useFile", () => {
 		const err = new Error("read failed");
 		// Reject on a later macrotask so it settles after the hook's own
 		// error-reset timer (scheduled with setTimeout(0)) has already run.
-		asMock(device.readFile).mockImplementation(
-			() => new Promise((_resolve, reject) => setTimeout(() => reject(err), 5)),
-		);
-		storageDevices.push(device);
-
-		const { result } = renderHook(() => useFile("local/data.json"));
+		rejectAfterTimer(asMock(device.readFile), err);
+		const result = await renderFileHook(device);
 
 		await waitFor(() => expect(result.current[2]).toBe(err));
 	});
@@ -796,12 +815,8 @@ describe("useFile", () => {
 	it("surfaces existence-check errors", async () => {
 		const device = makeDevice("local");
 		const err = new Error("exists failed");
-		asMock(device.exists).mockImplementation(
-			() => new Promise((_resolve, reject) => setTimeout(() => reject(err), 5)),
-		);
-		storageDevices.push(device);
-
-		const { result } = renderHook(() => useFile("local/data.json"));
+		rejectAfterTimer(asMock(device.exists), err);
+		const result = await renderFileHook(device);
 
 		await waitFor(() => expect(result.current[2]).toBe(err));
 	});
@@ -809,14 +824,9 @@ describe("useFile", () => {
 	it("writes string data to storage and updates local state", async () => {
 		const device = makeDevice("local");
 		asMock(device.exists).mockResolvedValue(false);
-		storageDevices.push(device);
+		const result = await renderFileHook(device);
 
-		const { result } = renderHook(() => useFile("local/data.json"));
-		await waitFor(() => expect(result.current[1]).toBe(false));
-
-		await act(async () => {
-			await result.current[3]("hello");
-		});
+		await updateFileHook(result, "hello");
 
 		expect(device.createFolderPath).toHaveBeenCalledWith("/data.json");
 		expect(device.writeFile).toHaveBeenCalledWith("/data.json", "hello");
@@ -826,14 +836,9 @@ describe("useFile", () => {
 	it("serializes non-string data before writing", async () => {
 		const device = makeDevice("local");
 		asMock(device.exists).mockResolvedValue(false);
-		storageDevices.push(device);
+		const result = await renderFileHook(device);
 
-		const { result } = renderHook(() => useFile("local/data.json"));
-		await waitFor(() => expect(result.current[1]).toBe(false));
-
-		await act(async () => {
-			await result.current[3]({ a: 1 });
-		});
+		await updateFileHook(result, { a: 1 });
 
 		expect(device.writeFile).toHaveBeenCalledWith(
 			"/data.json",
@@ -921,11 +926,8 @@ describe("useFile", () => {
 	it("applies mapping when the file does not exist", async () => {
 		const device = makeDevice("local");
 		asMock(device.exists).mockResolvedValue(false);
-		storageDevices.push(device);
 		const mapping = jest.fn((_data, url) => ({ fromMapping: url }));
-
-		const { result } = renderHook(() => useFile("local/new.json", [], mapping));
-		await waitFor(() => expect(result.current[1]).toBe(false));
+		const result = await renderFileHook(device, "local/new.json", mapping);
 
 		expect(mapping).toHaveBeenCalledWith(null, "/local/new.json");
 		expect(result.current[0]).toEqual({ fromMapping: "/local/new.json" });
@@ -942,12 +944,11 @@ describe("useFile", () => {
 		const device = makeDevice("local");
 		asMock(device.exists).mockResolvedValue(true);
 		asMock(device.readFile).mockResolvedValue("{}");
-		storageDevices.push(device);
-
-		const { result } = renderHook(() =>
-			useFile("local/data.json", [], (data: any) => JSON.parse(data || "{}")),
+		const result = await renderFileHook(
+			device,
+			"local/data.json",
+			(data: any) => JSON.parse(data || "{}"),
 		);
-		await waitFor(() => expect(result.current[1]).toBe(false));
 
 		await act(async () => {
 			await result.current[3](() => ({ nested: true }));
