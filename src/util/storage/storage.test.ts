@@ -40,6 +40,44 @@ function makeDevice(id: any, overrides = {}) {
 	};
 }
 
+function mockNestedTextFiles(device: any, includeBinary = false) {
+	const rootFiles = [
+		{ name: "file.txt", type: "file", path: "local/root/file.txt" },
+		{ name: "sub", type: "dir", path: "local/root/sub" },
+	];
+	if (includeBinary) {
+		rootFiles.splice(1, 0, {
+			name: "image.png",
+			type: "file",
+			path: "local/root/image.png",
+		});
+	}
+	asMock(device.getListing).mockImplementation((path: string) =>
+		Promise.resolve(
+			path === "/root"
+				? rootFiles
+				: path === "/root/sub"
+					? [
+							{
+								name: "nested.txt",
+								type: "file",
+								path: "local/root/sub/nested.txt",
+							},
+						]
+					: [],
+		),
+	);
+	asMock(device.readFile).mockImplementation((path: string) =>
+		Promise.resolve(
+			path === "/root/file.txt"
+				? "hello"
+				: path === "/root/sub/nested.txt"
+					? "world"
+					: null,
+		),
+	);
+}
+
 async function expectReadFileError(message: string, code?: string) {
 	const device = makeDevice("local");
 	const error = Object.assign(new Error(message), code ? { code } : {});
@@ -432,30 +470,7 @@ describe("storage.exportFolder", () => {
 	it("builds a nested data object from files and folders, skipping binaries", async () => {
 		const device = makeDevice("local");
 		delete device.getRecursiveList;
-		asMock(device.getListing).mockImplementation((path) => {
-			if (path === "/root") {
-				return Promise.resolve([
-					{ name: "file.txt", type: "file", path: "local/root/file.txt" },
-					{ name: "image.png", type: "file", path: "local/root/image.png" },
-					{ name: "sub", type: "dir", path: "local/root/sub" },
-				]);
-			}
-			if (path === "/root/sub") {
-				return Promise.resolve([
-					{
-						name: "nested.txt",
-						type: "file",
-						path: "local/root/sub/nested.txt",
-					},
-				]);
-			}
-			return Promise.resolve([]);
-		});
-		asMock(device.readFile).mockImplementation((path) => {
-			if (path === "/root/file.txt") return Promise.resolve("hello");
-			if (path === "/root/sub/nested.txt") return Promise.resolve("world");
-			return Promise.resolve(null);
-		});
+		mockNestedTextFiles(device, true);
 		storageDevices.push(device);
 
 		const data = await storage.exportFolder("local/root");
@@ -485,29 +500,7 @@ describe("storage.exportFolder", () => {
 describe("storage.exportFolderAsZip", () => {
 	it("builds a zip blob containing nested files", async () => {
 		const device = makeDevice("local");
-		asMock(device.getListing).mockImplementation((path) => {
-			if (path === "/root") {
-				return Promise.resolve([
-					{ name: "file.txt", type: "file", path: "local/root/file.txt" },
-					{ name: "sub", type: "dir", path: "local/root/sub" },
-				]);
-			}
-			if (path === "/root/sub") {
-				return Promise.resolve([
-					{
-						name: "nested.txt",
-						type: "file",
-						path: "local/root/sub/nested.txt",
-					},
-				]);
-			}
-			return Promise.resolve([]);
-		});
-		asMock(device.readFile).mockImplementation((path) => {
-			if (path === "/root/file.txt") return Promise.resolve("hello");
-			if (path === "/root/sub/nested.txt") return Promise.resolve("world");
-			return Promise.resolve(null);
-		});
+		mockNestedTextFiles(device);
 		storageDevices.push(device);
 
 		const blob = await storage.exportFolderAsZip("local/root");
