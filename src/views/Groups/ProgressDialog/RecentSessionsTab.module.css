@@ -1,3 +1,5 @@
+/* stylelint-disable property-no-unknown */
+
 .rotating {
 	animation: spin 2s linear infinite;
 }
@@ -10,6 +12,14 @@
 	to {
 		transform: rotate(360deg);
 	}
+}
+
+.empty {
+	composes: empty from "./emptyState.module.css";
+}
+
+.emptyIcon {
+	composes: emptyIcon from "./emptyState.module.css";
 }
 
 .recentTabContent {
@@ -151,17 +161,3 @@
 	white-space: nowrap;
 }
 
-.empty {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	gap: 0.5rem;
-	padding: 3rem;
-	color: var(--text-color-secondary);
-}
-
-.emptyIcon {
-	font-size: 2rem !important;
-	opacity: 0.5;
-}
