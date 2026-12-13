@@ -90,6 +90,20 @@ async function expectAwsImageDownload(response: any) {
 	});
 }
 
+function mockAmericanSessionTranscript(metadataPathSuffix: string) {
+	asMock(getSessions).mockResolvedValue([
+		{
+			group: "american",
+			year: "2024",
+			id: "2024-08-26 The Serpents",
+			transcriptPath: "/aws/sessions/american/2024/2024-08-26 The Serpents.txt",
+		},
+	]);
+	asMock(awsMetadataInfo).mockImplementation(async ({ path }: any) =>
+		path.endsWith(metadataPathSuffix) ? { type: "text/plain" } : null,
+	);
+}
+
 describe("/api/player transcript URLs", () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
@@ -107,18 +121,7 @@ describe("/api/player transcript URLs", () => {
 	});
 
 	it("signs an explicit transcript against AWS while media stays on Wasabi", async () => {
-		asMock(getSessions).mockResolvedValue([
-			{
-				group: "american",
-				year: "2024",
-				id: "2024-08-26 The Serpents",
-				transcriptPath:
-					"/aws/sessions/american/2024/2024-08-26 The Serpents.txt",
-			},
-		]);
-		asMock(awsMetadataInfo).mockImplementation(async ({ path }: any) =>
-			path.endsWith("The Serpents.txt") ? { type: "text/plain" } : null,
-		);
+		mockAmericanSessionTranscript("The Serpents.txt");
 
 		const response = await GET(request());
 
@@ -247,18 +250,7 @@ describe("/api/player transcript URLs", () => {
 	});
 
 	it("strips resolution suffixes when resolving transcript metadata", async () => {
-		asMock(getSessions).mockResolvedValue([
-			{
-				group: "american",
-				year: "2024",
-				id: "2024-08-26 The Serpents",
-				transcriptPath:
-					"/aws/sessions/american/2024/2024-08-26 The Serpents.txt",
-			},
-		]);
-		asMock(awsMetadataInfo).mockImplementation(async ({ path }: any) =>
-			path.endsWith(".txt") ? { type: "text/plain" } : null,
-		);
+		mockAmericanSessionTranscript(".txt");
 		await GET(
 			request("sessions/american/2024/2024-08-26 The Serpents_1280x720.mp4"),
 		);
