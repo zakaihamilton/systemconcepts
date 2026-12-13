@@ -1,9 +1,5 @@
-import { makePath } from "@util/data/path";
-import storage from "@util/storage/storage";
-import { FILES_MANIFEST } from "../constants";
 import { addSyncLog } from "../logs";
-import { applyManifestUpdates } from "../manifest";
-import { lockMutex } from "../mutex";
+import { applyManifestUpdates, writeLocalManifest } from "../manifest";
 import { moveFileToTrash } from "../trash";
 
 export async function applyRemoteTombstones(
@@ -60,16 +56,7 @@ export async function applyRemoteTombstones(
 
 	const updatedManifest = await applyManifestUpdates(localManifest, updates);
 	if (updates.length > 0) {
-		const manifestPath = makePath(localPath, FILES_MANIFEST);
-		const unlock = await lockMutex({ id: manifestPath });
-		try {
-			await storage.writeFile(
-				manifestPath,
-				JSON.stringify(updatedManifest, null, 4),
-			);
-		} finally {
-			unlock();
-		}
+		await writeLocalManifest(localPath, updatedManifest);
 	}
 
 	return {

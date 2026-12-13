@@ -1,6 +1,9 @@
 import { logger as structuredLogger } from "@util/api/logger";
+import { makePath } from "@util/data/path";
 import storage from "@util/storage/storage";
 import { readCompressedFile, writeCompressedFile } from "./bundle";
+import { FILES_MANIFEST } from "./constants";
+import { lockMutex } from "./mutex";
 import { readFileIfExists } from "./storageReads";
 
 export function normalizeManifestEntries(manifest: any) {
@@ -74,4 +77,14 @@ export async function applyManifestUpdates(baseManifest: any, updates: any) {
 	}
 
 	return manifest;
+}
+
+export async function writeLocalManifest(localPath: string, manifest: any) {
+	const manifestPath = makePath(localPath, FILES_MANIFEST);
+	const unlock = await lockMutex({ id: manifestPath });
+	try {
+		await storage.writeFile(manifestPath, JSON.stringify(manifest, null, 4));
+	} finally {
+		unlock();
+	}
 }
