@@ -184,6 +184,12 @@ function jsonBuffer(obj: any) {
 	return Buffer.from(JSON.stringify(obj), "utf-8");
 }
 
+function mockDownloadedJson(files: Record<string, unknown>) {
+	asMock(downloadData).mockImplementation(async ({ path }: any) =>
+		jsonBuffer(files[path] ?? {}),
+	);
+}
+
 describe("getSessions", () => {
 	it("loads manifest and session files, filtering to the requested group", async () => {
 		asMock(downloadData).mockImplementation(async ({ path }: any) => {
@@ -247,20 +253,17 @@ describe("getSessions", () => {
 	});
 
 	it("dedupes sessions with the same group and id across multiple files", async () => {
-		asMock(downloadData).mockImplementation(async ({ path }: any) => {
-			if (path === "sync/files.json.gz") {
-				return jsonBuffer([
-					{ path: "/american.json" },
-					{ path: "/american/2024.json" },
-				]);
-			}
-			if (
-				path === "sync/american.json.gz" ||
-				path === "sync/american/2024.json.gz"
-			) {
-				return jsonBuffer({ sessions: [{ id: "s1", group: "american" }] });
-			}
-			return jsonBuffer({});
+		mockDownloadedJson({
+			"sync/files.json.gz": [
+				{ path: "/american.json" },
+				{ path: "/american/2024.json" },
+			],
+			"sync/american.json.gz": {
+				sessions: [{ id: "s1", group: "american" }],
+			},
+			"sync/american/2024.json.gz": {
+				sessions: [{ id: "s1", group: "american" }],
+			},
 		});
 
 		const sessions: any = await getSessions({ group: "american" });
@@ -293,14 +296,11 @@ describe("getSessions", () => {
 	});
 
 	it("caches the manifest and session file lookups within the TTL", async () => {
-		asMock(downloadData).mockImplementation(async ({ path }: any) => {
-			if (path === "sync/files.json.gz") {
-				return jsonBuffer([{ path: "/american.json" }]);
-			}
-			if (path === "sync/american.json.gz") {
-				return jsonBuffer({ sessions: [{ id: "s1", group: "american" }] });
-			}
-			return jsonBuffer({});
+		mockDownloadedJson({
+			"sync/files.json.gz": [{ path: "/american.json" }],
+			"sync/american.json.gz": {
+				sessions: [{ id: "s1", group: "american" }],
+			},
 		});
 
 		await getSessions({ group: "american" });
@@ -569,14 +569,11 @@ describe("getSessions cache and path handling", () => {
 	});
 
 	it("loads session files whose manifest paths omit a leading slash", async () => {
-		asMock(downloadData).mockImplementation(async ({ path }: any) => {
-			if (path === "sync/files.json.gz") {
-				return jsonBuffer([{ path: "american.json" }]);
-			}
-			if (path === "sync/american.json.gz") {
-				return jsonBuffer({ sessions: [{ id: "s1", group: "american" }] });
-			}
-			return jsonBuffer({});
+		mockDownloadedJson({
+			"sync/files.json.gz": [{ path: "american.json" }],
+			"sync/american.json.gz": {
+				sessions: [{ id: "s1", group: "american" }],
+			},
 		});
 
 		const sessions: any = await getSessions();
