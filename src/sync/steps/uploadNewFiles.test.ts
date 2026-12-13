@@ -4,7 +4,12 @@ import { writeCompressedFile } from "../bundle";
 import { addSyncLog } from "../logs";
 import { SyncActiveStore } from "../syncState";
 import { uploadNewFiles } from "./uploadNewFiles";
-import { expectNoUploadChanges, resetUploadTestSetup } from "./uploadTestSetup";
+import {
+	expectNoUploadChanges,
+	expectUnreadableUpload,
+	resetUploadTestSetup,
+	uploadAfterNetworkFailure,
+} from "./uploadTestSetup";
 
 jest.mock("@util/storage/storage", () => ({
 	__esModule: true,
@@ -76,24 +81,14 @@ describe("uploadNewFiles", () => {
 	});
 
 	it("skips a file whose local content cannot be read", async () => {
-		asMock(storage.readFile).mockResolvedValue(null);
-
-		const result = await uploadNewFiles(
-			[{ path: "/new.json", version: "1" }],
-			[],
+		await expectUnreadableUpload(() =>
+			uploadNewFiles([{ path: "/new.json", version: "1" }], []),
 		);
-
-		expect(result.hasChanges).toBe(false);
-		expect(result.counts.failed).toBe(1);
 	});
 
 	it("logs and skips a file when the upload throws", async () => {
-		asMock(storage.readFile).mockResolvedValue('{"a":1}');
-		asMock(writeCompressedFile).mockRejectedValue(new Error("network failed"));
-
-		const result = await uploadNewFiles(
-			[{ path: "/new.json", version: "1" }],
-			[],
+		const result = await uploadAfterNetworkFailure(() =>
+			uploadNewFiles([{ path: "/new.json", version: "1" }], []),
 		);
 
 		expect(result.counts.failed).toBe(1);
