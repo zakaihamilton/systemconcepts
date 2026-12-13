@@ -1,1 +1,1 @@
-export { default, ToggleButton, ToggleButtonGroup } from "./ToggleButtonGroup";
+export { default, ToggleButton } from "./ToggleButtonGroup";

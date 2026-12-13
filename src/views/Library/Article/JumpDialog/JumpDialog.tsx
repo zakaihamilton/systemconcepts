@@ -5,7 +5,7 @@ import DialogActions from "@ui/DialogActions";
 import DialogContent from "@ui/DialogContent";
 import DialogTitle from "@ui/DialogTitle";
 import Tab from "@ui/Tab";
-import Tabs from "@ui/Tabs";
+import { Tabs } from "@ui/Tabs";
 import TextField from "@ui/TextField";
 import { useTranslations } from "@util/domain/translations";
 import React, { useEffect, useState } from "react";

@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { Children, cloneElement } from "react";
 import styles from "../shared.module.css";
 
-export function ToggleButtonGroup({
+function ToggleButtonGroup({
 	children,
 	className,
 	value,

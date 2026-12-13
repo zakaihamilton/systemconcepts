@@ -1,29 +1,23 @@
-import { MainStore } from "@components/Main";
 import AccountCircleIcon from "@icons/svg/AccountCircle.svg";
 import VpnKeyIcon from "@icons/svg/VpnKey.svg";
 import { clearBundleCache } from "@sync/sync";
 import { loadUserSyncState, UpdateSessionsStore } from "@sync/syncState";
 import Button from "@ui/Button";
-import Checkbox from "@ui/Checkbox";
-import FormControlLabel from "@ui/FormControlLabel";
 import Grid from "@ui/Grid";
-import LinearProgress from "@ui/LinearProgress";
 import Link from "@ui/Link";
-import Typography from "@ui/Typography";
 import { fetchJSON } from "@util/api/fetch";
 import { logger as structuredLogger } from "@util/api/logger";
 import { useTranslations } from "@util/domain/translations";
 import { setHash, setPath } from "@util/domain/views";
 import storage from "@util/storage/storage";
+import AccountFormShell from "@views/Account/AccountFormShell";
+import AccountRememberMe from "@views/Account/AccountRememberMe";
 import Input from "@widgets/Input";
-import clsx from "clsx";
 import Cookies from "js-cookie";
 import { useEffect, useState } from "react";
 import styles from "./Account.module.css";
 
 export default function Account({ redirect }: any) {
-	const { direction } = MainStore.useState();
-
 	const translations = useTranslations();
 	const perministerEnabled =
 		process.env.NEXT_PUBLIC_PERMINISTER_LOGIN_ENABLED === "true";
@@ -169,112 +163,99 @@ export default function Account({ redirect }: any) {
 			: translations.SIGN_IN;
 
 	return (
-		<div className={styles.root}>
-			<div className={styles.card}>
-				{inProgress && <LinearProgress className={styles.progress} />}
-				<div className={styles.header}>
-					<Typography component="h1" className={styles.title}>
-						{translations[isSignedIn ? "SIGNED_IN" : "SIGN_IN"]}
-					</Typography>
-				</div>
-				{error && <Typography className={styles.error}>{error}</Typography>}
-				<form className={styles.form} onSubmit={onSubmit} noValidate>
-					<Grid container spacing={2}>
-						{!perministerEnabled && (
-							<Grid size={12}>
-								<Input
-									state={idState}
-									required
-									id="username"
-									label={translations.ID}
-									name="username"
-									type="email"
-									autoComplete="username"
-									validate={validate}
-									readOnly={isSignedIn}
-									onValidate={onValidateField}
-									autoFocus
-									icon={<AccountCircleIcon />}
-									background={true}
-								/>
-							</Grid>
-						)}
-						{!isSignedIn && !perministerEnabled && (
-							<Grid size={12}>
-								<Input
-									state={passwordState}
-									required
-									name="password"
-									label={translations.PASSWORD}
-									type="password"
-									id="password"
-									autoComplete="current-password"
-									validate={validate}
-									onValidate={onValidatePassword}
-									icon={<VpnKeyIcon />}
-									background={true}
-								/>
-							</Grid>
-						)}
-						{!isSignedIn && !perministerEnabled && (
-							<Grid size={12}>
-								<FormControlLabel
-									className={clsx(
-										styles.checkboxLabel,
-										direction === "rtl" && styles.rtlLabel,
-									)}
-									control={
-										<Checkbox
-											color="primary"
-											checked={remember}
-											onChange={changeRemember}
-										/>
-									}
-									label={translations.REMEMBER_ME}
-								/>
-							</Grid>
-						)}
+		<AccountFormShell
+			title={translations[isSignedIn ? "SIGNED_IN" : "SIGN_IN"]}
+			inProgress={inProgress}
+			error={error}
+			showBack={false}
+		>
+			<form className={styles.form} onSubmit={onSubmit} noValidate>
+				<Grid container spacing={2}>
+					{!perministerEnabled && (
 						<Grid size={12}>
-							<Button
-								type="submit"
-								disabled={!!isInvalid || inProgress}
-								fullWidth
-								variant="contained"
-								color="primary"
-								className={styles.submit}
-							>
-								{submitLabel}
-							</Button>
+							<Input
+								state={idState}
+								required
+								id="username"
+								label={translations.ID}
+								name="username"
+								type="email"
+								autoComplete="username"
+								validate={validate}
+								readOnly={isSignedIn}
+								onValidate={onValidateField}
+								autoFocus
+								icon={<AccountCircleIcon />}
+								background={true}
+							/>
 						</Grid>
+					)}
+					{!isSignedIn && !perministerEnabled && (
 						<Grid size={12}>
-							<div className={styles.links}>
-								{!isSignedIn && !perministerEnabled && (
-									<>
-										<Link href="#resetpassword">
-											{translations.FORGET_PASSWORD}
-										</Link>
-										<Link href="#signup">{translations.SIGN_UP_TEXT}</Link>
-									</>
-								)}
-								{isSignedIn && (
-									<>
-										{!perministerEnabled && (
-											<Link href="#changepassword">
-												{translations.CHANGE_PASSWORD}
-											</Link>
-										)}
-										<Link
-											href={"#account/" + encodeURIComponent(`user/${userId}`)}
-										>
-											{translations.EDIT_ACCOUNT}
-										</Link>
-									</>
-								)}
-							</div>
+							<Input
+								state={passwordState}
+								required
+								name="password"
+								label={translations.PASSWORD}
+								type="password"
+								id="password"
+								autoComplete="current-password"
+								validate={validate}
+								onValidate={onValidatePassword}
+								icon={<VpnKeyIcon />}
+								background={true}
+							/>
 						</Grid>
+					)}
+					{!isSignedIn && !perministerEnabled && (
+						<Grid size={12}>
+							<AccountRememberMe
+								value={remember}
+								checked={remember}
+								onChange={changeRemember}
+							/>
+						</Grid>
+					)}
+					<Grid size={12}>
+						<Button
+							type="submit"
+							disabled={!!isInvalid || inProgress}
+							fullWidth
+							variant="contained"
+							color="primary"
+							className={styles.submit}
+						>
+							{submitLabel}
+						</Button>
 					</Grid>
-				</form>
-			</div>
-		</div>
+					<Grid size={12}>
+						<div className={styles.links}>
+							{!isSignedIn && !perministerEnabled && (
+								<>
+									<Link href="#resetpassword">
+										{translations.FORGET_PASSWORD}
+									</Link>
+									<Link href="#signup">{translations.SIGN_UP_TEXT}</Link>
+								</>
+							)}
+							{isSignedIn && (
+								<>
+									{!perministerEnabled && (
+										<Link href="#changepassword">
+											{translations.CHANGE_PASSWORD}
+										</Link>
+									)}
+									<Link
+										href={"#account/" + encodeURIComponent(`user/${userId}`)}
+									>
+										{translations.EDIT_ACCOUNT}
+									</Link>
+								</>
+							)}
+						</div>
+					</Grid>
+				</Grid>
+			</form>
+		</AccountFormShell>
 	);
 }

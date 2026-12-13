@@ -97,5 +97,3 @@ export function createIcon(children: any, displayName: any) {
 	Icon.displayName = displayName;
 	return Icon;
 }
-
-export default createIcon;

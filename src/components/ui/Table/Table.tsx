@@ -9,7 +9,7 @@ export function TableContainer({ children, className, ...props }: any) {
 	);
 }
 
-export function Table({
+function Table({
 	children,
 	className,
 	classes = {},

@@ -1,6 +1,5 @@
 export {
 	default,
-	Table,
 	TableBody,
 	TableCell,
 	TableContainer,

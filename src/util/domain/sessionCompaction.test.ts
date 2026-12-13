@@ -1,7 +1,7 @@
 import { getFileInfo } from "@sync/hash";
 import { addSyncLog } from "@sync/logs";
 import storage from "@util/storage/storage";
-import { compactLegacySessionThumbnails } from "./sessionCompaction";
+import { __test__, compactLegacySessionThumbnails } from "./sessionCompaction";
 
 jest.mock("@sync/hash", () => ({ getFileInfo: jest.fn() }));
 jest.mock("@sync/logs", () => ({ addSyncLog: jest.fn() }));
@@ -130,8 +130,7 @@ describe("compactLegacySessionThumbnails", () => {
 });
 
 describe("sessionCompaction helpers", () => {
-	const { manifestSignature, removeLegacyThumbnails } =
-		require("./sessionCompaction").__test__;
+	const { manifestSignature, removeLegacyThumbnails } = __test__;
 
 	it("builds a stable manifest signature from session files only", () => {
 		expect(

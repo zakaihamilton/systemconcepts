@@ -1,5 +1,5 @@
-export const VIEWPORT_MARGIN = 8;
-export const TOOLTIP_GAP = 8;
+const VIEWPORT_MARGIN = 8;
+const TOOLTIP_GAP = 8;
 
 export function getTooltipBox(
 	anchorRect: any,

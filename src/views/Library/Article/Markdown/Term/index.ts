@@ -1,1 +1,1 @@
-export { default, default as Term } from "./Term";
+export { default } from "./Term";

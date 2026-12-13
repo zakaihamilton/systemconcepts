@@ -144,4 +144,4 @@ export async function createRssTranscriptArchiveUrl({
 	return `${baseUrl}/api/rss/transcription?${params}`;
 }
 
-export const RSS_MEDIA_TOKEN_TTL_SECONDS = TOKEN_TTL_SECONDS;
+const _RSS_MEDIA_TOKEN_TTL_SECONDS = TOKEN_TTL_SECONDS;

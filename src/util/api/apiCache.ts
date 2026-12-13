@@ -6,18 +6,9 @@ import pako from "pako";
 import { TextDecoder } from "util";
 import { API_CACHE_PREFIX, getCacheObjectPath } from "./apiCacheKeys";
 
-export {
-	API_CACHE_PREFIX,
-	buildApiCacheKey,
-	buildCanonicalApiUrl,
-	getCacheObjectPath,
-	getContentParams,
-	getManifestFingerprint,
-} from "./apiCacheKeys";
-
 const decoder = new TextDecoder("utf-8");
 
-export function __clearApiCacheForTests() {
+function __clearApiCacheForTests() {
 	// No in-process state; hook for test symmetry.
 }
 

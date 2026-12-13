@@ -1,6 +1,6 @@
 export const SYNC_BASE_PATH = "aws/sync";
 export const LOCAL_SYNC_PATH = "local/sync";
-export const LIBRARY_REMOTE_PATH = "aws/library";
+const _LIBRARY_REMOTE_PATH = "aws/library";
 export const LIBRARY_LOCAL_PATH = "local/library";
 export const FILES_MANIFEST = "files.json";
 export const FILES_MANIFEST_GZ = "files.json.gz";

@@ -4,7 +4,7 @@ import Cookies from "js-cookie";
 import { useEffect, useRef, useState } from "react";
 
 const DEFAULT_CACHE_TTL_MS = 5 * 60 * 1000;
-export const SIGNED_URL_CACHE_TTL_MS = 2 * 60 * 60 * 1000;
+const _SIGNED_URL_CACHE_TTL_MS = 2 * 60 * 60 * 1000;
 const responseCache = new Map<any, any>();
 let reloginRedirectStarted = false;
 
@@ -111,95 +111,59 @@ export function fetchBlob(url: any, options: any = {}) {
 	});
 }
 
-export function fetchText(url: any, options: any = {}) {
-	options = Object.assign({}, options);
-	options.headers = Object.assign(
-		{},
-		{ "Content-Type": "text/plain", charset: "UTF-8" },
-		options.headers,
-	);
+async function fetchCachedData<T>(
+	url: any,
+	options: any,
+	contentType: string,
+	parse: (data: string) => T,
+): Promise<T> {
+	const preparedOptions = {
+		...options,
+		headers: {
+			"Content-Type": contentType,
+			...(contentType === "text/plain" ? { charset: "UTF-8" } : {}),
+			...options.headers,
+		},
+	};
 	const { cacheResponse, cacheTtl, fetchOptions } =
-		extractCacheOptions(options);
+		extractCacheOptions(preparedOptions);
 	const cacheKey = cacheResponse ? getCacheKey(url, fetchOptions) : null;
 	if (cacheKey) {
 		const cached = getCachedResponse(cacheKey);
-		if (cached !== undefined) return Promise.resolve(cached);
+		if (cached !== undefined) return cached;
 	}
-	return new Promise((resolve, reject) => {
-		window
-			.fetch(url, fetchOptions)
-			.then((response) => {
-				if (requireRelogin(response)) {
-					reject("AUTHENTICATION_REQUIRED");
-					return;
-				}
-				if (response.status !== 200) {
-					structuredLogger.debug("Status Code: " + response.status);
-					reject(response.status);
-					return;
-				}
-				response
-					.text()
-					.then(function (data) {
-						if (cacheKey) setCachedResponse(cacheKey, data, cacheTtl);
-						resolve(data);
-					})
-					.catch((err) => {
-						structuredLogger.debug("Fetch parse error :", err);
-						reject(err);
-					});
-			})
-			.catch((err) => {
-				structuredLogger.debug("Fetch error :", err);
-				reject(err);
-			});
-	});
+
+	let response: Response;
+	try {
+		response = await window.fetch(url, fetchOptions);
+	} catch (error) {
+		structuredLogger.debug("Fetch error :", error);
+		throw error;
+	}
+	if (requireRelogin(response)) throw "AUTHENTICATION_REQUIRED";
+	if (response.status !== 200) {
+		structuredLogger.debug("Status Code: " + response.status);
+		throw response.status;
+	}
+
+	try {
+		const data = parse(await response.text());
+		if (cacheKey) setCachedResponse(cacheKey, data, cacheTtl);
+		return data;
+	} catch (error) {
+		structuredLogger.debug("Fetch parse error :", error);
+		throw error;
+	}
+}
+
+export function fetchText(url: any, options: any = {}) {
+	return fetchCachedData(url, options, "text/plain", (data) => data);
 }
 
 export function fetchJSON(url: any, options: any = {}) {
-	options = Object.assign({}, options);
-	options.headers = Object.assign(
-		{},
-		{ "Content-Type": "application/json" },
-		options.headers,
+	return fetchCachedData(url, options, "application/json", (data) =>
+		data ? JSON.parse(data) : null,
 	);
-	const { cacheResponse, cacheTtl, fetchOptions } =
-		extractCacheOptions(options);
-	const cacheKey = cacheResponse ? getCacheKey(url, fetchOptions) : null;
-	if (cacheKey) {
-		const cached = getCachedResponse(cacheKey);
-		if (cached !== undefined) return Promise.resolve(cached);
-	}
-	return new Promise((resolve, reject) => {
-		window
-			.fetch(url, fetchOptions)
-			.then((response) => {
-				if (requireRelogin(response)) {
-					reject("AUTHENTICATION_REQUIRED");
-					return;
-				}
-				if (response.status !== 200) {
-					structuredLogger.debug("Status Code: " + response.status);
-					reject(response.status);
-					return;
-				}
-				response
-					.text()
-					.then(function (data) {
-						const parsedData = data ? JSON.parse(data) : null;
-						if (cacheKey) setCachedResponse(cacheKey, parsedData, cacheTtl);
-						resolve(parsedData);
-					})
-					.catch((err) => {
-						structuredLogger.debug("Fetch parse error :", err);
-						reject(err);
-					});
-			})
-			.catch((err) => {
-				structuredLogger.debug("Fetch error :", err);
-				reject(err);
-			});
-	});
 }
 
 export function useFetchJSON(

@@ -25,22 +25,24 @@ jest.mock("@ui/DialogContent", () => ({ children }: any) => (
 jest.mock("@ui/DialogActions", () => ({ children }: any) => (
 	<div>{children}</div>
 ));
-jest.mock("@ui/Tabs", () => ({ children, onChange, value }: any) => (
-	<div data-testid="tabs" data-value={value}>
-		{Array.isArray(children)
-			? children.map((child, i) => (
-					<button
-						key={i}
-						type="button"
-						data-testid={`tab-${i}`}
-						onClick={() => onChange(null, i)}
-					>
-						{child.props.label}
-					</button>
-				))
-			: children}
-	</div>
-));
+jest.mock("@ui/Tabs", () => ({
+	Tabs: ({ children, onChange, value }: any) => (
+		<div data-testid="tabs" data-value={value}>
+			{Array.isArray(children)
+				? children.map((child, i) => (
+						<button
+							key={i}
+							type="button"
+							data-testid={`tab-${i}`}
+							onClick={() => onChange(null, i)}
+						>
+							{child.props.label}
+						</button>
+					))
+				: children}
+		</div>
+	),
+}));
 jest.mock("@ui/Tab", () => ({ label }: any) => <span>{label}</span>);
 jest.mock(
 	"@ui/TextField",

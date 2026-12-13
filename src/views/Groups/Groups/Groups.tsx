@@ -34,6 +34,32 @@ import { useGroupStorageSizes } from "./useGroupStorageSizes";
 
 registerToolbar("Groups");
 
+function recordMetadataSubmissionResults(
+	results: JobatariumMetadataResult[],
+	queuedLabel: string,
+	failedLabel: string,
+	logFailureDetails = false,
+) {
+	const queued = results.filter((result) => result.queued);
+	const failed = results.filter((result) => !result.queued);
+	rememberJobatariumMetadataFailures(failed);
+	forgetJobatariumMetadataRetries(queued.map((result) => result.sourceKey));
+	if (logFailureDetails) {
+		for (const result of failed) {
+			addSyncLog(
+				`[${result.group}] English metadata submission failed for ${result.sessionId}: ${result.error || "Unknown error."}`,
+				"warning",
+			);
+		}
+	}
+	const status = `${queuedLabel} ${queued.length}; ${failed.length} ${failedLabel}.`;
+	addSyncLog(
+		`Jobatarium English metadata: ${status}`,
+		failed.length ? "warning" : "success",
+	);
+	return status;
+}
+
 export default function Groups() {
 	const translations = useTranslations();
 	const isMobile = useDeviceType() !== "desktop";
@@ -157,21 +183,8 @@ export default function Groups() {
 		try {
 			const results =
 				await submitJobatariumMetadataSessions(metadataSubmissions);
-			const queued = results.filter((result) => result.queued);
-			const failed = results.filter((result) => !result.queued);
-			rememberJobatariumMetadataFailures(failed);
-			forgetJobatariumMetadataRetries(queued.map((result) => result.sourceKey));
-			for (const result of failed) {
-				addSyncLog(
-					`[${result.group}] English metadata submission failed for ${result.sessionId}: ${result.error || "Unknown error."}`,
-					"warning",
-				);
-			}
-			const status = `Queued ${queued.length}; ${failed.length} failed.`;
-			setMetadataQueueStatus(status);
-			addSyncLog(
-				`Jobatarium English metadata: ${status}`,
-				failed.length ? "warning" : "success",
+			setMetadataQueueStatus(
+				recordMetadataSubmissionResults(results, "Queued", "failed", true),
 			);
 		} catch (error) {
 			const status = `Queueing failed: ${error instanceof Error ? error.message : String(error)}`;
@@ -188,15 +201,12 @@ export default function Groups() {
 		setRetryingMetadata(true);
 		try {
 			const results = await submitJobatariumMetadataSessions(retries);
-			const queued = results.filter((result) => result.queued);
-			const failed = results.filter((result) => !result.queued);
-			rememberJobatariumMetadataFailures(failed);
-			forgetJobatariumMetadataRetries(queued.map((result) => result.sourceKey));
-			const status = `Retry queued ${queued.length}; ${failed.length} still failed.`;
-			setMetadataQueueStatus(status);
-			addSyncLog(
-				`Jobatarium English metadata ${status}`,
-				failed.length ? "warning" : "success",
+			setMetadataQueueStatus(
+				recordMetadataSubmissionResults(
+					results,
+					"Retry queued",
+					"still failed",
+				),
 			);
 		} catch (error) {
 			const status = `Retry request failed: ${error instanceof Error ? error.message : String(error)}`;

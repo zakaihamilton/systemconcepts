@@ -1,4 +1,8 @@
-import Cookies from "js-cookie";
+import {
+	createJobatariumRetryStore,
+	forgetJobatariumRetries as forgetRetries,
+	rememberFailedJobatariumRetries,
+} from "./jobatariumRetryStore";
 
 export type JobatariumSessionSubmission = {
 	sourceKey: string;
@@ -11,15 +15,10 @@ export type JobatariumSubmissionResult = JobatariumSessionSubmission & {
 	error?: string;
 };
 
-const RETRY_STORAGE_PREFIX = "jobatarium_submission_retries";
-const RETRIES_UPDATED_EVENT = "jobatarium-submission-retries-updated";
-
-function getRetryStorageKey() {
-	const userId = String(Cookies.get("id") || "")
-		.trim()
-		.toLowerCase();
-	return userId ? `${RETRY_STORAGE_PREFIX}:${userId}` : null;
-}
+const retryStore = createJobatariumRetryStore<JobatariumSubmissionResult>(
+	"jobatarium_submission_retries",
+	"jobatarium-submission-retries-updated",
+);
 
 export function getJobatariumSubmissionForSession(
 	groupName: unknown,
@@ -99,64 +98,20 @@ export async function submitJobatariumSessions(
 	}
 }
 
-function readSubmissionRetries(): JobatariumSubmissionResult[] {
-	if (typeof window === "undefined") return [];
-	const key = getRetryStorageKey();
-	if (!key) return [];
-	try {
-		const value = JSON.parse(localStorage.getItem(key) || "[]");
-		return Array.isArray(value)
-			? value.filter(
-					(item) =>
-						item &&
-						typeof item.sourceKey === "string" &&
-						typeof item.sessionId === "string" &&
-						typeof item.error === "string",
-				)
-			: [];
-	} catch {
-		return [];
-	}
-}
-
-function writeSubmissionRetries(retries: JobatariumSubmissionResult[]) {
-	if (typeof window === "undefined") return;
-	const key = getRetryStorageKey();
-	if (!key) return;
-	try {
-		if (retries.length > 0) localStorage.setItem(key, JSON.stringify(retries));
-		else localStorage.removeItem(key);
-		window.dispatchEvent(new Event(RETRIES_UPDATED_EVENT));
-	} catch {
-		// Keep the current session usable if browser storage is unavailable.
-	}
-}
-
 export function getPendingJobatariumRetries() {
-	return readSubmissionRetries();
+	return retryStore.read();
 }
 
 export function subscribeToJobatariumRetries(listener: () => void) {
-	if (typeof window === "undefined") return () => {};
-	window.addEventListener(RETRIES_UPDATED_EVENT, listener);
-	return () => window.removeEventListener(RETRIES_UPDATED_EVENT, listener);
+	return retryStore.subscribe(listener);
 }
 
 export function rememberJobatariumFailures(
 	results: JobatariumSubmissionResult[],
 ) {
-	const failures = results.filter((result) => !result.queued);
-	if (failures.length === 0) return;
-	const retries = new Map(
-		readSubmissionRetries().map((item) => [item.sourceKey, item]),
-	);
-	for (const failure of failures) retries.set(failure.sourceKey, failure);
-	writeSubmissionRetries([...retries.values()]);
+	rememberFailedJobatariumRetries(retryStore, results);
 }
 
 export function forgetJobatariumRetries(sourceKeys: string[]) {
-	const retryKeys = new Set(sourceKeys);
-	writeSubmissionRetries(
-		readSubmissionRetries().filter((retry) => !retryKeys.has(retry.sourceKey)),
-	);
+	forgetRetries(retryStore, sourceKeys);
 }

@@ -8,7 +8,7 @@ import {
 import styles from "./Markdown.module.css";
 import Term from "./Term";
 
-export function extendTermEndForParenthetical(
+function extendTermEndForParenthetical(
 	text: any,
 	end: any,
 	term: any,

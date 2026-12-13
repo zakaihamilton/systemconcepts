@@ -26,5 +26,3 @@ export default function Tooltip({
 		</MuiTooltip>
 	);
 }
-
-export { Tooltip };

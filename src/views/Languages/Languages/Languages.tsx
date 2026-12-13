@@ -7,7 +7,8 @@ import { addPath, toPath } from "@util/domain/views";
 import Label from "@widgets/Label";
 import Row from "@widgets/Row";
 import Table from "@widgets/Table";
-export const LanguagesStore = createStore({
+
+const LanguagesStore = createStore({
 	order: "desc",
 	offset: 0,
 	orderBy: "",

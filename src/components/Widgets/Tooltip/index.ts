@@ -1,1 +1,1 @@
-export { default, Tooltip } from "./Tooltip";
+export { default } from "./Tooltip";

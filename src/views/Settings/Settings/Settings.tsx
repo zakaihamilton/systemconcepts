@@ -24,7 +24,8 @@ import Table from "@widgets/Table";
 import Cookies from "js-cookie";
 import { useCallback, useMemo } from "react";
 import useDarkMode from "use-dark-mode";
-export const SettingsStore = createStore({
+
+const SettingsStore = createStore({
 	order: "desc",
 	offset: 0,
 	orderBy: "index",

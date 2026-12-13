@@ -1,4 +1,4 @@
-import Tabs from "@ui/Tabs";
+import { Tabs } from "@ui/Tabs";
 import clsx from "clsx";
 import styles from "./Tabs.module.css";
 

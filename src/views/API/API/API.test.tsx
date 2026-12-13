@@ -19,6 +19,65 @@ jest.mock("@components/PageLoad", () => {
 	};
 });
 
+function mockSignedInCookies(id = "testuser") {
+	asMock(Cookies.get).mockImplementation((key: any) => {
+		if (key === "id") return id;
+		if (key === "hash") return "testhash";
+		return null;
+	});
+}
+
+function mockSignedInUser(
+	user: { id: string; rssToken?: string; role?: string; err?: string } = {
+		id: "testuser",
+		rssToken: "token123",
+		role: "user",
+	},
+) {
+	mockSignedInCookies(user.id);
+	asMock(fetchJSON).mockResolvedValue(user);
+}
+
+function mockClipboardWriteText() {
+	const writeText = jest.fn();
+	Object.assign(navigator, { clipboard: { writeText } });
+	return writeText;
+}
+
+async function renderAndClickCopyCode() {
+	const view = render(<API />);
+	await waitFor(() => {
+		expect(view.getByText("Copy Code")).toBeInTheDocument();
+	});
+	fireEvent.click(view.getByText("Copy Code"));
+	return view;
+}
+
+function setupPinnedSectionNavigation(
+	getBounds: (element: HTMLElement) => DOMRect,
+) {
+	const scrollParent = {
+		addEventListener: jest.fn(),
+		removeEventListener: jest.fn(),
+	};
+	const querySelector = jest
+		.spyOn(document, "querySelector")
+		.mockReturnValue(scrollParent as unknown as Element);
+	const originalGetBoundingClientRect =
+		HTMLElement.prototype.getBoundingClientRect;
+	HTMLElement.prototype.getBoundingClientRect = jest.fn(function () {
+		return getBounds(this);
+	});
+	global.ResizeObserver = jest.fn().mockImplementation(() => ({
+		observe: jest.fn(),
+		disconnect: jest.fn(),
+	}));
+	return () => {
+		HTMLElement.prototype.getBoundingClientRect = originalGetBoundingClientRect;
+		querySelector.mockRestore();
+	};
+}
+
 describe("API View", () => {
 	const mockTranslations = {
 		API: "API",
@@ -41,27 +100,15 @@ describe("API View", () => {
 	});
 
 	it("renders loading indicator while fetching user data", () => {
-		asMock(Cookies.get).mockImplementation((key: any) => {
-			if (key === "id") return "testuser";
-			if (key === "hash") return "testhash";
-			return null;
-		});
 		asMock(fetchJSON).mockReturnValue(new Promise(() => {})); // Never resolves
+		mockSignedInCookies();
 
 		const { getByTestId } = render(<API />);
 		expect(getByTestId("page-load")).toBeInTheDocument();
 	});
 
 	it("renders access denied state for visitor role", async () => {
-		asMock(Cookies.get).mockImplementation((key: any) => {
-			if (key === "id") return "visitoruser";
-			if (key === "hash") return "testhash";
-			return null;
-		});
-		asMock(fetchJSON).mockResolvedValue({
-			id: "visitoruser",
-			role: "visitor",
-		});
+		mockSignedInUser({ id: "visitoruser", role: "visitor" });
 
 		const { getByText } = render(<API />);
 		await waitFor(() => {
@@ -70,16 +117,7 @@ describe("API View", () => {
 	});
 
 	it("renders API documentation when signed in and user has rssToken", async () => {
-		asMock(Cookies.get).mockImplementation((key: any) => {
-			if (key === "id") return "testuser";
-			if (key === "hash") return "testhash";
-			return null;
-		});
-		asMock(fetchJSON).mockResolvedValue({
-			id: "testuser",
-			rssToken: "token123",
-			role: "user",
-		});
+		mockSignedInUser();
 
 		const { getByText } = render(<API />);
 
@@ -93,19 +131,9 @@ describe("API View", () => {
 	});
 
 	it("copies API URL to clipboard when Copy URL is clicked", async () => {
-		asMock(Cookies.get).mockImplementation((key: any) => {
-			if (key === "id") return "testuser";
-			if (key === "hash") return "testhash";
-			return null;
-		});
-		asMock(fetchJSON).mockResolvedValue({
-			id: "testuser",
-			rssToken: "token123",
-			role: "user",
-		});
+		mockSignedInUser();
 
-		const mockWriteText = jest.fn();
-		Object.assign(navigator, { clipboard: { writeText: mockWriteText } });
+		const mockWriteText = mockClipboardWriteText();
 
 		const { getByText } = render(<API />);
 
@@ -118,16 +146,7 @@ describe("API View", () => {
 	});
 
 	it("switches tabs when tab buttons are clicked", async () => {
-		asMock(Cookies.get).mockImplementation((key: any) => {
-			if (key === "id") return "testuser";
-			if (key === "hash") return "testhash";
-			return null;
-		});
-		asMock(fetchJSON).mockResolvedValue({
-			id: "testuser",
-			rssToken: "token123",
-			role: "user",
-		});
+		mockSignedInUser();
 
 		const { getByText } = render(<API />);
 
@@ -151,16 +170,7 @@ describe("API View", () => {
 	});
 
 	it("jumps to sessions API sections without changing the route hash", async () => {
-		asMock(Cookies.get).mockImplementation((key: any) => {
-			if (key === "id") return "testuser";
-			if (key === "hash") return "testhash";
-			return null;
-		});
-		asMock(fetchJSON).mockResolvedValue({
-			id: "testuser",
-			rssToken: "token123",
-			role: "user",
-		});
+		mockSignedInUser();
 
 		const scrollIntoView = jest.fn();
 		window.location.hash = "#api";
@@ -185,11 +195,7 @@ describe("API View", () => {
 	});
 
 	it("denies access when rssToken is missing", async () => {
-		asMock(Cookies.get).mockImplementation((key: any) => {
-			if (key === "id") return "testuser";
-			if (key === "hash") return "testhash";
-			return null;
-		});
+		mockSignedInCookies();
 		asMock(fetchJSON).mockResolvedValue({
 			id: "testuser",
 			role: "user",
@@ -202,11 +208,7 @@ describe("API View", () => {
 	});
 
 	it("keeps loading when user fetch fails", async () => {
-		asMock(Cookies.get).mockImplementation((key: any) => {
-			if (key === "id") return "testuser";
-			if (key === "hash") return "testhash";
-			return null;
-		});
+		mockSignedInCookies();
 		asMock(fetchJSON).mockRejectedValue(new Error("network"));
 
 		const { getByTestId } = render(<API />);
@@ -218,16 +220,7 @@ describe("API View", () => {
 	});
 
 	it("allows admin role access", async () => {
-		asMock(Cookies.get).mockImplementation((key: any) => {
-			if (key === "id") return "admin";
-			if (key === "hash") return "testhash";
-			return null;
-		});
-		asMock(fetchJSON).mockResolvedValue({
-			id: "admin",
-			rssToken: "tok",
-			role: "admin",
-		});
+		mockSignedInUser({ id: "admin", rssToken: "tok", role: "admin" });
 
 		const { getByText } = render(<API />);
 		await waitFor(() => {
@@ -236,11 +229,7 @@ describe("API View", () => {
 	});
 
 	it("denies access when user fetch returns err", async () => {
-		asMock(Cookies.get).mockImplementation((key: any) => {
-			if (key === "id") return "testuser";
-			if (key === "hash") return "testhash";
-			return null;
-		});
+		mockSignedInCookies();
 		asMock(fetchJSON).mockResolvedValue({ err: "not found" });
 
 		const { getByText } = render(<API />);
@@ -250,16 +239,7 @@ describe("API View", () => {
 	});
 
 	it("renders query parameters table and JSON schema sections", async () => {
-		asMock(Cookies.get).mockImplementation((key: any) => {
-			if (key === "id") return "testuser";
-			if (key === "hash") return "testhash";
-			return null;
-		});
-		asMock(fetchJSON).mockResolvedValue({
-			id: "testuser",
-			rssToken: "token123",
-			role: "user",
-		});
+		mockSignedInUser();
 
 		const { getAllByText, getByText } = render(<API />);
 		await waitFor(() => {
@@ -272,26 +252,10 @@ describe("API View", () => {
 	});
 
 	it("copies code example when Copy Code is clicked", async () => {
-		asMock(Cookies.get).mockImplementation((key: any) => {
-			if (key === "id") return "testuser";
-			if (key === "hash") return "testhash";
-			return null;
-		});
-		asMock(fetchJSON).mockResolvedValue({
-			id: "testuser",
-			rssToken: "token123",
-			role: "user",
-		});
+		mockSignedInUser();
 
-		const mockWriteText = jest.fn();
-		Object.assign(navigator, { clipboard: { writeText: mockWriteText } });
-
-		const { getByText } = render(<API />);
-		await waitFor(() => {
-			expect(getByText("Copy Code")).toBeInTheDocument();
-		});
-
-		fireEvent.click(getByText("Copy Code"));
+		const mockWriteText = mockClipboardWriteText();
+		await renderAndClickCopyCode();
 		expect(mockWriteText).toHaveBeenCalledWith(
 			expect.stringContaining('curl -X GET "http://localhost/api/sessions'),
 		);
@@ -299,16 +263,7 @@ describe("API View", () => {
 
 	it("shows copied feedback after copying URL then resets", async () => {
 		jest.useFakeTimers();
-		asMock(Cookies.get).mockImplementation((key: any) => {
-			if (key === "id") return "testuser";
-			if (key === "hash") return "testhash";
-			return null;
-		});
-		asMock(fetchJSON).mockResolvedValue({
-			id: "testuser",
-			rssToken: "token123",
-			role: "user",
-		});
+		mockSignedInUser();
 		asMock(useTranslations).mockReturnValue({
 			...mockTranslations,
 			API_COPIED: "Copied!",
@@ -316,8 +271,7 @@ describe("API View", () => {
 			API_COPIED_CODE: "Copied Code!",
 		});
 
-		const mockWriteText = jest.fn();
-		Object.assign(navigator, { clipboard: { writeText: mockWriteText } });
+		mockClipboardWriteText();
 
 		const { getByText } = render(<API />);
 		await waitFor(() => {
@@ -335,29 +289,10 @@ describe("API View", () => {
 	});
 
 	it("pins section nav on scroll and updates active section", async () => {
-		asMock(Cookies.get).mockImplementation((key: any) => {
-			if (key === "id") return "testuser";
-			if (key === "hash") return "testhash";
-			return null;
-		});
-		asMock(fetchJSON).mockResolvedValue({
-			id: "testuser",
-			rssToken: "token123",
-			role: "user",
-		});
+		mockSignedInUser();
 
-		const scrollParent = {
-			addEventListener: jest.fn(),
-			removeEventListener: jest.fn(),
-		};
-		jest
-			.spyOn(document, "querySelector")
-			.mockReturnValue(scrollParent as unknown as Element);
-
-		const originalGetBoundingClientRect =
-			HTMLElement.prototype.getBoundingClientRect;
-		HTMLElement.prototype.getBoundingClientRect = jest.fn(function () {
-			if (this.id === "api-sessions-parameters") {
+		const restoreSectionNavigation = setupPinnedSectionNavigation((element) => {
+			if (element.id === "api-sessions-parameters") {
 				return {
 					x: 0,
 					y: 90,
@@ -370,7 +305,7 @@ describe("API View", () => {
 					toJSON: () => ({}),
 				};
 			}
-			if (this.id === "api-sessions-endpoint") {
+			if (element.id === "api-sessions-endpoint") {
 				return {
 					x: 0,
 					y: 200,
@@ -396,11 +331,6 @@ describe("API View", () => {
 			};
 		});
 
-		global.ResizeObserver = jest.fn().mockImplementation(() => ({
-			observe: jest.fn(),
-			disconnect: jest.fn(),
-		}));
-
 		const { getByRole } = render(<API />);
 		await waitFor(() => {
 			expect(getByRole("button", { name: "Endpoint" })).toBeInTheDocument();
@@ -418,33 +348,13 @@ describe("API View", () => {
 		fireEvent(window, new Event("transitionstart", { bubbles: true }));
 		fireEvent(window, new Event("resize"));
 
-		HTMLElement.prototype.getBoundingClientRect = originalGetBoundingClientRect;
-		asMock(document.querySelector).mockRestore();
+		restoreSectionNavigation();
 	});
 
 	it("renders fixed section nav in a portal when pinned", async () => {
-		asMock(Cookies.get).mockImplementation((key: any) => {
-			if (key === "id") return "testuser";
-			if (key === "hash") return "testhash";
-			return null;
-		});
-		asMock(fetchJSON).mockResolvedValue({
-			id: "testuser",
-			rssToken: "token123",
-			role: "user",
-		});
+		mockSignedInUser();
 
-		const scrollParent = {
-			addEventListener: jest.fn(),
-			removeEventListener: jest.fn(),
-		};
-		jest
-			.spyOn(document, "querySelector")
-			.mockReturnValue(scrollParent as unknown as Element);
-
-		const originalGetBoundingClientRect =
-			HTMLElement.prototype.getBoundingClientRect;
-		HTMLElement.prototype.getBoundingClientRect = jest.fn(function () {
+		const restoreSectionNavigation = setupPinnedSectionNavigation(() => {
 			return {
 				x: 12,
 				y: 0,
@@ -457,11 +367,6 @@ describe("API View", () => {
 				toJSON: () => ({}),
 			};
 		});
-
-		global.ResizeObserver = jest.fn().mockImplementation(() => ({
-			observe: jest.fn(),
-			disconnect: jest.fn(),
-		}));
 
 		render(<API />);
 		await waitFor(() => {
@@ -477,37 +382,21 @@ describe("API View", () => {
 			).toBeTruthy();
 		});
 
-		HTMLElement.prototype.getBoundingClientRect = originalGetBoundingClientRect;
-		asMock(document.querySelector).mockRestore();
+		restoreSectionNavigation();
 	});
 
 	it("shows copied feedback after copying code", async () => {
 		jest.useFakeTimers();
-		asMock(Cookies.get).mockImplementation((key: any) => {
-			if (key === "id") return "testuser";
-			if (key === "hash") return "testhash";
-			return null;
-		});
-		asMock(fetchJSON).mockResolvedValue({
-			id: "testuser",
-			rssToken: "token123",
-			role: "user",
-		});
+		mockSignedInUser();
 		asMock(useTranslations).mockReturnValue({
 			...mockTranslations,
 			API_COPY_CODE: "Copy Code",
 			API_COPIED_CODE: "Copied Code!",
 		});
 
-		const mockWriteText = jest.fn();
-		Object.assign(navigator, { clipboard: { writeText: mockWriteText } });
+		mockClipboardWriteText();
 
-		const { getByText } = render(<API />);
-		await waitFor(() => {
-			expect(getByText("Copy Code")).toBeInTheDocument();
-		});
-
-		fireEvent.click(getByText("Copy Code"));
+		const { getByText } = await renderAndClickCopyCode();
 		expect(getByText("Copied Code!")).toBeInTheDocument();
 
 		act(() => {
