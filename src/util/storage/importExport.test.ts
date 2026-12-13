@@ -5,6 +5,39 @@ jest.mock("@util/api/logger", () => ({
 	logger: { debug: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 
+async function expectImportDataReaderFailure(
+	event: "onerror" | "onabort",
+	expectedError?: Error,
+) {
+	class FakeFileReader {
+		error?: Error;
+		onerror?: () => void;
+		onabort?: () => void;
+		readAsText() {
+			setTimeout(() => {
+				if (expectedError) this.error = expectedError;
+				this[event]?.();
+			}, 0);
+		}
+	}
+	const originalFileReader = global.FileReader;
+	global.FileReader = FakeFileReader as unknown as typeof FileReader;
+	const originalCreateElement = document.createElement.bind(document);
+	jest.spyOn(document, "createElement").mockImplementation((tag) => {
+		const element = originalCreateElement(tag);
+		if (tag === "input") {
+			Object.defineProperty(element, "files", {
+				value: [new File(["x"], "bad.txt")],
+			});
+		}
+		return element;
+	});
+
+	await expect(importData()).rejects.toBe(expectedError);
+	asMock(document.createElement).mockRestore();
+	global.FileReader = originalFileReader;
+}
+
 describe("exportData", () => {
 	let clickSpy: any;
 	let appendSpy: any;
@@ -158,63 +191,10 @@ describe("importData", () => {
 	});
 
 	it("rejects when the file reader errors out", async () => {
-		const readerError = new Error("read failure");
-		class FakeFileReader {
-			error: unknown;
-			onerror?: () => void;
-			readAsText() {
-				setTimeout(() => {
-					this.error = readerError;
-					this.onerror?.();
-				}, 0);
-			}
-		}
-		const originalFileReader = global.FileReader;
-		global.FileReader = FakeFileReader as unknown as typeof FileReader;
-
-		const originalCreateElement = document.createElement.bind(document);
-		jest.spyOn(document, "createElement").mockImplementation((tag) => {
-			const el = originalCreateElement(tag);
-			if (tag === "input") {
-				Object.defineProperty(el, "files", {
-					value: [new File(["x"], "bad.txt")],
-				});
-			}
-			return el;
-		});
-
-		await expect(importData()).rejects.toBe(readerError);
-
-		asMock(document.createElement).mockRestore();
-		global.FileReader = originalFileReader;
+		await expectImportDataReaderFailure("onerror", new Error("read failure"));
 	});
 
 	it("rejects when the file reader is aborted", async () => {
-		class FakeFileReader {
-			onabort?: () => void;
-			readAsText() {
-				setTimeout(() => {
-					this.onabort?.();
-				}, 0);
-			}
-		}
-		const originalFileReader = global.FileReader;
-		global.FileReader = FakeFileReader as unknown as typeof FileReader;
-
-		const originalCreateElement = document.createElement.bind(document);
-		jest.spyOn(document, "createElement").mockImplementation((tag) => {
-			const el = originalCreateElement(tag);
-			if (tag === "input") {
-				Object.defineProperty(el, "files", {
-					value: [new File(["x"], "bad.txt")],
-				});
-			}
-			return el;
-		});
-
-		await expect(importData()).rejects.toBeUndefined();
-
-		asMock(document.createElement).mockRestore();
-		global.FileReader = originalFileReader;
+		await expectImportDataReaderFailure("onabort");
 	});
 });
