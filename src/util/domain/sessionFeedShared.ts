@@ -1,18 +1,8 @@
 import pLimit from "@util/data/p-limit";
+import { matchesSessionManifestGroup } from "./sessionManifest";
 
 type JsonFileLoader = (path: string) => Promise<any>;
 type FileErrorHandler = (file: any, error: unknown) => void;
-
-function matchesGroup(filePath: any, group: any) {
-	if (!group) return true;
-	const lowerGroup = group.toLowerCase().trim();
-	const lowerPath = filePath.toLowerCase();
-	return (
-		filePath === "/bundle.json" ||
-		lowerPath === `/${lowerGroup}.json` ||
-		lowerPath.startsWith(`/${lowerGroup}/`)
-	);
-}
 
 export async function getSessionsFromManifest(
 	manifest: any,
@@ -25,7 +15,7 @@ export async function getSessionsFromManifest(
 			file.path &&
 			file.path.endsWith(".json") &&
 			file.path !== "/files.json" &&
-			matchesGroup(file.path, group),
+			matchesSessionManifestGroup(file.path, group),
 	);
 
 	const limit = pLimit(25);

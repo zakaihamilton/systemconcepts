@@ -1,4 +1,5 @@
 import { getNonNegativeInt, getPositiveInt } from "@util/data/queryParams";
+import { matchesSessionManifestGroup } from "@util/domain/sessionManifest";
 
 export const API_CACHE_PREFIX = "api-cache";
 
@@ -28,17 +29,6 @@ export function getCacheObjectPath(type: any, key: any) {
 	return `${API_CACHE_PREFIX}/${type}/${key}.${extension}`;
 }
 
-function matchesGroup(filePath: any, group: any) {
-	if (!group) return true;
-	const lowerGroup = group.toLowerCase().trim();
-	const lowerPath = filePath.toLowerCase();
-	return (
-		filePath === "/bundle.json" ||
-		lowerPath === `/${lowerGroup}.json` ||
-		lowerPath.startsWith(`/${lowerGroup}/`)
-	);
-}
-
 export function getManifestFingerprint(manifest: any, { group }: any = {}) {
 	const entries = (manifest || [])
 		.filter(
@@ -46,7 +36,7 @@ export function getManifestFingerprint(manifest: any, { group }: any = {}) {
 				file.path &&
 				file.path.endsWith(".json") &&
 				file.path !== "/files.json" &&
-				matchesGroup(file.path, group),
+				matchesSessionManifestGroup(file.path, group),
 		)
 		.map((file: any) => ({
 			path: file.path,
