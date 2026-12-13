@@ -7,6 +7,7 @@ import { SessionsStore, useSessions } from "./sessions";
 import {
 	createSessionsTestHarness,
 	mockSessionsStorageFiles,
+	mockYearFileReadScenario,
 	mockYearFileSession,
 	renderAndWaitForSessionCount,
 	sessionFixture,
@@ -286,49 +287,13 @@ describe("useSessions", () => {
 	});
 
 	it("returns empty results when a year file is missing sessions", async () => {
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			return (
-				path === "/local/sync/groups.json" ||
-				path === "/local/sync/files.json" ||
-				path === "/local/sync/american/2024.json"
-			);
-		});
-		asMock(storage.readFile).mockImplementation(async (path: any) => {
-			if (path === "/local/sync/groups.json") {
-				return JSON.stringify({ groups: [{ name: "american" }] });
-			}
-			if (path === "/local/sync/files.json") {
-				return JSON.stringify([{ path: "/american/2024.json" }]);
-			}
-			if (path === "/local/sync/american/2024.json") {
-				return JSON.stringify({ version: 1 });
-			}
-			return "";
-		});
+		mockYearFileReadScenario(storage, JSON.stringify({ version: 1 }));
 
 		await renderAndWaitForSessionCount(renderHarness, getSessionsState, 0);
 	});
 
 	it("logs and continues when a year file read throws", async () => {
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			return (
-				path === "/local/sync/groups.json" ||
-				path === "/local/sync/files.json" ||
-				path === "/local/sync/american/2024.json"
-			);
-		});
-		asMock(storage.readFile).mockImplementation(async (path: any) => {
-			if (path === "/local/sync/groups.json") {
-				return JSON.stringify({ groups: [{ name: "american" }] });
-			}
-			if (path === "/local/sync/files.json") {
-				return JSON.stringify([{ path: "/american/2024.json" }]);
-			}
-			if (path === "/local/sync/american/2024.json") {
-				throw new Error("year read fail");
-			}
-			return "";
-		});
+		mockYearFileReadScenario(storage, new Error("year read fail"));
 
 		await renderAndWaitForSessionCount(renderHarness, getSessionsState, 0);
 		const { logger } = require("@util/api/logger");

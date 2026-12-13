@@ -76,6 +76,27 @@ export function mockSessionsStorageFiles(
 	);
 }
 
+export function mockYearFileReadScenario(
+	storage: typeof import("@util/storage/storage").default,
+	yearFileResult: string | Error,
+) {
+	const yearFilePath = "/local/sync/american/2024.json";
+	const fileContents = {
+		"/local/sync/groups.json": JSON.stringify({
+			groups: [{ name: "american" }],
+		}),
+		"/local/sync/files.json": JSON.stringify([{ path: "/american/2024.json" }]),
+		[yearFilePath]: typeof yearFileResult === "string" ? yearFileResult : "",
+	};
+	mockSessionsStorageFiles(storage, Object.keys(fileContents), fileContents);
+	if (yearFileResult instanceof Error) {
+		asMock(storage.readFile).mockImplementation(async (path: string) => {
+			if (path === yearFilePath) throw yearFileResult;
+			return fileContents[path as keyof typeof fileContents] ?? "";
+		});
+	}
+}
+
 export function mockYearFileSession(
 	storage: typeof import("@util/storage/storage").default,
 	{
