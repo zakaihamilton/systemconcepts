@@ -4,7 +4,7 @@ import { writeCompressedFile } from "../bundle";
 import { addSyncLog } from "../logs";
 import { SyncActiveStore } from "../syncState";
 import { uploadNewFiles } from "./uploadNewFiles";
-import { resetUploadTestSetup } from "./uploadTestSetup";
+import { expectNoUploadChanges, resetUploadTestSetup } from "./uploadTestSetup";
 
 jest.mock("@util/storage/storage", () => ({
 	__esModule: true,
@@ -62,13 +62,7 @@ describe("uploadNewFiles", () => {
 			remoteManifest,
 		);
 
-		expect(result).toEqual({
-			manifest: remoteManifest,
-			hasChanges: false,
-			complete: true,
-			counts: { attempted: 0, succeeded: 0, failed: 0 },
-		});
-		expect(storage.readFile).not.toHaveBeenCalled();
+		expectNoUploadChanges(result, remoteManifest);
 	});
 
 	it("skips locally deleted files even if absent from remote", async () => {

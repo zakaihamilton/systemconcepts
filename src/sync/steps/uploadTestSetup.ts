@@ -11,3 +11,13 @@ export function resetUploadTestSetup() {
 		state.stopping = false;
 	});
 }
+
+export function expectNoUploadChanges(result: any, manifest: any[]) {
+	expect(result).toEqual({
+		manifest,
+		hasChanges: false,
+		complete: true,
+		counts: { attempted: 0, succeeded: 0, failed: 0 },
+	});
+	expect(storage.readFile).not.toHaveBeenCalled();
+}

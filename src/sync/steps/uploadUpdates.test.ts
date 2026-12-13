@@ -3,7 +3,7 @@ import Cookies from "js-cookie";
 import { writeCompressedFile } from "../bundle";
 import { addSyncLog } from "../logs";
 import { SyncActiveStore } from "../syncState";
-import { resetUploadTestSetup } from "./uploadTestSetup";
+import { expectNoUploadChanges, resetUploadTestSetup } from "./uploadTestSetup";
 import { uploadUpdates } from "./uploadUpdates";
 
 jest.mock("@util/storage/storage", () => ({
@@ -67,13 +67,7 @@ describe("uploadUpdates", () => {
 			remoteManifest,
 		);
 
-		expect(result).toEqual({
-			manifest: remoteManifest,
-			hasChanges: false,
-			complete: true,
-			counts: { attempted: 0, succeeded: 0, failed: 0 },
-		});
-		expect(storage.readFile).not.toHaveBeenCalled();
+		expectNoUploadChanges(result, remoteManifest);
 	});
 
 	it("skips locally deleted files and files with no remote counterpart", async () => {
