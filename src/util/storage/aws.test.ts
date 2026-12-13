@@ -20,7 +20,12 @@ import {
 	uploadFile,
 	validatePathAccess,
 } from "@util/storage/aws";
-import { testHandleRequestReadOperations } from "@util/storage/handleRequestReadTests";
+import {
+	testCommonStorageListResults,
+	testHandleRequestReadOperations,
+	testMissingMetadataFallbacks,
+	testRepeatedContinuationToken,
+} from "@util/storage/handleRequestReadTests";
 import { EventEmitter } from "events";
 import fs from "fs";
 
@@ -339,6 +344,7 @@ describe("copyFile / moveFile / deleteFile", () => {
 });
 
 describe("metadataInfo", () => {
+	testMissingMetadataFallbacks(metadataInfo, () => sendMock);
 	it("returns file metadata from HeadObject", async () => {
 		asMock(sendMock).mockResolvedValue({
 			ContentType: "text/plain",
@@ -367,67 +373,11 @@ describe("metadataInfo", () => {
 			name: "folder",
 		});
 	});
-
-	it("returns null when neither the file nor a folder exists", async () => {
-		asMock(sendMock)
-			.mockRejectedValueOnce(new Error("not found"))
-			.mockResolvedValueOnce({ Contents: [], CommonPrefixes: [] });
-
-		await expect(metadataInfo({ path: "missing" })).resolves.toBe(null);
-	});
-
-	it("returns null when the fallback listing also throws", async () => {
-		asMock(sendMock).mockRejectedValue(new Error("still failing"));
-
-		await expect(metadataInfo({ path: "missing" })).resolves.toBe(null);
-	});
 });
 
 describe("list", () => {
-	it("collects files and folders, excluding private, across pages", async () => {
-		asMock(sendMock)
-			.mockResolvedValueOnce({
-				CommonPrefixes: [{ Prefix: "sub/" }, { Prefix: "private/" }],
-				Contents: [
-					{
-						Key: "a.txt",
-						ContentType: "text/plain",
-						Size: 10,
-						LastModified: new Date("2024-01-01"),
-					},
-				],
-				NextContinuationToken: "token-1",
-			})
-			.mockResolvedValueOnce({
-				Contents: [{ Key: "b.txt", Size: 5 }],
-			});
-
-		const items = await list({ path: "root" });
-
-		expect(items.map((item) => item.name)).toEqual(["sub", "a.txt", "b.txt"]);
-	});
-
-	it("skips content entries without a resolvable name", async () => {
-		asMock(sendMock).mockResolvedValue({
-			Contents: [{ Key: "root/", Size: 0 }],
-		});
-
-		const items = await list({ path: "root" });
-
-		expect(items).toEqual([]);
-	});
-
-	it("stops when a continuation token repeats", async () => {
-		asMock(sendMock).mockResolvedValue({
-			Contents: [{ Key: "a.txt", Size: 1 }],
-			NextContinuationToken: "same-token",
-		});
-
-		await list({ path: "root" });
-
-		// First page (no token) + second page (token once). Third would repeat.
-		expect(sendMock).toHaveBeenCalledTimes(2);
-	});
+	testCommonStorageListResults(list, () => sendMock);
+	testRepeatedContinuationToken(list, () => sendMock, "stop");
 
 	it("includes child directory counts when requested", async () => {
 		asMock(sendMock)

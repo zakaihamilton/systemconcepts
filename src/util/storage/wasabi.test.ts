@@ -1,6 +1,11 @@
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { testHandleRequestReadOperations } from "@util/storage/handleRequestReadTests";
+import {
+	testCommonStorageListResults,
+	testHandleRequestReadOperations,
+	testMissingMetadataFallbacks,
+	testRepeatedContinuationToken,
+} from "@util/storage/handleRequestReadTests";
 import {
 	downloadData,
 	getDownloadUrl,
@@ -158,6 +163,7 @@ describe("downloadData", () => {
 });
 
 describe("metadataInfo", () => {
+	testMissingMetadataFallbacks(metadataInfo, () => sendMock);
 	it("returns file metadata from HeadObject", async () => {
 		asMock(sendMock).mockResolvedValue({
 			ContentType: "text/plain",
@@ -183,69 +189,11 @@ describe("metadataInfo", () => {
 
 		expect(result).toEqual({ type: "application/x-directory", name: "folder" });
 	});
-
-	it("returns null when neither the file nor a folder exists", async () => {
-		asMock(sendMock)
-			.mockRejectedValueOnce(new Error("not found"))
-			.mockResolvedValueOnce({ Contents: [], CommonPrefixes: [] });
-
-		await expect(metadataInfo({ path: "missing" })).resolves.toBe(null);
-	});
-
-	it("returns null when the fallback listing also throws", async () => {
-		asMock(sendMock).mockRejectedValue(new Error("still failing"));
-
-		await expect(metadataInfo({ path: "missing" })).resolves.toBe(null);
-	});
 });
 
 describe("list", () => {
-	it("collects folders and files across multiple pages", async () => {
-		asMock(sendMock)
-			.mockResolvedValueOnce({
-				CommonPrefixes: [{ Prefix: "sub/" }],
-				Contents: [
-					{
-						Key: "a.txt",
-						ContentType: "text/plain",
-						Size: 10,
-						LastModified: new Date("2024-01-01"),
-					},
-				],
-				NextContinuationToken: "token-1",
-			})
-			.mockResolvedValueOnce({
-				Contents: [{ Key: "b.txt", Size: 5 }],
-			});
-
-		const items = await list({ path: "root" });
-
-		expect(items.map((item) => item.name)).toEqual(["sub", "a.txt", "b.txt"]);
-	});
-
-	it("skips content entries without a resolvable name", async () => {
-		asMock(sendMock).mockResolvedValue({
-			Contents: [{ Key: "root/", Size: 0 }],
-		});
-
-		const items = await list({ path: "root" });
-
-		expect(items).toEqual([]);
-	});
-
-	it("fails when a continuation token repeats instead of returning a partial listing", async () => {
-		asMock(sendMock).mockResolvedValue({
-			Contents: [{ Key: "a.txt", Size: 1 }],
-			NextContinuationToken: "same-token",
-		});
-
-		await expect(list({ path: "root" })).rejects.toThrow(
-			"Wasabi listing repeated a continuation token",
-		);
-
-		// The listing must not be treated as complete after a repeated token.
-		expect(sendMock).toHaveBeenCalledTimes(2);
-	});
+	testCommonStorageListResults(list, () => sendMock);
+	testRepeatedContinuationToken(list, () => sendMock, "reject");
 });
 
 describe("handleRequest", () => {

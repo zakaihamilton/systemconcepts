@@ -67,3 +67,79 @@ export function testHandleRequestReadOperations(
 		expect(result).toBe("via-header");
 	});
 }
+
+export function testCommonStorageListResults(
+	list: (options: any) => Promise<any[]>,
+	getSendMock: () => any,
+) {
+	it("collects files and folders across pages", async () => {
+		asMock(getSendMock())
+			.mockResolvedValueOnce({
+				CommonPrefixes: [{ Prefix: "sub/" }],
+				Contents: [
+					{
+						Key: "a.txt",
+						ContentType: "text/plain",
+						Size: 10,
+						LastModified: new Date("2024-01-01"),
+					},
+				],
+				NextContinuationToken: "token-1",
+			})
+			.mockResolvedValueOnce({ Contents: [{ Key: "b.txt", Size: 5 }] });
+		const items = await list({ path: "root" });
+		expect(items.map((item) => item.name)).toEqual(["sub", "a.txt", "b.txt"]);
+	});
+
+	it("skips content entries without a resolvable name", async () => {
+		asMock(getSendMock()).mockResolvedValue({
+			Contents: [{ Key: "root/", Size: 0 }],
+		});
+		const items = await list({ path: "root" });
+		expect(items).toEqual([]);
+	});
+}
+
+export function testRepeatedContinuationToken(
+	list: (options: any) => Promise<any[]>,
+	getSendMock: () => any,
+	behavior: "stop" | "reject",
+) {
+	it(
+		behavior === "stop"
+			? "stops when a continuation token repeats"
+			: "fails when a continuation token repeats",
+		async () => {
+			asMock(getSendMock()).mockResolvedValue({
+				Contents: [{ Key: "a.txt", Size: 1 }],
+				NextContinuationToken: "same-token",
+			});
+
+			if (behavior === "reject") {
+				await expect(list({ path: "root" })).rejects.toThrow(
+					"Wasabi listing repeated a continuation token",
+				);
+			} else {
+				await list({ path: "root" });
+			}
+			expect(getSendMock()).toHaveBeenCalledTimes(2);
+		},
+	);
+}
+
+export function testMissingMetadataFallbacks(
+	metadataInfo: (options: any) => Promise<any>,
+	getSendMock: () => any,
+) {
+	it("returns null when neither the file nor a folder exists", async () => {
+		asMock(getSendMock())
+			.mockRejectedValueOnce(new Error("not found"))
+			.mockResolvedValueOnce({ Contents: [], CommonPrefixes: [] });
+		await expect(metadataInfo({ path: "missing" })).resolves.toBe(null);
+	});
+
+	it("returns null when the fallback listing also throws", async () => {
+		asMock(getSendMock()).mockRejectedValue(new Error("still failing"));
+		await expect(metadataInfo({ path: "missing" })).resolves.toBe(null);
+	});
+}
