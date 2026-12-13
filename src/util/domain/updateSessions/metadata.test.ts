@@ -30,6 +30,15 @@ jest.mock("@util/storage/storage", () => ({
 const YEAR = { name: "2024" };
 const PATH = "/aws/sessions/test";
 
+function mockJsonFile(path: string, value: unknown) {
+	asMock(storage.exists).mockImplementation(
+		async (candidate: string) => candidate === path,
+	);
+	asMock(storage.readFile).mockImplementation(async (candidate: string) =>
+		candidate === path ? JSON.stringify(value) : "",
+	);
+}
+
 describe("update session metadata", () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
@@ -37,22 +46,14 @@ describe("update session metadata", () => {
 
 	describe("loadTags", () => {
 		it("loads tags from bundle.json when the group is bundled", async () => {
-			asMock(storage.exists).mockImplementation(
-				async (path: any) => path === "/local/sync/bundle.json",
-			);
-			asMock(storage.readFile).mockImplementation(async (path: any) => {
-				if (path === "/local/sync/bundle.json") {
-					return JSON.stringify({
-						sessions: [
-							{
-								id: "test_2024-05-05 Test Session",
-								name: "2024-05-05 Test Session",
-								tags: ["ai."],
-							},
-						],
-					});
-				}
-				return "";
+			mockJsonFile("/local/sync/bundle.json", {
+				sessions: [
+					{
+						id: "test_2024-05-05 Test Session",
+						name: "2024-05-05 Test Session",
+						tags: ["ai."],
+					},
+				],
 			});
 
 			const tags = await loadTags(YEAR, "test", PATH, false, false, true);
@@ -271,22 +272,14 @@ describe("update session metadata", () => {
 
 	describe("loadSummaries", () => {
 		it("loads cached summaries from bundle.json", async () => {
-			asMock(storage.exists).mockImplementation(
-				async (path: any) => path === "/local/sync/bundle.json",
-			);
-			asMock(storage.readFile).mockImplementation(async (path: any) => {
-				if (path === "/local/sync/bundle.json") {
-					return JSON.stringify({
-						sessions: [
-							{
-								id: "id1",
-								name: "2024-05-05 Test Session",
-								summaryText: "Cached summary",
-							},
-						],
-					});
-				}
-				return "";
+			mockJsonFile("/local/sync/bundle.json", {
+				sessions: [
+					{
+						id: "id1",
+						name: "2024-05-05 Test Session",
+						summaryText: "Cached summary",
+					},
+				],
 			});
 
 			const summaries = await loadSummaries(
@@ -386,22 +379,14 @@ describe("update session metadata", () => {
 		});
 
 		it("loads cached transcription flags from the bundle file", async () => {
-			asMock(storage.exists).mockImplementation(
-				async (path: any) => path === "/local/sync/bundle.json",
-			);
-			asMock(storage.readFile).mockImplementation(async (path: any) => {
-				if (path === "/local/sync/bundle.json") {
-					return JSON.stringify({
-						sessions: [
-							{
-								id: "id1",
-								name: "2024-05-05 Test Session",
-								transcription: true,
-							},
-						],
-					});
-				}
-				return "";
+			mockJsonFile("/local/sync/bundle.json", {
+				sessions: [
+					{
+						id: "id1",
+						name: "2024-05-05 Test Session",
+						transcription: true,
+					},
+				],
 			});
 
 			const transcriptions = await loadTranscriptions(
