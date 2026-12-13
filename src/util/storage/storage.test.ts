@@ -40,6 +40,19 @@ function makeDevice(id: any, overrides = {}) {
 	};
 }
 
+function addEscapedPathListingDevice() {
+	const device = makeDevice("local");
+	delete device.getRecursiveList;
+	asMock(device.getListing).mockResolvedValue([
+		{
+			name: "escaped.txt",
+			type: "file",
+			path: "/local/elsewhere/escaped.txt",
+		},
+	]);
+	storageDevices.push(device);
+}
+
 function mockNestedTextFiles(device: any, includeBinary = false) {
 	const rootFiles = [
 		{ name: "file.txt", type: "file", path: "local/root/file.txt" },
@@ -435,16 +448,7 @@ describe("storage.getRecursiveList", () => {
 	});
 
 	it("skips entries whose path does not belong to the directory", async () => {
-		const device = makeDevice("local");
-		delete device.getRecursiveList;
-		asMock(device.getListing).mockResolvedValue([
-			{
-				name: "escaped.txt",
-				type: "file",
-				path: "/local/elsewhere/escaped.txt",
-			},
-		]);
-		storageDevices.push(device);
+		addEscapedPathListingDevice();
 
 		const result = await storage.getRecursiveList("local/root");
 
@@ -1024,16 +1028,7 @@ describe("getRecursiveList manual fallback branches", () => {
 	});
 
 	it("warns when every entry fails path validation in non-strict mode", async () => {
-		const device = makeDevice("local");
-		delete device.getRecursiveList;
-		asMock(device.getListing).mockResolvedValue([
-			{
-				name: "escaped.txt",
-				type: "file",
-				path: "/local/elsewhere/escaped.txt",
-			},
-		]);
-		storageDevices.push(device);
+		addEscapedPathListingDevice();
 
 		const result = await storage.getRecursiveList("local/root");
 
