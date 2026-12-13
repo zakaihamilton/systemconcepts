@@ -385,6 +385,22 @@ describe("Controls Component", () => {
 		});
 	});
 
+	const finishRenewal = (rerender: any, props: Record<string, any> = {}) => {
+		rerender(
+			<Controls
+				show
+				playerRef={mockPlayer}
+				path="https://media.example/a?sig=2"
+				sessionKey="session-a"
+				{...props}
+			/>,
+		);
+		act(() => {
+			eventListeners.loadedmetadata();
+			eventListeners.canplay();
+		});
+	};
+
 	it("reloads when path changes", () => {
 		const { rerender }: any = render(
 			<Controls show playerRef={mockPlayer} path="/a.mp3" />,
@@ -457,19 +473,7 @@ describe("Controls Component", () => {
 		});
 		asMock(mockPlayer.play).mockClear();
 
-		rerender(
-			<Controls
-				show
-				playerRef={mockPlayer}
-				path="https://media.example/a?sig=2"
-				sessionKey="session-a"
-				renewing
-			/>,
-		);
-		act(() => {
-			eventListeners.loadedmetadata();
-			eventListeners.canplay();
-		});
+		finishRenewal(rerender, { renewing: true });
 		expect(mockPlayer.currentTime).toBe(42);
 		expect(mockPlayer.play).not.toHaveBeenCalled();
 	});
@@ -498,19 +502,7 @@ describe("Controls Component", () => {
 			eventListeners.pause();
 		});
 
-		rerender(
-			<Controls
-				show
-				playerRef={mockPlayer}
-				path="https://media.example/a?sig=2"
-				sessionKey="session-a"
-				renewing
-			/>,
-		);
-		act(() => {
-			eventListeners.loadedmetadata();
-			eventListeners.canplay();
-		});
+		finishRenewal(rerender, { renewing: true });
 		expect(mockPlayer.currentTime).toBe(48);
 		expect(mockPlayer.play).toHaveBeenCalled();
 	});
@@ -538,19 +530,7 @@ describe("Controls Component", () => {
 		fireEvent.click(screen.getByTestId("button-Pause"));
 		asMock(mockPlayer.play).mockClear();
 
-		rerender(
-			<Controls
-				show
-				playerRef={mockPlayer}
-				path="https://media.example/a?sig=2"
-				sessionKey="session-a"
-				renewUrl={renewUrl}
-			/>,
-		);
-		act(() => {
-			eventListeners.loadedmetadata();
-			eventListeners.canplay();
-		});
+		finishRenewal(rerender, { renewUrl });
 		expect(mockPlayer.currentTime).toBe(30);
 		expect(mockPlayer.play).not.toHaveBeenCalled();
 	});
@@ -581,18 +561,7 @@ describe("Controls Component", () => {
 		act(() => {
 			eventListeners.pause();
 		});
-		rerender(
-			<Controls
-				show
-				playerRef={mockPlayer}
-				path="https://media.example/a?sig=2"
-				sessionKey="session-a"
-			/>,
-		);
-		act(() => {
-			eventListeners.loadedmetadata();
-			eventListeners.canplay();
-		});
+		finishRenewal(rerender);
 		expect(mockPlayer.currentTime).toBe(30);
 		expect(mockPlayer.play).not.toHaveBeenCalled();
 	});
@@ -682,19 +651,7 @@ describe("Controls Component", () => {
 		fireEvent.click(screen.getByTestId("button-Reload"));
 		expect(renewUrl).toHaveBeenCalled();
 
-		rerender(
-			<Controls
-				show
-				playerRef={mockPlayer}
-				path="https://media.example/a?sig=2"
-				sessionKey="session-a"
-				renewUrl={renewUrl}
-			/>,
-		);
-		act(() => {
-			eventListeners.loadedmetadata();
-			eventListeners.canplay();
-		});
+		finishRenewal(rerender, { renewUrl });
 		expect(mockPlayer.currentTime).toBe(55);
 		expect(mockPlayer.play).toHaveBeenCalled();
 	});
