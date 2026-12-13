@@ -77,7 +77,7 @@ export default function Menu({
 	useEffect(() => {
 		if (!open) return;
 
-		const handleClickOutside = (e: any) => {
+		const handleInteractionOutside = (e: any) => {
 			if (
 				menuRef.current &&
 				!menuRef.current.contains(e.target) &&
@@ -92,14 +92,13 @@ export default function Menu({
 			if (e.key === "Escape") onClose?.(e);
 		};
 
-		const frame = window.setTimeout(() => {
-			document.addEventListener("click", handleClickOutside, true);
-			document.addEventListener("keydown", handleKey);
-		}, 0);
+		document.addEventListener("pointerdown", handleInteractionOutside, true);
+		document.addEventListener("click", handleInteractionOutside, true);
+		document.addEventListener("keydown", handleKey);
 
 		return () => {
-			window.clearTimeout(frame);
-			document.removeEventListener("click", handleClickOutside, true);
+			document.removeEventListener("pointerdown", handleInteractionOutside, true);
+			document.removeEventListener("click", handleInteractionOutside, true);
 			document.removeEventListener("keydown", handleKey);
 		};
 	}, [open, onClose, anchorEl]);
