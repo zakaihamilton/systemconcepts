@@ -29,6 +29,23 @@ jest.mock("../Button", () => ({ name, onClick, icon }: any) => (
 	</button>
 ));
 
+const setupProgressSlider = () => {
+	const slider = screen.getByRole("slider");
+	slider.getBoundingClientRect = () => ({
+		x: 0,
+		y: 0,
+		left: 0,
+		top: 0,
+		right: 100,
+		bottom: 10,
+		width: 100,
+		height: 10,
+		toJSON: () => ({}),
+	});
+	Object.defineProperty(slider, "clientWidth", { value: 100 });
+	return slider;
+};
+
 describe("Controls Component", () => {
 	let mockPlayer: any;
 	let eventListeners: any;
@@ -227,19 +244,7 @@ describe("Controls Component", () => {
 
 	it("supports mouse drag seeking on the progress bar", () => {
 		render(<Controls show playerRef={mockPlayer} />);
-		const slider = screen.getByRole("slider");
-		slider.getBoundingClientRect = () => ({
-			x: 0,
-			y: 0,
-			left: 0,
-			top: 0,
-			right: 100,
-			bottom: 10,
-			width: 100,
-			height: 10,
-			toJSON: () => ({}),
-		});
-		Object.defineProperty(slider, "clientWidth", { value: 100 });
+		const slider = setupProgressSlider();
 
 		fireEvent.mouseDown(slider, { clientX: 25 });
 		expect(mockPlayer.currentTime).toBe(25);
@@ -251,19 +256,7 @@ describe("Controls Component", () => {
 
 	it("supports touch drag seeking", () => {
 		render(<Controls show playerRef={mockPlayer} />);
-		const slider = screen.getByRole("slider");
-		slider.getBoundingClientRect = () => ({
-			x: 0,
-			y: 0,
-			left: 0,
-			top: 0,
-			right: 100,
-			bottom: 10,
-			width: 100,
-			height: 10,
-			toJSON: () => ({}),
-		});
-		Object.defineProperty(slider, "clientWidth", { value: 100 });
+		const slider = setupProgressSlider();
 
 		fireEvent.touchStart(slider, { touches: [{ clientX: 10 }] });
 		fireEvent.touchMove(document, { touches: [{ clientX: 40 }] });
@@ -831,19 +824,7 @@ describe("Controls Component", () => {
 
 	it("clamps seek position to duration bounds", () => {
 		render(<Controls show playerRef={mockPlayer} />);
-		const slider = screen.getByRole("slider");
-		slider.getBoundingClientRect = () => ({
-			x: 0,
-			y: 0,
-			left: 0,
-			top: 0,
-			right: 100,
-			bottom: 10,
-			width: 100,
-			height: 10,
-			toJSON: () => ({}),
-		});
-		Object.defineProperty(slider, "clientWidth", { value: 100 });
+		const slider = setupProgressSlider();
 		fireEvent.mouseDown(slider, { clientX: -10 });
 		expect(mockPlayer.currentTime).toBe(0);
 		fireEvent.mouseDown(slider, { clientX: 200 });
