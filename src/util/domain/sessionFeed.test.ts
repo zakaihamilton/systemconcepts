@@ -22,14 +22,9 @@ jest.mock("@util/storage/wasabi", () => ({
 	metadataInfo: jest.fn(),
 }));
 
-jest.mock("@util/api/logger", () => ({
-	logger: {
-		debug: jest.fn(),
-		error: jest.fn(),
-		info: jest.fn(),
-		warn: jest.fn(),
-	},
-}));
+jest.mock("@util/api/logger", () =>
+	require("@util/api/testApiMocks").createApiLoggerMock(),
+);
 
 beforeEach(() => {
 	jest.clearAllMocks();

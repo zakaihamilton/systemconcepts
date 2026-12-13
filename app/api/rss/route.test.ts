@@ -28,14 +28,9 @@ jest.mock("@util/api/edgeApi", () => ({
 	authenticateEdge: jest.fn(),
 	scheduleApiCacheWrite: jest.fn(),
 }));
-jest.mock("@util/api/logger", () => ({
-	logger: {
-		debug: jest.fn(),
-		error: jest.fn(),
-		info: jest.fn(),
-		warn: jest.fn(),
-	},
-}));
+jest.mock("@util/api/logger", () =>
+	require("@util/api/testApiMocks").createApiLoggerMock(),
+);
 
 jest.mock("@util/domain/rssFeedResponse", () => ({
 	buildRssFeed: jest.fn(() => ({

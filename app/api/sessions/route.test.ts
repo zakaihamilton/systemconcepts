@@ -45,14 +45,9 @@ jest.mock("@util/api/edgeApi", () => ({
 	getClientIp: jest.fn(() => "127.0.0.1"),
 	scheduleApiCacheWrite: jest.fn(),
 }));
-jest.mock("@util/api/logger", () => ({
-	logger: {
-		debug: jest.fn(),
-		error: jest.fn(),
-		info: jest.fn(),
-		warn: jest.fn(),
-	},
-}));
+jest.mock("@util/api/logger", () =>
+	require("@util/api/testApiMocks").createApiLoggerMock(),
+);
 
 jest.mock("@util/domain/sessionsApiResponse", () => ({
 	buildSessionsJson: jest.fn(() => "[]"),
