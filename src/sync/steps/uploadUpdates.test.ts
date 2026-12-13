@@ -3,6 +3,7 @@ import Cookies from "js-cookie";
 import { writeCompressedFile } from "../bundle";
 import { addSyncLog } from "../logs";
 import { SyncActiveStore } from "../syncState";
+import { resetUploadTestSetup } from "./uploadTestSetup";
 import { uploadUpdates } from "./uploadUpdates";
 
 jest.mock("@util/storage/storage", () => ({
@@ -23,13 +24,7 @@ jest.mock("js-cookie", () => ({
 
 describe("uploadUpdates", () => {
 	beforeEach(() => {
-		jest.clearAllMocks();
-		asMock(storage.createFolderPath).mockResolvedValue(undefined);
-		asMock(storage.writeFile).mockResolvedValue(undefined);
-		asMock(writeCompressedFile).mockResolvedValue(undefined);
-		SyncActiveStore.update((state) => {
-			state.stopping = false;
-		});
+		resetUploadTestSetup();
 	});
 
 	it("uploads local files whose version is newer than remote as compressed JSON", async () => {

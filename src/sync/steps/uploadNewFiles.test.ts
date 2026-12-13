@@ -4,6 +4,7 @@ import { writeCompressedFile } from "../bundle";
 import { addSyncLog } from "../logs";
 import { SyncActiveStore } from "../syncState";
 import { uploadNewFiles } from "./uploadNewFiles";
+import { resetUploadTestSetup } from "./uploadTestSetup";
 
 jest.mock("@util/storage/storage", () => ({
 	__esModule: true,
@@ -23,13 +24,7 @@ jest.mock("js-cookie", () => ({
 
 describe("uploadNewFiles", () => {
 	beforeEach(() => {
-		jest.clearAllMocks();
-		asMock(storage.createFolderPath).mockResolvedValue(undefined);
-		asMock(storage.writeFile).mockResolvedValue(undefined);
-		asMock(writeCompressedFile).mockResolvedValue(undefined);
-		SyncActiveStore.update((state) => {
-			state.stopping = false;
-		});
+		resetUploadTestSetup();
 	});
 
 	it("uploads local files that are absent from the remote manifest", async () => {
