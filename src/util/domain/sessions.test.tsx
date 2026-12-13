@@ -7,6 +7,7 @@ import { SessionsStore, useSessions } from "./sessions";
 import {
 	createSessionsTestHarness,
 	mockSessionsStorageFiles,
+	mockYearFileSession,
 	renderAndWaitForSessionCount,
 	sessionFixture,
 } from "./sessionsTestSetup";
@@ -28,34 +29,14 @@ describe("useSessions", () => {
 	beforeEach(resetSessionsTestState);
 
 	it("loads sessions for a non-bundled group using year files found via the manifest", async () => {
-		mockSessionsStorageFiles(
-			storage,
-			[
-				"/local/sync/groups.json",
-				"/local/sync/files.json",
-				"/local/sync/american/2024.json",
-			],
-			{
-				"/local/sync/groups.json": JSON.stringify({
-					groups: [{ name: "american" }],
-				}),
-				"/local/sync/files.json": JSON.stringify([
-					{ path: "/american/2024.json" },
-				]),
-				"/local/sync/american/2024.json": JSON.stringify({
-					sessions: [
-						sessionFixture(
-							"2024-05-05 Test Session",
-							"2024-05-05 Test Session",
-							"2024-05-05",
-							"american",
-							"2024",
-							"audio",
-						),
-					],
-				}),
-			},
-		);
+		mockYearFileSession(storage, {
+			group: "american",
+			year: "2024",
+			id: "2024-05-05 Test Session",
+			name: "2024-05-05 Test Session",
+			date: "2024-05-05",
+			type: "audio",
+		});
 
 		await renderAndWaitForSessionCount(renderHarness, getSessionsState, 1);
 
