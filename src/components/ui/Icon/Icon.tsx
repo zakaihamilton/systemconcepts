@@ -29,7 +29,10 @@ function resolveIconProps({ size, color, fontSize, style }: any) {
 	};
 }
 
-export function withIcon(SvgComponent: any, displayName: any) {
+function createIconComponent(
+	displayName: any,
+	renderIcon: (props: any) => any,
+) {
 	const Icon = forwardRef<any, any>(function Icon(
 		{ className, size, style, color, fontSize, ...props }: any,
 		ref,
@@ -45,55 +48,36 @@ export function withIcon(SvgComponent: any, displayName: any) {
 			style,
 		});
 
-		return (
-			<SvgComponent
-				ref={ref}
-				className={className}
-				width={width}
-				height={height}
-				aria-hidden={props["aria-label"] ? undefined : true}
-				style={iconStyle}
-				{...props}
-			/>
-		);
+		return renderIcon({
+			ref,
+			className,
+			width,
+			height,
+			"aria-hidden": props["aria-label"] ? undefined : true,
+			style: iconStyle,
+			...props,
+		});
 	});
 	Icon.displayName = displayName;
 	return Icon;
 }
 
-export function createIcon(children: any, displayName: any) {
-	const Icon = forwardRef<any, any>(function Icon(
-		{ className, size, style, color, fontSize, ...props }: any,
-		ref,
-	) {
-		const {
-			width,
-			height,
-			style: iconStyle,
-		} = resolveIconProps({
-			size,
-			color,
-			fontSize,
-			style,
-		});
+export function withIcon(SvgComponent: any, displayName: any) {
+	return createIconComponent(displayName, (props) => (
+		<SvgComponent {...props} />
+	));
+}
 
-		return (
-			<svg
-				ref={ref}
-				className={className}
-				width={width}
-				height={height}
-				viewBox="0 0 24 24"
-				fill="currentColor"
-				xmlns="http://www.w3.org/2000/svg"
-				aria-hidden={props["aria-label"] ? undefined : true}
-				style={iconStyle}
-				{...props}
-			>
-				{children}
-			</svg>
-		);
-	});
-	Icon.displayName = displayName;
-	return Icon;
+export function createIcon(children: any, displayName: any) {
+	return createIconComponent(displayName, ({ ref, ...props }) => (
+		<svg
+			ref={ref}
+			viewBox="0 0 24 24"
+			fill="currentColor"
+			xmlns="http://www.w3.org/2000/svg"
+			{...props}
+		>
+			{children}
+		</svg>
+	));
 }
