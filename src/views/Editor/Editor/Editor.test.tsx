@@ -85,6 +85,22 @@ describe("Editor View", () => {
 		asMock(isCompressedJSONFile).mockReturnValue(false);
 	});
 
+	async function saveCompressedJson(content: string) {
+		const props = { name: "data.json.gz", path: "local/data.json.gz" };
+		const view = render(<Editor {...props} />);
+		await waitFor(() => {
+			expect(screen.getByTestId("save")).toBeInTheDocument();
+		});
+		EditorStore.update((s) => {
+			s.content = content;
+		});
+		view.rerender(<Editor {...props} />);
+		fireEvent.click(screen.getByTestId("save"));
+		await waitFor(() => {
+			expect(storage.writeFile).toHaveBeenCalled();
+		});
+	}
+
 	it("renders progress while loading", async () => {
 		const { getByTestId, queryByTestId } = render(<Editor name="test.txt" />);
 		expect(getByTestId("progress")).toBeInTheDocument();
@@ -146,25 +162,12 @@ describe("Editor View", () => {
 		asMock(isCompressedJSONFile).mockReturnValue(true);
 		asMock(storage.readFile).mockResolvedValue("loaded");
 		asMock(pako.gzip).mockReturnValue(new Uint8Array([9, 8, 7]));
-		const props = { name: "data.json.gz", path: "local/data.json.gz" };
-		const view = render(<Editor {...props} />);
-		await waitFor(() => {
-			expect(screen.getByTestId("save")).toBeInTheDocument();
-		});
-		EditorStore.update((s) => {
-			s.content = '{"a":1}';
-		});
-		view.rerender(<Editor {...props} />);
-
-		fireEvent.click(screen.getByTestId("save"));
-
-		await waitFor(() => {
-			expect(pako.gzip).toHaveBeenCalledWith('{"a":1}');
-			expect(storage.writeFile).toHaveBeenCalledWith(
-				"local/data.json.gz",
-				expect.any(String),
-			);
-		});
+		await saveCompressedJson('{"a":1}');
+		expect(pako.gzip).toHaveBeenCalledWith('{"a":1}');
+		expect(storage.writeFile).toHaveBeenCalledWith(
+			"local/data.json.gz",
+			expect.any(String),
+		);
 	});
 
 	it("falls back to uncompressed content when gzip compression fails", async () => {
@@ -173,28 +176,15 @@ describe("Editor View", () => {
 		asMock(pako.gzip).mockImplementation(() => {
 			throw new Error("compress failed");
 		});
-		const props = { name: "data.json.gz", path: "local/data.json.gz" };
-		const view = render(<Editor {...props} />);
-		await waitFor(() => {
-			expect(screen.getByTestId("save")).toBeInTheDocument();
-		});
-		EditorStore.update((s) => {
-			s.content = '{"a":1}';
-		});
-		view.rerender(<Editor {...props} />);
-
-		fireEvent.click(screen.getByTestId("save"));
-
-		await waitFor(() => {
-			expect(structuredLogger.error).toHaveBeenCalledWith(
-				"Failed to compress .json.gz file:",
-				expect.any(Error),
-			);
-			expect(storage.writeFile).toHaveBeenCalledWith(
-				"local/data.json.gz",
-				'{"a":1}',
-			);
-		});
+		await saveCompressedJson('{"a":1}');
+		expect(structuredLogger.error).toHaveBeenCalledWith(
+			"Failed to compress .json.gz file:",
+			expect.any(Error),
+		);
+		expect(storage.writeFile).toHaveBeenCalledWith(
+			"local/data.json.gz",
+			'{"a":1}',
+		);
 	});
 
 	it("exports the current file when download is clicked", async () => {
