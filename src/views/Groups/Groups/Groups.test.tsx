@@ -131,6 +131,21 @@ async function renderGroupsWithSessionStatus(
 
 describe("Groups View", () => {
 	let toolbarItems: any = [];
+	const importGroupsFile = async (content: string, setGroups = jest.fn()) => {
+		asMock(useSessions).mockReturnValue([[], false, [], setGroups]);
+		const { container } = render(<Groups />);
+		const input = container.querySelector('input[type="file"]');
+		const file = new File([content], "groups.json", {
+			type: "application/json",
+		});
+		Object.defineProperty(file, "text", {
+			value: () => Promise.resolve(content),
+		});
+		await act(async () => {
+			fireEvent.change(input, { target: { files: [file] } });
+		});
+		return setGroups;
+	};
 
 	beforeEach(() => {
 		jest.clearAllMocks();
@@ -444,62 +459,23 @@ describe("Groups View", () => {
 
 	it("imports groups from an object map json file", async () => {
 		const setGroups = jest.fn((updater) => updater([]));
-		asMock(useSessions).mockReturnValue([[], false, [], setGroups]);
-		const { container } = render(<Groups />);
-
-		const input = container.querySelector('input[type="file"]');
 		const payload = { archive: { color: "#abc", disabled: true } };
-		const file = new File([JSON.stringify(payload)], "groups.json", {
-			type: "application/json",
-		});
-		Object.defineProperty(file, "text", {
-			value: () => Promise.resolve(JSON.stringify(payload)),
-		});
-
-		await act(async () => {
-			fireEvent.change(input, { target: { files: [file] } });
-		});
+		await importGroupsFile(JSON.stringify(payload), setGroups);
 		expect(setGroups).toHaveBeenCalled();
 	});
 
 	it("imports groups from a groups wrapper object", async () => {
 		const setGroups = jest.fn((updater) => updater([]));
-		asMock(useSessions).mockReturnValue([[], false, [], setGroups]);
-		const { container } = render(<Groups />);
-
-		const input = container.querySelector('input[type="file"]');
 		const payload = {
 			groups: [{ name: "archive", merged: true, bundled: false }],
 		};
-		const file = new File([JSON.stringify(payload)], "groups.json", {
-			type: "application/json",
-		});
-		Object.defineProperty(file, "text", {
-			value: () => Promise.resolve(JSON.stringify(payload)),
-		});
-
-		await act(async () => {
-			fireEvent.change(input, { target: { files: [file] } });
-		});
+		await importGroupsFile(JSON.stringify(payload), setGroups);
 		expect(setGroups).toHaveBeenCalled();
 	});
 
 	it("alerts when group import fails", async () => {
 		const alertSpy = jest.spyOn(window, "alert").mockImplementation(() => {});
-		asMock(useSessions).mockReturnValue([[], false, [], jest.fn()]);
-		const { container } = render(<Groups />);
-
-		const input = container.querySelector('input[type="file"]');
-		const file = new File(["not json"], "groups.json", {
-			type: "application/json",
-		});
-		Object.defineProperty(file, "text", {
-			value: () => Promise.resolve("not json"),
-		});
-
-		await act(async () => {
-			fireEvent.change(input, { target: { files: [file] } });
-		});
+		await importGroupsFile("not json");
 		expect(alertSpy).toHaveBeenCalled();
 		expect(logger.error).toHaveBeenCalledWith(
 			"Error importing groups:",
@@ -510,18 +486,7 @@ describe("Groups View", () => {
 
 	it("alerts when imported file has no groups", async () => {
 		const alertSpy = jest.spyOn(window, "alert").mockImplementation(() => {});
-		asMock(useSessions).mockReturnValue([[], false, [], jest.fn()]);
-		const { container } = render(<Groups />);
-
-		const input = container.querySelector('input[type="file"]');
-		const file = new File(["[]"], "groups.json", { type: "application/json" });
-		Object.defineProperty(file, "text", {
-			value: () => Promise.resolve("[]"),
-		});
-
-		await act(async () => {
-			fireEvent.change(input, { target: { files: [file] } });
-		});
+		await importGroupsFile("[]");
 		expect(alertSpy).toHaveBeenCalledWith(
 			expect.stringContaining("no groups found"),
 		);
