@@ -41,6 +41,13 @@ const translations = {
 	ALREADY_EXISTS: "Already exists: ${name}",
 };
 
+function enterActionMode(action: string) {
+	fireEvent.click(screen.getByTestId(`menu-${action}`));
+	const state: Record<string, any> = {};
+	asMock(StorageStore.update).mock.calls[0][0](state);
+	return state;
+}
+
 describe("Storage ItemMenu", () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
@@ -88,10 +95,7 @@ describe("Storage ItemMenu", () => {
 			tooltip: "tip",
 		};
 		render(<ItemMenuWidget item={item} />);
-		fireEvent.click(screen.getByTestId("menu-rename"));
-
-		const renameState: Record<string, any> = {};
-		asMock(StorageStore.update).mock.calls[0][0](renameState);
+		const renameState = enterActionMode("rename");
 		expect(renameState.mode).toBe("rename");
 		expect(renameState.type).toBe("file");
 		expect(renameState.placeholder).toBe("File name");
@@ -109,9 +113,7 @@ describe("Storage ItemMenu", () => {
 			path: "/root/a.txt",
 		};
 		render(<ItemMenuWidget item={item} />);
-		fireEvent.click(screen.getByTestId("menu-rename"));
-		const renameState: Record<string, any> = {};
-		asMock(StorageStore.update).mock.calls[0][0](renameState);
+		const renameState = enterActionMode("rename");
 
 		asMock(storage.exists).mockResolvedValueOnce(true);
 		await renameState.onDone("taken.txt");
@@ -135,9 +137,7 @@ describe("Storage ItemMenu", () => {
 			path: "/root/folder",
 		};
 		render(<ItemMenuWidget item={item} />);
-		fireEvent.click(screen.getByTestId("menu-rename"));
-		const renameState: Record<string, any> = {};
-		asMock(StorageStore.update).mock.calls[0][0](renameState);
+		const renameState = enterActionMode("rename");
 		expect(renameState.placeholder).toBe("Folder name");
 
 		asMock(storage.exists).mockResolvedValueOnce(false);
@@ -149,9 +149,7 @@ describe("Storage ItemMenu", () => {
 	it("handles rename storage errors", async () => {
 		const item = { type: "file", name: "a.txt", path: "/root/a.txt" };
 		render(<ItemMenuWidget item={item} />);
-		fireEvent.click(screen.getByTestId("menu-rename"));
-		const renameState: Record<string, any> = {};
-		asMock(StorageStore.update).mock.calls[0][0](renameState);
+		const renameState = enterActionMode("rename");
 		asMock(storage.exists).mockResolvedValueOnce(false);
 		asMock(storage.moveFile).mockRejectedValueOnce("boom");
 		await renameState.onDone("b.txt");
@@ -188,9 +186,7 @@ describe("Storage ItemMenu", () => {
 	it("deletes files and folders and skips falsy items", async () => {
 		const item = { type: "file", name: "a.txt", path: "/root/a.txt" };
 		render(<ItemMenuWidget item={item} />);
-		fireEvent.click(screen.getByTestId("menu-delete"));
-		const deleteState: Record<string, any> = {};
-		asMock(StorageStore.update).mock.calls[0][0](deleteState);
+		const deleteState = enterActionMode("delete");
 		expect(deleteState.mode).toBe("delete");
 		expect(deleteState.severity).toBe("error");
 
@@ -208,9 +204,7 @@ describe("Storage ItemMenu", () => {
 	it("surfaces delete errors", async () => {
 		const item = { type: "dir", name: "d", path: "/root/d" };
 		render(<ItemMenuWidget item={item} />);
-		fireEvent.click(screen.getByTestId("menu-delete"));
-		const deleteState: Record<string, any> = {};
-		asMock(StorageStore.update).mock.calls[0][0](deleteState);
+		const deleteState = enterActionMode("delete");
 		asMock(storage.deleteFolder).mockRejectedValueOnce("fail");
 		await deleteState.onDone([item]);
 		const errState: Record<string, any> = {};

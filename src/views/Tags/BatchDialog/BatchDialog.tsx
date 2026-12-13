@@ -26,7 +26,60 @@ import storage from "@util/storage/storage";
 import { LibraryTagKeys } from "@views/Library/Icons";
 import React, { useEffect, useMemo, useState } from "react";
 import dialog from "../../../css/dialog-patterns.module.css";
+import { createBatchTagUpdater, updateFileItems } from "../updateFileItems";
 import styles from "./BatchDialog.module.css";
+
+function TagKeySelect({ label, value, onChange }: any) {
+	return (
+		<div className={styles.field}>
+			<TextField
+				select
+				fullWidth
+				label={label}
+				value={value}
+				onChange={onChange}
+			>
+				{LibraryTagKeys.map((key) => (
+					<MenuItem key={key} value={key}>
+						{key}
+					</MenuItem>
+				))}
+			</TextField>
+		</div>
+	);
+}
+
+function TagValueSelect({
+	label,
+	value,
+	options,
+	disabled,
+	allLabel,
+	onChange,
+}: any) {
+	return (
+		<div className={styles.field}>
+			<TextField
+				select
+				fullWidth
+				label={label}
+				value={value}
+				onChange={onChange}
+				disabled={disabled}
+			>
+				{options.map((option: any) => (
+					<MenuItem key={option} value={option}>
+						{option}
+					</MenuItem>
+				))}
+				<MenuItem value="">
+					<em>{allLabel}</em>
+				</MenuItem>
+			</TextField>
+		</div>
+	);
+}
+
 export default function BatchDialog({ open, onClose, tags, loadTags }: any) {
 	const translations = useTranslations();
 	const [processing, setProcessing] = useState(false);
@@ -71,17 +124,18 @@ export default function BatchDialog({ open, onClose, tags, loadTags }: any) {
 		if (!key || !uniqueValues[key]) return [];
 		return Array.from(uniqueValues[key]).sort();
 	};
+	const matchesTag = (tag: any) => {
+		const matchesFilter = !filterKey || tag[filterKey] === filterValue;
+		const matchesSource =
+			tag.hasOwnProperty(sourceKey) &&
+			(!sourceValue || tag[sourceKey] === sourceValue);
+		return matchesFilter && matchesSource;
+	};
 
 	const handlePreview = () => {
 		setCalculating(true);
 		try {
-			const affectedItems = tags.filter((tag: any) => {
-				const matchFilter = !filterKey || tag[filterKey] === filterValue;
-				const matchSource =
-					tag.hasOwnProperty(sourceKey) &&
-					(!sourceValue || tag[sourceKey] === sourceValue);
-				return matchFilter && matchSource;
-			});
+			const affectedItems = tags.filter(matchesTag);
 
 			const files: Record<string, any> = {};
 			affectedItems.forEach((tag: any) => {
@@ -114,13 +168,7 @@ export default function BatchDialog({ open, onClose, tags, loadTags }: any) {
 			// Note: We need to deep copy because we are modifying nested props potentially?
 			// Actually tags array is flat objects.
 
-			const relevantTags = tags.filter((tag: any) => {
-				const matchFilter = !filterKey || tag[filterKey] === filterValue;
-				const matchSource =
-					tag.hasOwnProperty(sourceKey) &&
-					(!sourceValue || tag[sourceKey] === sourceValue);
-				return matchFilter && matchSource;
-			});
+			const relevantTags = tags.filter(matchesTag);
 
 			const filePaths = Array.from(
 				new Set(relevantTags.map((t: any) => t.path)),
@@ -131,47 +179,26 @@ export default function BatchDialog({ open, onClose, tags, loadTags }: any) {
 				const filePath = makePath(LIBRARY_LOCAL_PATH, relativePath);
 				if (await storage.exists(filePath)) {
 					const content = await storage.readFile(filePath);
-					let data = JSON.parse(content);
-					let changed = false;
+					const data = JSON.parse(content);
 
 					const relevantIds = relevantTags
 						.filter((t: any) => t.path === relativePath)
 						.map((t: any) => t._id);
 
-					const updateItem = (item: any) => {
-						if (relevantIds.includes(item._id)) {
-							// Verify double check
-							const matchFilter = !filterKey || item[filterKey] === filterValue;
-							const matchSource =
-								item.hasOwnProperty(sourceKey) &&
-								(!sourceValue || item[sourceKey] === sourceValue);
+					const updateItem = createBatchTagUpdater(
+						relevantIds,
+						matchesTag,
+						sourceKey,
+						destKey,
+						destValue,
+					);
+					const updatedFile = updateFileItems(data, updateItem);
 
-							if (matchFilter && matchSource) {
-								const originalValue = item[sourceKey];
-								delete item[sourceKey];
-								item[destKey] = destValue || originalValue;
-								return true;
-							}
-						}
-						return false;
-					};
-
-					if (Array.isArray(data)) {
-						data = data.map((item) => {
-							if (updateItem(item)) {
-								changed = true;
-							}
-							return item;
-						});
-					} else if (data._id) {
-						// Singular file
-						if (updateItem(data)) {
-							changed = true;
-						}
-					}
-
-					if (changed) {
-						await storage.writeFile(filePath, JSON.stringify(data, null, 2));
+					if (updatedFile.changed) {
+						await storage.writeFile(
+							filePath,
+							JSON.stringify(updatedFile.data, null, 2),
+						);
 					}
 				}
 			}
@@ -181,12 +208,7 @@ export default function BatchDialog({ open, onClose, tags, loadTags }: any) {
 			// We can reuse the loadTags from parent or just replicate logic
 			// But better to update the tags array and save it.
 			const updatedTags = tags.map((tag: any) => {
-				const matchFilter = !filterKey || tag[filterKey] === filterValue;
-				const matchSource =
-					tag.hasOwnProperty(sourceKey) &&
-					(!sourceValue || tag[sourceKey] === sourceValue);
-
-				if (matchFilter && matchSource) {
+				if (matchesTag(tag)) {
 					const newTag = { ...tag };
 					const originalValue = newTag[sourceKey];
 					delete newTag[sourceKey];
@@ -226,115 +248,63 @@ export default function BatchDialog({ open, onClose, tags, loadTags }: any) {
 						<Typography variant="subtitle2">
 							{translations.FILTER_CONDITION}
 						</Typography>
-						<div className={styles.field}>
-							<TextField
-								select
-								fullWidth
-								label={translations.KEY}
-								value={filterKey}
-								onChange={(e: any) => {
-									setFilterKey(e.target.value);
-									setFilterValue("");
-									setPreviewData(null);
-								}}
-							>
-								{LibraryTagKeys.map((key) => (
-									<MenuItem key={key} value={key}>
-										{key}
-									</MenuItem>
-								))}
-							</TextField>
-						</div>
-						<div className={styles.field}>
-							<TextField
-								select
-								fullWidth
-								label={translations.VALUE}
-								value={filterValue}
-								onChange={(e: any) => {
-									setFilterValue(e.target.value);
-									setPreviewData(null);
-								}}
-								disabled={!filterKey}
-							>
-								{getUniqueValues(filterKey).map((val) => (
-									<MenuItem key={val} value={val}>
-										{val}
-									</MenuItem>
-								))}
-								<MenuItem value="">
-									<em>{translations.ALL}</em>
-								</MenuItem>
-							</TextField>
-						</div>
+						<TagKeySelect
+							label={translations.KEY}
+							value={filterKey}
+							onChange={(e: any) => {
+								setFilterKey(e.target.value);
+								setFilterValue("");
+								setPreviewData(null);
+							}}
+						/>
+						<TagValueSelect
+							label={translations.VALUE}
+							value={filterValue}
+							options={getUniqueValues(filterKey)}
+							disabled={!filterKey}
+							allLabel={translations.ALL}
+							onChange={(e: any) => {
+								setFilterValue(e.target.value);
+								setPreviewData(null);
+							}}
+						/>
 					</div>
 
 					<div className={styles.section}>
 						<Typography variant="subtitle2">
 							{translations.CHANGE_FROM}
 						</Typography>
-						<div className={styles.field}>
-							<TextField
-								select
-								fullWidth
-								label={translations.SOURCE_KEY}
-								value={sourceKey}
-								onChange={(e: any) => {
-									setSourceKey(e.target.value);
-									setSourceValue("");
-									setPreviewData(null);
-								}}
-							>
-								{LibraryTagKeys.map((key) => (
-									<MenuItem key={key} value={key}>
-										{key}
-									</MenuItem>
-								))}
-							</TextField>
-						</div>
-						<div className={styles.field}>
-							<TextField
-								select
-								fullWidth
-								label={translations.SOURCE_VALUE}
-								value={sourceValue}
-								onChange={(e: any) => {
-									setSourceValue(e.target.value);
-									setPreviewData(null);
-								}}
-								disabled={!sourceKey}
-							>
-								{getUniqueValues(sourceKey).map((val) => (
-									<MenuItem key={val} value={val}>
-										{val}
-									</MenuItem>
-								))}
-								<MenuItem value="">
-									<em>{translations.ALL}</em>
-								</MenuItem>
-							</TextField>
-						</div>
+						<TagKeySelect
+							label={translations.SOURCE_KEY}
+							value={sourceKey}
+							onChange={(e: any) => {
+								setSourceKey(e.target.value);
+								setSourceValue("");
+								setPreviewData(null);
+							}}
+						/>
+						<TagValueSelect
+							label={translations.SOURCE_VALUE}
+							value={sourceValue}
+							options={getUniqueValues(sourceKey)}
+							disabled={!sourceKey}
+							allLabel={translations.ALL}
+							onChange={(e: any) => {
+								setSourceValue(e.target.value);
+								setPreviewData(null);
+							}}
+						/>
 					</div>
 
 					<div className={styles.section}>
 						<Typography variant="subtitle2">
 							{translations.CHANGE_TO}
 						</Typography>
-						<div className={styles.field}>
-							<TextField
-								select
-								fullWidth
-								label={translations.DESTINATION_KEY}
-								value={destKey}
-								onChange={(e: any) => setDestKey(e.target.value)}
-							>
-								{LibraryTagKeys.map((key) => (
-									<MenuItem key={key} value={key}>
-										{key}
-									</MenuItem>
-								))}
-							</TextField>
-						</div>
+						<TagKeySelect
+							label={translations.DESTINATION_KEY}
+							value={destKey}
+							onChange={(e: any) => setDestKey(e.target.value)}
+						/>
 						<div className={styles.field}>
 							<TextField
 								fullWidth

@@ -4,7 +4,7 @@ import { useTranslations } from "@util/domain/translations";
 import Table from "@widgets/Table";
 import styles from "./Translations.module.css";
 
-export const TranslationsStore = createStore({
+const TranslationsStore = createStore({
 	order: "desc",
 	offset: 0,
 	orderBy: "",

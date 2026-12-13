@@ -29,7 +29,7 @@ export const abbreviationPattern = new RegExp(
  * that appear as whole words in English prose). Matching these rewrites
  * English meaning — e.g. "over" → "Crosses" (עובר).
  */
-export const AMBIGUOUS_ENGLISH_GLOSSARY_KEYS = new Set([
+const AMBIGUOUS_ENGLISH_GLOSSARY_KEYS = new Set([
 	"over",
 	"or",
 	"av", // also the Hebrew month (e.g. "9th of Av"), not "Coarse"
@@ -72,7 +72,7 @@ export const AMBIGUOUS_ENGLISH_GLOSSARY_KEYS = new Set([
  * Capitalized mid-sentence (e.g. "the Or of Atzilut"). Lowercase and
  * sentence-initial Capitalized forms are still treated as English.
  */
-export const CAPITALIZED_MID_SENTENCE_GLOSSARY_KEYS = new Set([
+const CAPITALIZED_MID_SENTENCE_GLOSSARY_KEYS = new Set([
 	"or",
 	"adam",
 	"ima",

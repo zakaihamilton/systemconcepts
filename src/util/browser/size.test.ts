@@ -148,6 +148,24 @@ describe("useSize", () => {
 		delete global.ResizeObserver;
 	});
 
+	function measureAfterResize(width: number, height: number) {
+		const element = document.createElement("div");
+		let rect = makeRect(100, 50);
+		element.getBoundingClientRect = () => rect;
+		const ref = { current: element };
+		const { result } = renderHook(() => useSize(ref));
+		expect(result.current.width).toBe(100);
+		act(() => {
+			jest.advanceTimersByTime(0);
+		});
+		rect = makeRect(width, height);
+		act(() => {
+			instances[0].callback();
+			jest.advanceTimersByTime(100);
+		});
+		return result.current;
+	}
+
 	it("returns default size fields when no ref is provided", () => {
 		const { result } = renderHook(() => useSize());
 		expect(result.current).toEqual({ width: 0, height: 0, emPixels: 16 });
@@ -174,51 +192,17 @@ describe("useSize", () => {
 	});
 
 	it("re-measures when the resize observer reports a change", () => {
-		const element = document.createElement("div");
-		let rect = makeRect(100, 50);
-		element.getBoundingClientRect = () => rect;
-		const ref = { current: element };
-
-		const { result } = renderHook(() => useSize(ref));
-		expect(result.current.width).toBe(100);
-
-		// Settle useResize's own initial timer before exercising the observer.
-		act(() => {
-			jest.advanceTimersByTime(0);
+		expect(measureAfterResize(200, 80)).toMatchObject({
+			width: 200,
+			height: 80,
 		});
-
-		rect = makeRect(200, 80);
-		act(() => {
-			instances[0].callback();
-			jest.advanceTimersByTime(100);
-		});
-
-		expect(result.current.width).toBe(200);
-		expect(result.current.height).toBe(80);
 	});
 
 	it("ignores resize observer changes below the meaningful threshold", () => {
-		const element = document.createElement("div");
-		let rect = makeRect(100, 50);
-		element.getBoundingClientRect = () => rect;
-		const ref = { current: element };
-
-		const { result } = renderHook(() => useSize(ref));
-		expect(result.current.width).toBe(100);
-
-		// Settle useResize's own initial timer before exercising the observer.
-		act(() => {
-			jest.advanceTimersByTime(0);
+		expect(measureAfterResize(100.5, 50.5)).toMatchObject({
+			width: 100,
+			height: 50,
 		});
-
-		rect = makeRect(100.5, 50.5);
-		act(() => {
-			instances[0].callback();
-			jest.advanceTimersByTime(100);
-		});
-
-		expect(result.current.width).toBe(100);
-		expect(result.current.height).toBe(50);
 	});
 
 	it("unobserves the element on unmount", () => {

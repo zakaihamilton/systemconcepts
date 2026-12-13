@@ -1,6 +1,6 @@
-export const NO_STORE_HEADERS = {
-	"Cache-Control": "no-store",
-};
+import { NO_STORE_HEADERS } from "@util/api/httpHeaders";
+
+export { NO_STORE_HEADERS };
 
 export const FEED_CACHE_HEADERS = {
 	"Cache-Control": "public, max-age=3600",

@@ -8,6 +8,54 @@ import { importData } from "@util/storage/importExport";
 import storage from "@util/storage/storage";
 import SpeedDial from "@widgets/SpeedDial";
 import { StorageStore } from "../Store";
+
+function showStorageError(error: any) {
+	StorageStore.update((state) => {
+		state.message = error;
+		state.severity = "error";
+	});
+}
+
+async function createStorageItem(
+	name: string,
+	path: string,
+	alreadyExistsMessage: string,
+	create: (target: string) => Promise<void>,
+) {
+	if (!name) return;
+	const target = makePath(path, name);
+	try {
+		if (await storage.exists(target)) throw alreadyExistsMessage;
+		await create(target);
+	} catch (error) {
+		showStorageError(error);
+	}
+}
+
+async function importStorageItem(
+	path: string,
+	importer: (body: string, name: string) => Promise<void>,
+	withName: boolean,
+) {
+	let body = "";
+	let name = "";
+	try {
+		const imported = await importData();
+		body = imported.body;
+		if (withName) name = imported.name;
+	} catch (error) {
+		if (error) showStorageError(error);
+	}
+	try {
+		await importer(body, name);
+		StorageStore.update((state) => {
+			state.counter++;
+		});
+	} catch (error) {
+		showStorageError(error);
+	}
+}
+
 export function useActions(data: any) {
 	const { mode, type } = StorageStore.useState();
 	if (mode === "create") {
@@ -34,23 +82,13 @@ export default function Actions({ data, path, readOnly }: any) {
 			icon: <InsertDriveFileIcon />,
 			tooltip: translations.FILE,
 			placeholder: translations.FILE_NAME_PLACEHOLDER,
-			onDone: async (name: any) => {
-				if (!name) {
-					return;
-				}
-				const target = makePath(path, name);
-				try {
-					if (await storage.exists(target)) {
-						throw translations.ALREADY_EXISTS.replace("${name}", name);
-					}
-					await storage.writeFile(target, "");
-				} catch (err: any) {
-					StorageStore.update((s) => {
-						s.message = err;
-						s.severity = "error";
-					});
-				}
-			},
+			onDone: (name: string) =>
+				createStorageItem(
+					name,
+					path,
+					translations.ALREADY_EXISTS.replace("${name}", name),
+					(target) => storage.writeFile(target, ""),
+				),
 		},
 		{
 			id: "folder",
@@ -58,23 +96,13 @@ export default function Actions({ data, path, readOnly }: any) {
 			icon: <CreateNewFolderIcon />,
 			tooltip: translations.FOLDER,
 			placeholder: translations.FOLDER_NAME_PLACEHOLDER,
-			onDone: async (name: any) => {
-				if (!name) {
-					return;
-				}
-				const target = makePath(path, name);
-				try {
-					if (await storage.exists(target)) {
-						throw translations.ALREADY_EXISTS.replace("${name}", name);
-					}
-					await storage.createFolder(target);
-				} catch (err: any) {
-					StorageStore.update((s) => {
-						s.message = err;
-						s.severity = "error";
-					});
-				}
-			},
+			onDone: (name: string) =>
+				createStorageItem(
+					name,
+					path,
+					translations.ALREADY_EXISTS.replace("${name}", name),
+					(target) => storage.createFolder(target),
+				),
 		},
 	]
 		.filter(Boolean)
@@ -103,61 +131,24 @@ export default function Actions({ data, path, readOnly }: any) {
 				name: translations.IMPORT_FILE,
 				icon: <InsertDriveFileIcon />,
 				tooltip: translations.FILE,
-				onClick: async () => {
-					let body = "";
-					let name = "";
-					try {
-						({ name, body } = await importData());
-					} catch (err: any) {
-						if (err) {
-							StorageStore.update((s) => {
-								s.message = err;
-								s.severity = "error";
-							});
-						}
-					}
-					try {
-						await storage.writeFile(path + "/" + name, body);
-						StorageStore.update((s) => {
-							s.counter++;
-						});
-					} catch (err: any) {
-						StorageStore.update((s) => {
-							s.message = err;
-							s.severity = "error";
-						});
-					}
-				},
+				onClick: () =>
+					importStorageItem(
+						path,
+						(body, name) => storage.writeFile(`${path}/${name}`, body),
+						true,
+					),
 			},
 			{
 				id: "importFolder",
 				name: translations.IMPORT_FOLDER,
 				icon: <FolderIcon />,
 				tooltip: translations.FOLDER,
-				onClick: async () => {
-					let body = "";
-					try {
-						({ body } = await importData());
-					} catch (err: any) {
-						if (err) {
-							StorageStore.update((s) => {
-								s.message = err;
-								s.severity = "error";
-							});
-						}
-					}
-					try {
-						await storage.importFolder(path, JSON.parse(body));
-						StorageStore.update((s) => {
-							s.counter++;
-						});
-					} catch (err: any) {
-						StorageStore.update((s) => {
-							s.message = err;
-							s.severity = "error";
-						});
-					}
-				},
+				onClick: () =>
+					importStorageItem(
+						path,
+						(body) => storage.importFolder(path, JSON.parse(body)),
+						false,
+					),
 			},
 		],
 	);

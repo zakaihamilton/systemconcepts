@@ -7,17 +7,17 @@ import ChevronRightIcon from "@icons/svg/ChevronRight.svg";
 import TodayIcon from "@icons/svg/Today.svg";
 import { useDeviceType } from "@util/browser/styles";
 import { useSwipe } from "@util/browser/touch";
-import {
-	addDate,
-	getDateString,
-	getDaysInMonth,
-	getMonthNames,
-	getYearNames,
-} from "@util/data/date";
+import { addDate, getDateString, getDaysInMonth } from "@util/data/date";
 import { useDirection } from "@util/data/direction";
 import { useDateFormatter } from "@util/data/locale";
 import { useTranslations } from "@util/domain/translations";
 import Tooltip from "@widgets/Tooltip";
+import {
+	getScheduleMonthItems,
+	getScheduleYearItems,
+	getScheduleYearRange,
+} from "../calendarOptions";
+import DateSelect from "../DateSelect";
 import styles from "./DayView.module.css";
 import SessionGroup from "./SessionGroup";
 
@@ -151,18 +151,10 @@ export default function DayView({
 			});
 		},
 	];
-	const monthItems = getMonthNames(date, monthFormatter).map((name, index) => {
-		return {
-			id: index + 1,
-			name,
-		};
-	});
+	const monthItems = getScheduleMonthItems(date, monthFormatter);
 	const monthWidget = (
-		<Input
-			select={true}
+		<DateSelect
 			label={translations.MONTH}
-			helperText=""
-			fullWidth={false}
 			items={monthItems}
 			state={monthState}
 		/>
@@ -178,32 +170,19 @@ export default function DayView({
 			});
 		},
 	];
-	const currentYear = date.getFullYear();
-	const yearStart = 2015;
-	let yearEnd = new Date().getFullYear() + 2;
-	if (yearEnd < yearStart) {
-		yearEnd = yearStart + 1;
-	}
-	if (currentYear > yearEnd) {
-		yearEnd = currentYear;
-	}
-	const yearItems = getYearNames(date, yearFormatter, yearStart, yearEnd).map(
-		(name, index) => {
-			return {
-				id: yearStart + index,
-				name,
-			};
-		},
+	const { yearStart, yearEnd } = getScheduleYearRange(date.getFullYear());
+	const yearItems = getScheduleYearItems(
+		date,
+		yearFormatter,
+		yearStart,
+		yearEnd,
 	);
 	const yearWidget = (
-		<Input
-			select={true}
+		<DateSelect
 			label={translations.YEAR}
-			helperText=""
-			fullWidth={false}
-			style={{ minWidth: "5em" }}
 			items={yearItems}
 			state={yearState}
+			style={{ minWidth: "5em" }}
 		/>
 	);
 

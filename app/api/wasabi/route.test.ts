@@ -3,69 +3,22 @@ import { getSessionUser } from "@util/auth/session";
 import { getDownloadUrl, handleRequest } from "@util/storage/wasabi";
 import { GET } from "./route";
 
-jest.mock("@util/auth/session", () => ({
-	getSessionUser: jest.fn(),
-	getAuthErrorStatus: jest.fn((err, fallback = 403) =>
-		err === "AUTHENTICATION_REQUIRED" ? 401 : fallback,
-	),
-}));
-jest.mock("@util/auth/roles", () => ({
-	roleAuth: jest.fn(),
-}));
-jest.mock("@util/api/safeError", () => ({
-	getSafeError: jest.fn((err) => String(err?.message || err)),
-}));
+jest.mock("@util/auth/session", () =>
+	require("@util/api/testApiMocks").createSessionAuthMock("wasabi"),
+);
+jest.mock("@util/auth/roles", () =>
+	require("@util/api/testApiMocks").createRoleAuthMock("wasabi"),
+);
+jest.mock("@util/api/safeError", () =>
+	require("@util/api/testApiMocks").createSafeErrorMock("wasabi"),
+);
 jest.mock("@util/storage/wasabi", () => ({
 	getDownloadUrl: jest.fn(),
 	handleRequest: jest.fn(),
 }));
-jest.mock("next/server", () => {
-	class TestHeaders {
-		values: Map<string, string>;
-
-		constructor(values = {}) {
-			this.values = new Map(
-				Object.entries(values).map(([key, value]) => [
-					key.toLowerCase(),
-					String(value),
-				]),
-			);
-		}
-
-		get(name: any) {
-			return this.values.get(name.toLowerCase()) ?? null;
-		}
-	}
-
-	class TestResponse {
-		body: any;
-		status: number;
-		headers: TestHeaders;
-
-		constructor(body: any, init: ResponseInit = {}) {
-			this.body = body;
-			this.status = init.status || 200;
-			this.headers = new TestHeaders(init.headers);
-		}
-
-		async json() {
-			return JSON.parse(this.body);
-		}
-
-		static json(body: any, init: ResponseInit = {}) {
-			return new TestResponse(JSON.stringify(body), init);
-		}
-
-		static redirect(url: string | URL, init: ResponseInit = {}) {
-			return new TestResponse(null, {
-				...init,
-				headers: { ...init.headers, Location: url.toString() },
-			});
-		}
-	}
-
-	return { NextResponse: TestResponse };
-});
+jest.mock("next/server", () =>
+	require("@util/api/testNextServer").createTestNextServer({ redirect: true }),
+);
 
 function request(
 	query = "",

@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from "react";
 import Controls from "../Controls";
-import { PlayerStore } from "../Store";
 import Toolbar from "../Toolbar";
 import { useMediaUrlRenewal } from "../useMediaUrlRenewal";
+import { usePlayerElement } from "../usePlayerElement";
 import styles from "./Video.module.css";
 
 export default function Video({
@@ -23,9 +22,8 @@ export default function Video({
 	isTranscript: _isTranscript,
 	...props
 }: any) {
-	const ref = useRef<any>(null);
+	const { ref, playerRef } = usePlayerElement(path);
 	const { style, className, ...videoProps } = props;
-	const [playerRef, setPlayerRef] = useState<any>(null);
 	const { recovering, onError, clearRecovery } = useMediaUrlRenewal({
 		path,
 		renewUrl,
@@ -35,26 +33,6 @@ export default function Video({
 		label: "Video",
 	});
 
-	useEffect(() => {
-		setPlayerRef(ref.current);
-		return () => {
-			setPlayerRef(null);
-		};
-	}, []);
-	useEffect(() => {
-		PlayerStore.update((s) => {
-			s.player = playerRef;
-		});
-	}, [playerRef]);
-	// React can add or replace the <source> after the media element has mounted.
-	// Browsers do not automatically reload in that case, leaving the player in
-	// NETWORK_EMPTY with no currentSrc. Controls relies on this as the single
-	// load() owner for path changes.
-	useEffect(() => {
-		if (ref.current && path) {
-			ref.current.load();
-		}
-	}, [path]);
 	return (
 		<div className={styles.root} style={style}>
 			<video

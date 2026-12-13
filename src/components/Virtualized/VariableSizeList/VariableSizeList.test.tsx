@@ -11,6 +11,29 @@ const Row = ({ index, style, data }: any) => (
 describe("VariableSizeList Component", () => {
 	const itemData = ["Item 0", "Item 1", "Item 2", "Item 3"];
 	const getItemSize = (index: any) => (index % 2 === 0 ? 50 : 100);
+	const renderAlignmentList = (height: number, overscanCount: number) => {
+		const ref = createRef<any>();
+		const { container } = render(
+			<VariableSizeList
+				ref={ref}
+				height={height}
+				width={100}
+				itemCount={itemData.length}
+				itemSize={getItemSize}
+				itemData={itemData}
+				overscanCount={overscanCount}
+			>
+				{Row}
+			</VariableSizeList>,
+		);
+		const scrollContainer = container.firstChild as HTMLElement;
+		Object.defineProperty(scrollContainer, "scrollTop", {
+			configurable: true,
+			writable: true,
+			value: 0,
+		});
+		return { ref, scrollContainer };
+	};
 
 	it("renders variable height items", () => {
 		const onScroll = jest.fn();
@@ -78,27 +101,7 @@ describe("VariableSizeList Component", () => {
 	});
 
 	it("scrollToItem with start align jumps to the item top", () => {
-		const ref = createRef<any>();
-		const { container } = render(
-			<VariableSizeList
-				ref={ref}
-				height={150}
-				width={100}
-				itemCount={itemData.length}
-				itemSize={getItemSize}
-				itemData={itemData}
-				overscanCount={1}
-			>
-				{Row}
-			</VariableSizeList>,
-		);
-
-		const scrollContainer = container.firstChild as HTMLElement;
-		Object.defineProperty(scrollContainer, "scrollTop", {
-			configurable: true,
-			writable: true,
-			value: 0,
-		});
+		const { ref, scrollContainer } = renderAlignmentList(150, 1);
 
 		// Item sizes: 50, 100, 50, 100 → item 2 starts at 150
 		act(() => {
@@ -115,28 +118,7 @@ describe("VariableSizeList Component", () => {
 	});
 
 	it("supports end, center, and auto scrollToItem alignments", () => {
-		const ref = createRef<any>();
-		const { container } = render(
-			<VariableSizeList
-				ref={ref}
-				height={100}
-				width={100}
-				itemCount={itemData.length}
-				itemSize={getItemSize}
-				itemData={itemData}
-				overscanCount={0}
-				className="vlist"
-				style={{ border: "1px solid red" }}
-			>
-				{Row}
-			</VariableSizeList>,
-		);
-		const scrollContainer = container.firstChild as HTMLElement;
-		Object.defineProperty(scrollContainer, "scrollTop", {
-			configurable: true,
-			writable: true,
-			value: 0,
-		});
+		const { ref, scrollContainer } = renderAlignmentList(100, 0);
 
 		act(() => {
 			ref.current.scrollToItem(1, "end");

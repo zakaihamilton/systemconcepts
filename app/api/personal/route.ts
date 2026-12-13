@@ -3,6 +3,7 @@ import { getSafeError } from "@util/api/safeError";
 import { assertSameOrigin } from "@util/auth/requestSecurity";
 import { getAuthErrorStatus, getSessionUser } from "@util/auth/session";
 import { handleRequest } from "@util/storage/mongo";
+import { createStorageRequest } from "@util/storage/storageRequest";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -43,13 +44,7 @@ async function handlePersonal(request: any) {
 			}
 		}
 
-		const url = new URL(request.url);
-		const req = {
-			method: request.method,
-			headers: Object.fromEntries(request.headers.entries()),
-			body,
-			query: Object.fromEntries(url.searchParams.entries()),
-		};
+		const req = createStorageRequest(request, body);
 
 		const result = await handleRequest({
 			collectionName: "fs_" + id.toLowerCase(),

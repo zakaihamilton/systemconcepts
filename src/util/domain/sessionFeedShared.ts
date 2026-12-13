@@ -1,18 +1,8 @@
 import pLimit from "@util/data/p-limit";
+import { matchesSessionManifestGroup } from "./sessionManifest";
 
 type JsonFileLoader = (path: string) => Promise<any>;
 type FileErrorHandler = (file: any, error: unknown) => void;
-
-function matchesGroup(filePath: any, group: any) {
-	if (!group) return true;
-	const lowerGroup = group.toLowerCase().trim();
-	const lowerPath = filePath.toLowerCase();
-	return (
-		filePath === "/bundle.json" ||
-		lowerPath === `/${lowerGroup}.json` ||
-		lowerPath.startsWith(`/${lowerGroup}/`)
-	);
-}
 
 export async function getSessionsFromManifest(
 	manifest: any,
@@ -25,7 +15,7 @@ export async function getSessionsFromManifest(
 			file.path &&
 			file.path.endsWith(".json") &&
 			file.path !== "/files.json" &&
-			matchesGroup(file.path, group),
+			matchesSessionManifestGroup(file.path, group),
 	);
 
 	const limit = pLimit(25);
@@ -106,4 +96,43 @@ export function getStandaloneTranscriptPath(session: any) {
 		return `${folder}/${transcriptName}`;
 	}
 	return `wasabi/${session.group}/${session.year}/${transcriptName}`;
+}
+
+export function resolveFastTranscriptProxyUrl(
+	session: any,
+	baseUrl: any,
+	createProxyUrl: (path: string, baseUrl: any) => any,
+	resolveFallback: (session: any, baseUrl: any) => any,
+) {
+	if (!session) return null;
+	const explicit =
+		session.subtitles?.path ||
+		session.transcriptPath ||
+		getStandaloneTranscriptPath(session);
+	if (explicit) {
+		return createProxyUrl(normalizeProxyPath(explicit), baseUrl);
+	}
+	return resolveFallback(session, baseUrl);
+}
+
+export async function getCachedJsonFile(
+	cache: Map<any, any>,
+	path: any,
+	ttl: number,
+	download: (path: any) => Promise<any>,
+	decode: (data: any) => string,
+) {
+	const now = Date.now();
+	const cached = cache.get(path);
+	if (cached && cached.expiresAt > now) return cached.promise;
+
+	const promise = download(path).then((data) => JSON.parse(decode(data)));
+	cache.set(path, { expiresAt: now + ttl, promise });
+
+	try {
+		return await promise;
+	} catch (error) {
+		cache.delete(path);
+		throw error;
+	}
 }

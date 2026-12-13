@@ -19,6 +19,7 @@ import storage from "@util/storage/storage";
 import { LibraryTagKeys } from "@views/Library/Icons";
 import React, { useCallback, useEffect, useState } from "react";
 import dialog from "../../../css/dialog-patterns.module.css";
+import { createSyncTagUpdater, updateFileItems } from "../updateFileItems";
 import styles from "./SyncDialog.module.css";
 export default function SyncDialog({ open, onClose, tags }: any) {
 	const translations = useTranslations();
@@ -139,37 +140,16 @@ export default function SyncDialog({ open, onClose, tags }: any) {
 				const filePath = makePath(LIBRARY_LOCAL_PATH, relativePath);
 				if (await storage.exists(filePath)) {
 					const content = await storage.readFile(filePath);
-					let data = JSON.parse(content);
-					let changed = false;
+					const data = JSON.parse(content);
 
-					const updateItem = (item: any) => {
-						const itemChange = changeRecord.changes.find(
-							(c: any) => c.id === item._id,
+					const updateItem = createSyncTagUpdater(changeRecord);
+					const updatedFile = updateFileItems(data, updateItem);
+
+					if (updatedFile.changed) {
+						await storage.writeFile(
+							filePath,
+							JSON.stringify(updatedFile.data, null, 2),
 						);
-						if (itemChange) {
-							itemChange.diffs.forEach((diff: any) => {
-								item[diff.key] = diff.new;
-							});
-							return true;
-						}
-						return false;
-					};
-
-					if (Array.isArray(data)) {
-						data = data.map((item) => {
-							if (updateItem(item)) {
-								changed = true;
-							}
-							return item;
-						});
-					} else if (data._id) {
-						if (updateItem(data)) {
-							changed = true;
-						}
-					}
-
-					if (changed) {
-						await storage.writeFile(filePath, JSON.stringify(data, null, 2));
 					}
 				}
 			}

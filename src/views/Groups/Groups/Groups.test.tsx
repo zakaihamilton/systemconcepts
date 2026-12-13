@@ -102,8 +102,50 @@ jest.mock("js-cookie", () => ({
 	get: jest.fn().mockReturnValue("test"),
 }));
 
+function mockUpdateSessions(overrides: Record<string, any> = {}) {
+	asMock(useUpdateSessions).mockReturnValue({
+		status: [],
+		busy: false,
+		start: null,
+		updateSessions: jest.fn(),
+		updateAllSessions: jest.fn(),
+		updateAllMetadataCurrentYear: jest.fn(),
+		updateRecentSessions: jest.fn(),
+		updateGroup: jest.fn(),
+		...overrides,
+	});
+}
+
+async function renderGroupsWithSessionStatus(
+	status: any[],
+	busy: boolean,
+	start: number | null,
+) {
+	const group = { name: "archive", disabled: false };
+	asMock(useSessions).mockReturnValue([[], false, [group], jest.fn()]);
+	mockUpdateSessions({ status, busy, start });
+	const view = render(<Groups />);
+	await act(async () => {});
+	return view;
+}
+
 describe("Groups View", () => {
 	let toolbarItems: any = [];
+	const importGroupsFile = async (content: string, setGroups = jest.fn()) => {
+		asMock(useSessions).mockReturnValue([[], false, [], setGroups]);
+		const { container } = render(<Groups />);
+		const input = container.querySelector('input[type="file"]');
+		const file = new File([content], "groups.json", {
+			type: "application/json",
+		});
+		Object.defineProperty(file, "text", {
+			value: () => Promise.resolve(content),
+		});
+		await act(async () => {
+			fireEvent.change(input, { target: { files: [file] } });
+		});
+		return setGroups;
+	};
 
 	beforeEach(() => {
 		jest.clearAllMocks();
@@ -138,16 +180,7 @@ describe("Groups View", () => {
 			IMPORT: "Import",
 		});
 		asMock(useSessions).mockReturnValue([[], false, [], jest.fn()]);
-		asMock(useUpdateSessions).mockReturnValue({
-			status: [],
-			busy: false,
-			start: null,
-			updateSessions: jest.fn(),
-			updateAllSessions: jest.fn(),
-			updateAllMetadataCurrentYear: jest.fn(),
-			updateRecentSessions: jest.fn(),
-			updateGroup: jest.fn(),
-		});
+		mockUpdateSessions();
 		asMock(useOnline).mockReturnValue(true);
 		asMock(useDeviceType).mockReturnValue("desktop");
 		asMock(GroupsStore.useState).mockReturnValue({
@@ -165,40 +198,20 @@ describe("Groups View", () => {
 	});
 
 	it("does not show a group-list progress indicator after its update completes", async () => {
-		const group = { name: "archive", disabled: false };
-		asMock(useSessions).mockReturnValue([[], false, [group], jest.fn()]);
-		asMock(useUpdateSessions).mockReturnValue({
-			status: [{ name: "archive", progress: 2, count: 2 }],
-			busy: false,
-			start: null,
-			updateSessions: jest.fn(),
-			updateAllSessions: jest.fn(),
-			updateAllMetadataCurrentYear: jest.fn(),
-			updateRecentSessions: jest.fn(),
-			updateGroup: jest.fn(),
-		});
-
-		const { getByTestId } = render(<Groups />);
-		await act(async () => {});
+		const { getByTestId } = await renderGroupsWithSessionStatus(
+			[{ name: "archive", progress: 2, count: 2 }],
+			false,
+			null,
+		);
 		expect(getByTestId("table").dataset.columns).not.toContain("progress");
 	});
 
 	it("shows a group-list progress indicator while a group update is unfinished", async () => {
-		const group = { name: "archive", disabled: false };
-		asMock(useSessions).mockReturnValue([[], false, [group], jest.fn()]);
-		asMock(useUpdateSessions).mockReturnValue({
-			status: [{ name: "archive", progress: 1, count: 2 }],
-			busy: true,
-			start: Date.now(),
-			updateSessions: jest.fn(),
-			updateAllSessions: jest.fn(),
-			updateAllMetadataCurrentYear: jest.fn(),
-			updateRecentSessions: jest.fn(),
-			updateGroup: jest.fn(),
-		});
-
-		const { getByTestId } = render(<Groups />);
-		await act(async () => {});
+		const { getByTestId } = await renderGroupsWithSessionStatus(
+			[{ name: "archive", progress: 1, count: 2 }],
+			true,
+			Date.now(),
+		);
 		expect(getByTestId("table").dataset.columns).toContain("progress");
 	});
 
@@ -211,15 +224,9 @@ describe("Groups View", () => {
 	});
 
 	it("allocates a list column for both progress and color", () => {
-		asMock(useUpdateSessions).mockReturnValue({
+		mockUpdateSessions({
 			status: [{ name: "archive", progress: 1, count: 2 }],
-			busy: false,
 			start: Date.now(),
-			updateSessions: jest.fn(),
-			updateAllSessions: jest.fn(),
-			updateAllMetadataCurrentYear: jest.fn(),
-			updateRecentSessions: jest.fn(),
-			updateGroup: jest.fn(),
 		});
 
 		const { getByTestId } = render(<Groups />);
@@ -254,15 +261,12 @@ describe("Groups View", () => {
 		const updateAllSessions = jest.fn().mockResolvedValue(undefined);
 		const updateRecentSessions = jest.fn().mockResolvedValue(undefined);
 		const updateAllMetadataCurrentYear = jest.fn().mockResolvedValue(undefined);
-		asMock(useUpdateSessions).mockReturnValue({
+		mockUpdateSessions({
 			status: [],
-			busy: false,
-			start: null,
 			updateSessions: jest.fn().mockResolvedValue(undefined),
 			updateAllSessions,
 			updateAllMetadataCurrentYear,
 			updateRecentSessions,
-			updateGroup: jest.fn(),
 		});
 		render(<Groups />);
 		await toolbarItems.find((i) => i.id === "sync_all_sessions")?.onClick();
@@ -335,15 +339,9 @@ describe("Groups View", () => {
 			counter: 1,
 			showDisabled: true,
 		});
-		asMock(useUpdateSessions).mockReturnValue({
+		mockUpdateSessions({
 			status: [],
-			busy: false,
-			start: null,
 			updateSessions,
-			updateAllSessions: jest.fn(),
-			updateAllMetadataCurrentYear: jest.fn(),
-			updateRecentSessions: jest.fn(),
-			updateGroup: jest.fn(),
 		});
 		render(<Groups />);
 		await toolbarItems.find((i) => i.id === "sync_sessions")?.onClick();
@@ -352,15 +350,9 @@ describe("Groups View", () => {
 
 	it("invokes update metadata for current year from toolbar", async () => {
 		const updateAllMetadataCurrentYear = jest.fn().mockResolvedValue(undefined);
-		asMock(useUpdateSessions).mockReturnValue({
+		mockUpdateSessions({
 			status: [],
-			busy: false,
-			start: null,
-			updateSessions: jest.fn(),
-			updateAllSessions: jest.fn(),
 			updateAllMetadataCurrentYear,
-			updateRecentSessions: jest.fn(),
-			updateGroup: jest.fn(),
 		});
 		render(<Groups />);
 		await toolbarItems
@@ -372,15 +364,10 @@ describe("Groups View", () => {
 	it("shows busy toolbar with syncing duration", () => {
 		jest.useFakeTimers();
 		const start = Date.now() - 5000;
-		asMock(useUpdateSessions).mockReturnValue({
+		mockUpdateSessions({
 			status: [],
 			busy: true,
 			start,
-			updateSessions: jest.fn(),
-			updateAllSessions: jest.fn(),
-			updateAllMetadataCurrentYear: jest.fn(),
-			updateRecentSessions: jest.fn(),
-			updateGroup: jest.fn(),
 		});
 		render(<Groups />);
 		expect(toolbarItems.find((i) => i.id === "busy")).toBeTruthy();
@@ -427,15 +414,8 @@ describe("Groups View", () => {
 			[group],
 			setGroups,
 		]);
-		asMock(useUpdateSessions).mockReturnValue({
+		mockUpdateSessions({
 			status: [{ name: "archive", progress: 1, count: 2, index: 1 }],
-			busy: false,
-			start: null,
-			updateSessions: jest.fn(),
-			updateAllSessions: jest.fn(),
-			updateAllMetadataCurrentYear: jest.fn(),
-			updateRecentSessions: jest.fn(),
-			updateGroup: jest.fn(),
 		});
 		asMock(storage.exists).mockResolvedValue(true);
 		asMock(storage.getListing).mockResolvedValue([{ name: "2024.json" }]);
@@ -479,62 +459,23 @@ describe("Groups View", () => {
 
 	it("imports groups from an object map json file", async () => {
 		const setGroups = jest.fn((updater) => updater([]));
-		asMock(useSessions).mockReturnValue([[], false, [], setGroups]);
-		const { container } = render(<Groups />);
-
-		const input = container.querySelector('input[type="file"]');
 		const payload = { archive: { color: "#abc", disabled: true } };
-		const file = new File([JSON.stringify(payload)], "groups.json", {
-			type: "application/json",
-		});
-		Object.defineProperty(file, "text", {
-			value: () => Promise.resolve(JSON.stringify(payload)),
-		});
-
-		await act(async () => {
-			fireEvent.change(input, { target: { files: [file] } });
-		});
+		await importGroupsFile(JSON.stringify(payload), setGroups);
 		expect(setGroups).toHaveBeenCalled();
 	});
 
 	it("imports groups from a groups wrapper object", async () => {
 		const setGroups = jest.fn((updater) => updater([]));
-		asMock(useSessions).mockReturnValue([[], false, [], setGroups]);
-		const { container } = render(<Groups />);
-
-		const input = container.querySelector('input[type="file"]');
 		const payload = {
 			groups: [{ name: "archive", merged: true, bundled: false }],
 		};
-		const file = new File([JSON.stringify(payload)], "groups.json", {
-			type: "application/json",
-		});
-		Object.defineProperty(file, "text", {
-			value: () => Promise.resolve(JSON.stringify(payload)),
-		});
-
-		await act(async () => {
-			fireEvent.change(input, { target: { files: [file] } });
-		});
+		await importGroupsFile(JSON.stringify(payload), setGroups);
 		expect(setGroups).toHaveBeenCalled();
 	});
 
 	it("alerts when group import fails", async () => {
 		const alertSpy = jest.spyOn(window, "alert").mockImplementation(() => {});
-		asMock(useSessions).mockReturnValue([[], false, [], jest.fn()]);
-		const { container } = render(<Groups />);
-
-		const input = container.querySelector('input[type="file"]');
-		const file = new File(["not json"], "groups.json", {
-			type: "application/json",
-		});
-		Object.defineProperty(file, "text", {
-			value: () => Promise.resolve("not json"),
-		});
-
-		await act(async () => {
-			fireEvent.change(input, { target: { files: [file] } });
-		});
+		await importGroupsFile("not json");
 		expect(alertSpy).toHaveBeenCalled();
 		expect(logger.error).toHaveBeenCalledWith(
 			"Error importing groups:",
@@ -545,18 +486,7 @@ describe("Groups View", () => {
 
 	it("alerts when imported file has no groups", async () => {
 		const alertSpy = jest.spyOn(window, "alert").mockImplementation(() => {});
-		asMock(useSessions).mockReturnValue([[], false, [], jest.fn()]);
-		const { container } = render(<Groups />);
-
-		const input = container.querySelector('input[type="file"]');
-		const file = new File(["[]"], "groups.json", { type: "application/json" });
-		Object.defineProperty(file, "text", {
-			value: () => Promise.resolve("[]"),
-		});
-
-		await act(async () => {
-			fireEvent.change(input, { target: { files: [file] } });
-		});
+		await importGroupsFile("[]");
 		expect(alertSpy).toHaveBeenCalledWith(
 			expect.stringContaining("no groups found"),
 		);
@@ -666,15 +596,10 @@ describe("Groups View", () => {
 			groups,
 			jest.fn(),
 		]);
-		asMock(useUpdateSessions).mockReturnValue({
+		mockUpdateSessions({
 			status: [{ name: "split", progress: -1, count: 2, index: 0 }],
 			busy: true,
 			start: Date.now(),
-			updateSessions: jest.fn(),
-			updateAllSessions: jest.fn(),
-			updateAllMetadataCurrentYear: jest.fn(),
-			updateRecentSessions: jest.fn(),
-			updateGroup: jest.fn(),
 		});
 		asMock(GroupsStore.useState).mockReturnValue({
 			counter: 1,
@@ -697,21 +622,11 @@ describe("Groups View", () => {
 	});
 
 	it("uses busy list layout without progress column when sync is idle", async () => {
-		const group = { name: "archive", disabled: false };
-		asMock(useSessions).mockReturnValue([[], false, [group], jest.fn()]);
-		asMock(useUpdateSessions).mockReturnValue({
-			status: [{ name: "archive", progress: 1, count: 2 }],
-			busy: true,
-			start: Date.now(),
-			updateSessions: jest.fn(),
-			updateAllSessions: jest.fn(),
-			updateAllMetadataCurrentYear: jest.fn(),
-			updateRecentSessions: jest.fn(),
-			updateGroup: jest.fn(),
-		});
-
-		const { getByTestId } = render(<Groups />);
-		await act(async () => {});
+		const { getByTestId } = await renderGroupsWithSessionStatus(
+			[{ name: "archive", progress: 1, count: 2 }],
+			true,
+			Date.now(),
+		);
 		expect(getByTestId("table").dataset.listClass).toContain("listItem");
 	});
 });

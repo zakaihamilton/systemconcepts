@@ -1,3 +1,5 @@
+/* stylelint-disable property-no-unknown */
+
 @keyframes slideIn {
 	0% {
 		opacity: 0;
@@ -135,27 +137,7 @@
 }
 
 .horizontalList {
-	box-sizing: border-box;
-	-webkit-overflow-scrolling: touch;
-
-	/* Styles specifically for the horizontal virtual list */
-	/* Hide scrollbar for cleaner look */
-	&::-webkit-scrollbar {
-		height: 8px;
-	}
-
-	&::-webkit-scrollbar-track {
-		background: transparent;
-	}
-
-	&::-webkit-scrollbar-thumb {
-		background: rgba(255, 255, 255, 0.2);
-		border-radius: 4px;
-	}
-
-	&:hover::-webkit-scrollbar-thumb {
-		background: rgba(255, 255, 255, 0.4);
-	}
+	composes: scrollableList from "../scrollbar.module.css";
 }
 
 .cardContainer {

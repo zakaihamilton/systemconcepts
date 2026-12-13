@@ -53,6 +53,40 @@ async function runUpdateSessions(label: any, work: any) {
 	}
 }
 
+async function updateGroupBatch({
+	groups,
+	prefix,
+	includeDisabled,
+	label,
+	processGroup,
+}: any) {
+	let items = [];
+	try {
+		items = await getListing(prefix);
+	} catch (err: any) {
+		structuredLogger.error(err);
+	}
+	if (!items) return;
+
+	const limit = pLimit(4);
+	const tasks: any[] = [];
+	const promises = items
+		.map((item: any) => {
+			const group = groups.find(
+				(candidate: any) => candidate.name === item.name,
+			);
+			if (!group || (!includeDisabled && group.disabled)) return null;
+			tasks.push({ name: item.name, isBundled: group.bundled });
+			return limit(() => processGroup(group));
+		})
+		.filter(Boolean);
+
+	addSyncLog(`Updating ${promises.length} group(s) for ${label}…`, "info");
+	const results = await Promise.all(promises);
+	await persistBundledUpdates(tasks, results);
+	return results;
+}
+
 export function useUpdateSessions(groups: any) {
 	const { busy, status, start } = UpdateSessionsStore.useState();
 	const prefix = makePath("aws/sessions") + "/";
@@ -60,44 +94,20 @@ export function useUpdateSessions(groups: any) {
 	const updateSessions = useCallback(
 		async (includeDisabled: any) =>
 			runUpdateSessions("current year", async () => {
-				let items = [];
-				try {
-					items = await getListing(prefix);
-				} catch (err: any) {
-					structuredLogger.error(err);
-				}
-				if (!items) {
-					return;
-				}
-				const limit = pLimit(4);
-				const tasks: any[] = [];
-				const promises = items
-					.map((item: any) => {
-						const groupInfo = groups.find(
-							(group: any) => group.name === item.name,
-						);
-						if (!groupInfo) {
-							return null;
-						}
-						const isDisabled = groupInfo.disabled;
-						const isMerged = groupInfo.merged ?? groupInfo.disabled;
-						const isBundled = groupInfo.bundled;
-						if (!includeDisabled && isDisabled) {
-							return null;
-						}
-						tasks.push({ name: item.name, isBundled });
-						return limit(() =>
-							updateGroupProcess(item.name, false, false, isMerged, isBundled),
-						);
-					})
-					.filter(Boolean);
-				addSyncLog(
-					`Updating ${promises.length} group(s) for current year…`,
-					"info",
-				);
-				const results = await Promise.all(promises);
-				await persistBundledUpdates(tasks, results);
-				return results;
+				return updateGroupBatch({
+					groups,
+					prefix,
+					includeDisabled,
+					label: "current year",
+					processGroup: (group: any) =>
+						updateGroupProcess(
+							group.name,
+							false,
+							false,
+							group.merged ?? group.disabled,
+							group.bundled,
+						),
+				});
 			}),
 		[groups, prefix],
 	);
@@ -105,53 +115,23 @@ export function useUpdateSessions(groups: any) {
 	const updateAllSessions = useCallback(
 		async (includeDisabled: any) =>
 			runUpdateSessions("all years", async () => {
-				let items = [];
-				try {
-					items = await getListing(prefix);
-				} catch (err: any) {
-					structuredLogger.error(err);
-				}
-				if (!items) {
-					return;
-				}
-				const limit = pLimit(4);
-				const tasks: any[] = [];
-				const promises = items
-					.map((item: any) => {
-						const groupInfo = groups.find(
-							(group: any) => group.name === item.name,
-						);
-						if (!groupInfo) {
-							return null;
-						}
-						const isDisabled = groupInfo.disabled;
-						const isMerged = groupInfo.merged ?? groupInfo?.disabled;
-						const isBundled = groupInfo.bundled;
-						if (!includeDisabled && isDisabled) {
-							return null;
-						}
-						tasks.push({ name: item.name, isBundled });
-						return limit(() =>
-							updateGroupProcess(
-								item.name,
-								true,
-								true,
-								isMerged,
-								isBundled,
-								null,
-								null,
-								true,
-							),
-						);
-					})
-					.filter(Boolean);
-				addSyncLog(
-					`Updating ${promises.length} group(s) for all years…`,
-					"info",
-				);
-				const results = await Promise.all(promises);
-				await persistBundledUpdates(tasks, results);
-				return results;
+				return updateGroupBatch({
+					groups,
+					prefix,
+					includeDisabled,
+					label: "all years",
+					processGroup: (group: any) =>
+						updateGroupProcess(
+							group.name,
+							true,
+							true,
+							group.merged ?? group.disabled,
+							group.bundled,
+							null,
+							null,
+							true,
+						),
+				});
 			}),
 		[groups, prefix],
 	);
@@ -159,44 +139,20 @@ export function useUpdateSessions(groups: any) {
 	const updateAllMetadataCurrentYear = useCallback(
 		async (includeDisabled: any) =>
 			runUpdateSessions("metadata (current year)", async () => {
-				let items = [];
-				try {
-					items = await getListing(prefix);
-				} catch (err: any) {
-					structuredLogger.error(err);
-				}
-				if (!items) {
-					return;
-				}
-				const limit = pLimit(4);
-				const tasks: any[] = [];
-				const promises = items
-					.map((item: any) => {
-						const groupInfo = groups.find(
-							(group: any) => group.name === item.name,
-						);
-						if (!groupInfo) {
-							return null;
-						}
-						const isDisabled = groupInfo.disabled;
-						const isMerged = groupInfo.merged ?? groupInfo?.disabled;
-						const isBundled = groupInfo.bundled;
-						if (!includeDisabled && isDisabled) {
-							return null;
-						}
-						tasks.push({ name: item.name, isBundled });
-						return limit(() =>
-							updateGroupProcess(item.name, false, true, isMerged, isBundled),
-						);
-					})
-					.filter(Boolean);
-				addSyncLog(
-					`Updating ${promises.length} group(s) for metadata (current year)…`,
-					"info",
-				);
-				const results = await Promise.all(promises);
-				await persistBundledUpdates(tasks, results);
-				return results;
+				return updateGroupBatch({
+					groups,
+					prefix,
+					includeDisabled,
+					label: "metadata (current year)",
+					processGroup: (group: any) =>
+						updateGroupProcess(
+							group.name,
+							false,
+							true,
+							group.merged ?? group.disabled,
+							group.bundled,
+						),
+				});
 			}),
 		[groups, prefix],
 	);
@@ -204,45 +160,22 @@ export function useUpdateSessions(groups: any) {
 	const updateRecentSessions = useCallback(
 		async (includeDisabled: any) =>
 			runUpdateSessions("recent (30 days)", async () => {
-				let items = [];
-				try {
-					items = await getListing(prefix);
-				} catch (err: any) {
-					structuredLogger.error(err);
-				}
-				if (!items) return;
-
-				const limit = pLimit(4);
-				const tasks: any[] = [];
-				const groupPromises = items
-					.map((item: any) => {
-						const groupInfo = groups.find(
-							(group: any) => group.name === item.name,
-						);
-						if (!groupInfo || (!includeDisabled && groupInfo.disabled)) {
-							return null;
-						}
-						tasks.push({ name: item.name, isBundled: groupInfo.bundled });
-						return limit(() =>
-							updateGroupProcess(
-								item.name,
-								false,
-								true,
-								groupInfo.merged ?? groupInfo.disabled,
-								groupInfo.bundled,
-								null,
-								30,
-							),
-						);
-					})
-					.filter(Boolean);
-				addSyncLog(
-					`Updating ${groupPromises.length} group(s) for recent (30 days)…`,
-					"info",
-				);
-				const results = await Promise.all(groupPromises);
-				await persistBundledUpdates(tasks, results);
-				return results;
+				return updateGroupBatch({
+					groups,
+					prefix,
+					includeDisabled,
+					label: "recent (30 days)",
+					processGroup: (group: any) =>
+						updateGroupProcess(
+							group.name,
+							false,
+							true,
+							group.merged ?? group.disabled,
+							group.bundled,
+							null,
+							30,
+						),
+				});
 			}),
 		[groups, prefix],
 	);

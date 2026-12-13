@@ -10,6 +10,19 @@ jest.mock("@util/api/fetch");
 jest.mock("js-cookie");
 jest.mock("@util/domain/views");
 
+function mockSignedInUser() {
+	asMock(Cookies.get).mockImplementation((key: any) => {
+		if (key === "id") return "testuser";
+		if (key === "hash") return "testhash";
+		return null;
+	});
+	asMock(fetchJSON).mockResolvedValue({
+		id: "testuser",
+		rssToken: "token123",
+		role: "user",
+	});
+}
+
 describe("Podcast View", () => {
 	const mockTranslations = {
 		PODCAST: "Podcast",
@@ -31,16 +44,7 @@ describe("Podcast View", () => {
 	});
 
 	it("renders podcast feed when signed in and user has rssToken", async () => {
-		asMock(Cookies.get).mockImplementation((key: any) => {
-			if (key === "id") return "testuser";
-			if (key === "hash") return "testhash";
-			return null;
-		});
-		asMock(fetchJSON).mockResolvedValue({
-			id: "testuser",
-			rssToken: "token123",
-			role: "user",
-		});
+		mockSignedInUser();
 
 		const { getByText } = render(<Podcast />);
 
@@ -53,16 +57,7 @@ describe("Podcast View", () => {
 	});
 
 	it("copies URL to clipboard when Copy URL is clicked", async () => {
-		asMock(Cookies.get).mockImplementation((key: any) => {
-			if (key === "id") return "testuser";
-			if (key === "hash") return "testhash";
-			return null;
-		});
-		asMock(fetchJSON).mockResolvedValue({
-			id: "testuser",
-			rssToken: "token123",
-			role: "user",
-		});
+		mockSignedInUser();
 
 		// Mock navigator.clipboard.writeText
 		const mockWriteText = jest.fn();

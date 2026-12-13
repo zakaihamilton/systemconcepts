@@ -1,15 +1,7 @@
 import { logger as structuredLogger } from "@util/api/logger";
-import { makePath } from "@util/data/path";
-import storage from "@util/storage/storage";
-import {
-	FILES_MANIFEST,
-	LOCAL_SYNC_PATH,
-	SYNC_BASE_PATH,
-	SYNC_BATCH_SIZE,
-} from "../constants";
+import { LOCAL_SYNC_PATH, SYNC_BASE_PATH, SYNC_BATCH_SIZE } from "../constants";
 import { addSyncLog } from "../logs";
-import { applyManifestUpdates } from "../manifest";
-import { lockMutex } from "../mutex";
+import { applyManifestUpdates, writeLocalManifest } from "../manifest";
 import type { SyncProgressTracker } from "../progressTracker";
 import { SyncActiveStore } from "../syncState";
 import { downloadSingleFile } from "./download/downloadSingleFile";
@@ -17,19 +9,6 @@ import {
 	cleanMissingRemoteManifest,
 	planDownloads,
 } from "./download/planDownloads";
-
-async function writeLocalManifest(localPath: string, updatedManifest: any) {
-	const manifestPath = makePath(localPath, FILES_MANIFEST);
-	const unlock = await lockMutex({ id: manifestPath });
-	try {
-		await storage.writeFile(
-			manifestPath,
-			JSON.stringify(updatedManifest, null, 4),
-		);
-	} finally {
-		unlock();
-	}
-}
 
 /**
  * Step 4: Download files that have higher version on remote

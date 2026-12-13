@@ -22,14 +22,21 @@ jest.mock("@util/storage/wasabi", () => ({
 	metadataInfo: jest.fn(),
 }));
 
-jest.mock("@util/api/logger", () => ({
-	logger: {
-		debug: jest.fn(),
-		error: jest.fn(),
-		info: jest.fn(),
-		warn: jest.fn(),
-	},
-}));
+jest.mock("@util/api/logger", () =>
+	require("@util/api/testApiMocks").createApiLoggerMock(),
+);
+
+function summarizedAudioSession() {
+	return {
+		id: "2026-04-28 Overview - Effort vs Finding Favor",
+		group: "american",
+		year: "2026",
+		summaryText: "Summary created from the transcription.",
+		audio: {
+			path: "/aws/sessions/american/2026/2026-04-28 Overview - Effort vs Finding Favor.m4a",
+		},
+	};
+}
 
 beforeEach(() => {
 	jest.clearAllMocks();
@@ -111,15 +118,7 @@ describe("sessionFeed transcript URLs", () => {
 		asMock(wasabiMetadataInfo).mockResolvedValue(null);
 
 		const url: any = await getTranscriptProxyUrl(
-			{
-				id: "2026-04-28 Overview - Effort vs Finding Favor",
-				group: "american",
-				year: "2026",
-				summaryText: "Summary created from the transcription.",
-				audio: {
-					path: "/aws/sessions/american/2026/2026-04-28 Overview - Effort vs Finding Favor.m4a",
-				},
-			},
+			summarizedAudioSession(),
 			"https://systemconcepts.app",
 		);
 
@@ -164,15 +163,7 @@ describe("sessionFeed transcript URLs", () => {
 		asMock(wasabiMetadataInfo).mockResolvedValue(null);
 
 		const url: any = await getTranscriptProxyUrl(
-			{
-				id: "2026-04-28 Overview - Effort vs Finding Favor",
-				group: "american",
-				year: "2026",
-				summaryText: "Summary created from the transcription.",
-				audio: {
-					path: "/aws/sessions/american/2026/2026-04-28 Overview - Effort vs Finding Favor.m4a",
-				},
-			},
+			summarizedAudioSession(),
 			"https://systemconcepts.app",
 		);
 
@@ -182,6 +173,12 @@ describe("sessionFeed transcript URLs", () => {
 
 function jsonBuffer(obj: any) {
 	return Buffer.from(JSON.stringify(obj), "utf-8");
+}
+
+function mockDownloadedJson(files: Record<string, unknown>) {
+	asMock(downloadData).mockImplementation(async ({ path }: any) =>
+		jsonBuffer(files[path] ?? {}),
+	);
 }
 
 describe("getSessions", () => {
@@ -247,20 +244,17 @@ describe("getSessions", () => {
 	});
 
 	it("dedupes sessions with the same group and id across multiple files", async () => {
-		asMock(downloadData).mockImplementation(async ({ path }: any) => {
-			if (path === "sync/files.json.gz") {
-				return jsonBuffer([
-					{ path: "/american.json" },
-					{ path: "/american/2024.json" },
-				]);
-			}
-			if (
-				path === "sync/american.json.gz" ||
-				path === "sync/american/2024.json.gz"
-			) {
-				return jsonBuffer({ sessions: [{ id: "s1", group: "american" }] });
-			}
-			return jsonBuffer({});
+		mockDownloadedJson({
+			"sync/files.json.gz": [
+				{ path: "/american.json" },
+				{ path: "/american/2024.json" },
+			],
+			"sync/american.json.gz": {
+				sessions: [{ id: "s1", group: "american" }],
+			},
+			"sync/american/2024.json.gz": {
+				sessions: [{ id: "s1", group: "american" }],
+			},
 		});
 
 		const sessions: any = await getSessions({ group: "american" });
@@ -293,14 +287,11 @@ describe("getSessions", () => {
 	});
 
 	it("caches the manifest and session file lookups within the TTL", async () => {
-		asMock(downloadData).mockImplementation(async ({ path }: any) => {
-			if (path === "sync/files.json.gz") {
-				return jsonBuffer([{ path: "/american.json" }]);
-			}
-			if (path === "sync/american.json.gz") {
-				return jsonBuffer({ sessions: [{ id: "s1", group: "american" }] });
-			}
-			return jsonBuffer({});
+		mockDownloadedJson({
+			"sync/files.json.gz": [{ path: "/american.json" }],
+			"sync/american.json.gz": {
+				sessions: [{ id: "s1", group: "american" }],
+			},
 		});
 
 		await getSessions({ group: "american" });
@@ -569,14 +560,11 @@ describe("getSessions cache and path handling", () => {
 	});
 
 	it("loads session files whose manifest paths omit a leading slash", async () => {
-		asMock(downloadData).mockImplementation(async ({ path }: any) => {
-			if (path === "sync/files.json.gz") {
-				return jsonBuffer([{ path: "american.json" }]);
-			}
-			if (path === "sync/american.json.gz") {
-				return jsonBuffer({ sessions: [{ id: "s1", group: "american" }] });
-			}
-			return jsonBuffer({});
+		mockDownloadedJson({
+			"sync/files.json.gz": [{ path: "american.json" }],
+			"sync/american.json.gz": {
+				sessions: [{ id: "s1", group: "american" }],
+			},
 		});
 
 		const sessions: any = await getSessions();

@@ -7,7 +7,7 @@ import { readFileIfExists } from "./storageReads";
 import { SyncActiveStore } from "./syncState";
 import { getUserSyncStorageKey } from "./userStorage";
 
-export const LIBRARY_COUNTER_STORAGE_KEY = "sync_libraryCounter";
+const LIBRARY_COUNTER_STORAGE_KEY = "sync_libraryCounter";
 
 export async function readLibraryCounter() {
 	const counterPath = makePath(LIBRARY_LOCAL_PATH, LIBRARY_COUNTER_FILE);

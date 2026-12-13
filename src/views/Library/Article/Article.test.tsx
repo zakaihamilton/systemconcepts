@@ -210,6 +210,9 @@ describe("Article Component", () => {
 		jest.useRealTimers();
 	});
 
+	const clickToolbarItem = (id: string) =>
+		act(() => toolbarItems.find((item: any) => item.id === id).onClick());
+
 	it("renders placeholder when no content after delay", () => {
 		render(<Article content={null} selectedTag={null} />);
 		act(() => {
@@ -326,15 +329,11 @@ describe("Article Component", () => {
 				selectedTag={{ _id: "1", title: "T" }}
 			/>,
 		);
-		act(() => {
-			toolbarItems.find((i: any) => i.id === "jumpToParagraph").onClick();
-		});
+		clickToolbarItem("jumpToParagraph");
 		expect(screen.getByTestId("jump-dialog")).toBeInTheDocument();
 		fireEvent.click(screen.getByRole("button", { name: "close-jump" }));
 
-		act(() => {
-			toolbarItems.find((i: any) => i.id === "articleTerms").onClick();
-		});
+		clickToolbarItem("articleTerms");
 		expect(screen.getByTestId("terms-dialog")).toBeInTheDocument();
 		expect(screen.getByTestId("terms-dialog")).toHaveTextContent("grace");
 	});
@@ -357,9 +356,7 @@ describe("Article Component", () => {
 			value: (sel: any) => container.querySelectorAll(sel),
 		});
 
-		act(() => {
-			toolbarItems.find((i: any) => i.id === "jumpToParagraph").onClick();
-		});
+		clickToolbarItem("jumpToParagraph");
 		fireEvent.click(screen.getByRole("button", { name: "jump-para" }));
 		act(() => {
 			jest.advanceTimersByTime(150);
@@ -422,7 +419,7 @@ describe("Article Component", () => {
 				selectedTag={{ _id: "1", title: "T", article: "Art", number: 2 }}
 			/>,
 		);
-		toolbarItems.find((i: any) => i.id === "toggleMarkdown").onClick();
+		clickToolbarItem("toggleMarkdown");
 		// After toggle, showMarkdown becomes false; re-get items by re-render
 		await waitFor(() => {
 			const exportItem: any = toolbarItems.find((i: any) => i.id === "export");
@@ -430,9 +427,7 @@ describe("Article Component", () => {
 		});
 		// Click toggle again isn't needed — after first toggle export uses handleExport
 		// Force by clicking export; if still print path, toggle first then export on next render
-		act(() => {
-			toolbarItems.find((i: any) => i.id === "toggleMarkdown").onClick();
-		});
+		clickToolbarItem("toggleMarkdown");
 		const exportItem: any = toolbarItems.find((i: any) => i.id === "export");
 		act(() => {
 			exportItem.onClick();
@@ -474,9 +469,7 @@ describe("Article Component", () => {
 		Element.prototype.scrollIntoView = scrollIntoView;
 
 		render(<Article content="Body" selectedTag={{ _id: "1", title: "T" }} />);
-		act(() => {
-			toolbarItems.find((i: any) => i.id === "jumpToParagraph").onClick();
-		});
+		clickToolbarItem("jumpToParagraph");
 		fireEvent.click(screen.getByRole("button", { name: "jump-span" }));
 		act(() => {
 			jest.advanceTimersByTime(150);
@@ -495,9 +488,7 @@ describe("Article Component", () => {
 			Object.defineProperty(contentArea, "focus", { value: jest.fn() });
 		}
 
-		act(() => {
-			toolbarItems.find((i: any) => i.id === "jumpToParagraph").onClick();
-		});
+		clickToolbarItem("jumpToParagraph");
 		fireEvent.click(screen.getByRole("button", { name: "jump-page" }));
 		act(() => {
 			jest.advanceTimersByTime(150);
@@ -563,12 +554,8 @@ describe("Article Component", () => {
 				}}
 			/>,
 		);
-		act(() => {
-			toolbarItems.find((i: any) => i.id === "toggleMarkdown").onClick();
-		});
-		act(() => {
-			toolbarItems.find((i: any) => i.id === "export").onClick();
-		});
+		clickToolbarItem("toggleMarkdown");
+		clickToolbarItem("export");
 		expect(exportData).toHaveBeenCalledWith(
 			expect.stringContaining("Book: Confessions"),
 			"Art_2.md",
@@ -597,9 +584,7 @@ describe("Article Component", () => {
 		});
 
 		render(<Article content="Body" selectedTag={{ _id: "1", title: "T" }} />);
-		act(() => {
-			toolbarItems.find((i: any) => i.id === "export").onClick();
-		});
+		clickToolbarItem("export");
 		act(() => {
 			window.dispatchEvent(
 				new MessageEvent("message", { data: "print-complete" }),
@@ -621,9 +606,7 @@ describe("Article Component", () => {
 				selectedTag={{ _id: "1", title: "T" }}
 			/>,
 		);
-		act(() => {
-			toolbarItems.find((i: any) => i.id === "articleTerms").onClick();
-		});
+		clickToolbarItem("articleTerms");
 		fireEvent.click(screen.getByRole("button", { name: "jump-term" }));
 		act(() => {
 			jest.advanceTimersByTime(150);
@@ -648,9 +631,7 @@ describe("Article Component", () => {
 			});
 
 		render(<Article content="Body" selectedTag={{ _id: "1", title: "T" }} />);
-		act(() => {
-			toolbarItems.find((i: any) => i.id === "jumpToParagraph").onClick();
-		});
+		clickToolbarItem("jumpToParagraph");
 		fireEvent.click(screen.getByRole("button", { name: "jump-para" }));
 		act(() => {
 			jest.advanceTimersByTime(150);
@@ -688,9 +669,7 @@ describe("Article Component", () => {
 		});
 
 		render(<Article content="Body" selectedTag={{ _id: "1", title: "T" }} />);
-		act(() => {
-			toolbarItems.find((i: any) => i.id === "export").onClick();
-		});
+		clickToolbarItem("export");
 		expect(mockDoc.write).toHaveBeenCalledWith(
 			expect.stringContaining("<style>"),
 		);
@@ -705,9 +684,7 @@ describe("Article Component", () => {
 				selectedTag={{ _id: "1", title: "T" }}
 			/>,
 		);
-		act(() => {
-			toolbarItems.find((i: any) => i.id === "articleTerms").onClick();
-		});
+		clickToolbarItem("articleTerms");
 		fireEvent.click(screen.getByRole("button", { name: "close-terms" }));
 		expect(screen.queryByTestId("terms-dialog")).not.toBeInTheDocument();
 	});

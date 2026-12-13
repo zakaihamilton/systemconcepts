@@ -1,6 +1,5 @@
 export {
 	default,
-	List,
 	ListItem,
 	ListItemAvatar,
 	ListItemButton,

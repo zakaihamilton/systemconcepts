@@ -207,6 +207,14 @@ describe("record helpers", () => {
 });
 
 describe("handleRequest GET/POST", () => {
+	async function runIdBatch(records: any) {
+		asMock(collection.find).mockReturnValue(makeCursor(records));
+		return handleRequest({
+			collectionName: "sessions",
+			req: { method: "POST", body: ["a", "b"] },
+		});
+	}
+
 	it("resolves a batch of ids via $in and truncates oversized responses", async () => {
 		const cursor = makeCursor([{ id: "a" }, { id: "b" }]);
 		asMock(collection.find).mockReturnValue(cursor);
@@ -224,26 +232,14 @@ describe("handleRequest GET/POST", () => {
 	});
 
 	it("defaults to an empty array when the id batch query yields no results", async () => {
-		const cursor = makeCursor(null);
-		asMock(collection.find).mockReturnValue(cursor);
-
-		const result = await handleRequest({
-			collectionName: "sessions",
-			req: { method: "POST", body: ["a", "b"] },
-		});
+		const result = await runIdBatch(null);
 
 		expect(result).toEqual([]);
 	});
 
 	it("truncates the id batch response once it exceeds the byte limit", async () => {
 		const bigRecord = { id: "a", blob: "x".repeat(4000 * 1000) };
-		const cursor = makeCursor([bigRecord, { id: "b" }]);
-		asMock(collection.find).mockReturnValue(cursor);
-
-		const result = await handleRequest({
-			collectionName: "sessions",
-			req: { method: "POST", body: ["a", "b"] },
-		});
+		const result = await runIdBatch([bigRecord, { id: "b" }]);
 
 		expect(result).toEqual([]);
 	});

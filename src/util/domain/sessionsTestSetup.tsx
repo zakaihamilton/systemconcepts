@@ -76,6 +76,72 @@ export function mockSessionsStorageFiles(
 	);
 }
 
+export function mockYearFileReadScenario(
+	storage: typeof import("@util/storage/storage").default,
+	yearFileResult: string | Error,
+) {
+	const yearFilePath = "/local/sync/american/2024.json";
+	const fileContents = {
+		"/local/sync/groups.json": JSON.stringify({
+			groups: [{ name: "american" }],
+		}),
+		"/local/sync/files.json": JSON.stringify([{ path: "/american/2024.json" }]),
+		[yearFilePath]: typeof yearFileResult === "string" ? yearFileResult : "",
+	};
+	mockSessionsStorageFiles(storage, Object.keys(fileContents), fileContents);
+	if (yearFileResult instanceof Error) {
+		asMock(storage.readFile).mockImplementation(async (path: string) => {
+			if (path === yearFilePath) throw yearFileResult;
+			return fileContents[path as keyof typeof fileContents] ?? "";
+		});
+	}
+}
+
+export function mockYearFileSession(
+	storage: typeof import("@util/storage/storage").default,
+	{
+		group,
+		year,
+		id,
+		name,
+		date,
+		type,
+		personalPath,
+		personalData,
+	}: {
+		group: string;
+		year: string;
+		id: string;
+		name: string;
+		date: string;
+		type: string;
+		personalPath?: string;
+		personalData?: Record<string, unknown>;
+	},
+) {
+	const sessionPath = `/local/sync/${group}/${year}.json`;
+	const fileContents: Record<string, string> = {
+		"/local/sync/groups.json": JSON.stringify({ groups: [{ name: group }] }),
+		"/local/sync/files.json": JSON.stringify([
+			{ path: `/${group}/${year}.json` },
+		]),
+		[sessionPath]: JSON.stringify({
+			sessions: [sessionFixture(id, name, date, group, year, type)],
+		}),
+	};
+	const paths = Object.keys(fileContents);
+	if (personalPath) {
+		paths.push("local/personal");
+		fileContents[personalPath] = JSON.stringify(personalData ?? {});
+	}
+	mockSessionsStorageFiles(storage, paths, fileContents);
+	if (personalPath) {
+		asMock(storage.getRecursiveList).mockResolvedValue([
+			{ path: personalPath, name: personalPath.split("/").pop(), type: "file" },
+		]);
+	}
+}
+
 export function renderAndWaitForSessionCount(
 	renderHarness: () => unknown,
 	getSessionsState: () => unknown,

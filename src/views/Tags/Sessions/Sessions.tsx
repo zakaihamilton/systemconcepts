@@ -7,7 +7,7 @@ import Table from "@widgets/Table";
 import { useMemo } from "react";
 import styles from "../Tags/Tags.module.css";
 
-export const TagsStore = createStore({
+const TagsStore = createStore({
 	order: "asc",
 	offset: 0,
 	orderBy: "name",

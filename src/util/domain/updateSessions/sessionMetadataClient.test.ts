@@ -8,16 +8,30 @@ import {
 jest.mock("@util/api/fetch", () => ({
 	fetchJSON: jest.fn(),
 }));
-jest.mock("@util/api/logger", () => ({
-	logger: {
-		debug: jest.fn(),
-		error: jest.fn(),
-		info: jest.fn(),
-		warn: jest.fn(),
-	},
-}));
+jest.mock("@util/api/logger", () =>
+	require("@util/api/testApiMocks").createApiLoggerMock(),
+);
 
 const originalFetch = global.fetch;
+
+const emptyMetadataResponse = () => ({
+	group: "test",
+	year: "2024",
+	items: [],
+	urls: { tags: null, duration: null, md: null, zip: null },
+});
+
+function gateMetadataFetch() {
+	let release: () => void = () => {};
+	const gate = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	asMock(fetchJSON).mockImplementation(async () => {
+		await gate;
+		return emptyMetadataResponse();
+	});
+	return release;
+}
 
 describe("fetchSessionMetadata", () => {
 	beforeEach(() => {
@@ -130,19 +144,7 @@ describe("fetchSessionMetadata", () => {
 	});
 
 	it("dedupes concurrent requests for the same metadata key", async () => {
-		let resolveFetch;
-		const fetchGate = new Promise((resolve) => {
-			resolveFetch = resolve;
-		});
-		asMock(fetchJSON).mockImplementation(async () => {
-			await fetchGate;
-			return {
-				group: "test",
-				year: "2024",
-				items: [],
-				urls: { tags: null, duration: null, md: null, zip: null },
-			};
-		});
+		const resolveFetch = gateMetadataFetch();
 
 		const first = fetchSessionMetadata("test", "2024", "fp-1", false);
 		const second = fetchSessionMetadata("test", "2024", "fp-1", false);
@@ -155,19 +157,7 @@ describe("fetchSessionMetadata", () => {
 	});
 
 	it("does not dedupe concurrent requests when forceUpdate is true", async () => {
-		let resolveFetch;
-		const fetchGate = new Promise((resolve) => {
-			resolveFetch = resolve;
-		});
-		asMock(fetchJSON).mockImplementation(async () => {
-			await fetchGate;
-			return {
-				group: "test",
-				year: "2024",
-				items: [],
-				urls: { tags: null, duration: null, md: null, zip: null },
-			};
-		});
+		const resolveFetch = gateMetadataFetch();
 
 		const first = fetchSessionMetadata("test", "2024", "fp-1", true);
 		const second = fetchSessionMetadata("test", "2024", "fp-1", true);
@@ -179,12 +169,7 @@ describe("fetchSessionMetadata", () => {
 	});
 
 	it("returns cached metadata within the TTL", async () => {
-		asMock(fetchJSON).mockResolvedValue({
-			group: "test",
-			year: "2024",
-			items: [],
-			urls: { tags: null, duration: null, md: null, zip: null },
-		});
+		asMock(fetchJSON).mockResolvedValue(emptyMetadataResponse());
 
 		const first = await fetchSessionMetadata("test", "2024", "fp-cache", false);
 		const second = await fetchSessionMetadata(
@@ -199,12 +184,7 @@ describe("fetchSessionMetadata", () => {
 	});
 
 	it("uses unknown fingerprint when metadataFingerprint is omitted", async () => {
-		asMock(fetchJSON).mockResolvedValue({
-			group: "test",
-			year: "2024",
-			items: [],
-			urls: { tags: null, duration: null, md: null, zip: null },
-		});
+		asMock(fetchJSON).mockResolvedValue(emptyMetadataResponse());
 		await fetchSessionMetadata("test", "2024");
 		expect(fetchJSON).toHaveBeenCalled();
 	});

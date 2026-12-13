@@ -7,6 +7,8 @@ import { SessionsStore, useSessions } from "./sessions";
 import {
 	createSessionsTestHarness,
 	mockSessionsStorageFiles,
+	mockYearFileReadScenario,
+	mockYearFileSession,
 	renderAndWaitForSessionCount,
 	sessionFixture,
 } from "./sessionsTestSetup";
@@ -28,34 +30,14 @@ describe("useSessions", () => {
 	beforeEach(resetSessionsTestState);
 
 	it("loads sessions for a non-bundled group using year files found via the manifest", async () => {
-		mockSessionsStorageFiles(
-			storage,
-			[
-				"/local/sync/groups.json",
-				"/local/sync/files.json",
-				"/local/sync/american/2024.json",
-			],
-			{
-				"/local/sync/groups.json": JSON.stringify({
-					groups: [{ name: "american" }],
-				}),
-				"/local/sync/files.json": JSON.stringify([
-					{ path: "/american/2024.json" },
-				]),
-				"/local/sync/american/2024.json": JSON.stringify({
-					sessions: [
-						sessionFixture(
-							"2024-05-05 Test Session",
-							"2024-05-05 Test Session",
-							"2024-05-05",
-							"american",
-							"2024",
-							"audio",
-						),
-					],
-				}),
-			},
-		);
+		mockYearFileSession(storage, {
+			group: "american",
+			year: "2024",
+			id: "2024-05-05 Test Session",
+			name: "2024-05-05 Test Session",
+			date: "2024-05-05",
+			type: "audio",
+		});
 
 		await renderAndWaitForSessionCount(renderHarness, getSessionsState, 1);
 
@@ -305,49 +287,13 @@ describe("useSessions", () => {
 	});
 
 	it("returns empty results when a year file is missing sessions", async () => {
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			return (
-				path === "/local/sync/groups.json" ||
-				path === "/local/sync/files.json" ||
-				path === "/local/sync/american/2024.json"
-			);
-		});
-		asMock(storage.readFile).mockImplementation(async (path: any) => {
-			if (path === "/local/sync/groups.json") {
-				return JSON.stringify({ groups: [{ name: "american" }] });
-			}
-			if (path === "/local/sync/files.json") {
-				return JSON.stringify([{ path: "/american/2024.json" }]);
-			}
-			if (path === "/local/sync/american/2024.json") {
-				return JSON.stringify({ version: 1 });
-			}
-			return "";
-		});
+		mockYearFileReadScenario(storage, JSON.stringify({ version: 1 }));
 
 		await renderAndWaitForSessionCount(renderHarness, getSessionsState, 0);
 	});
 
 	it("logs and continues when a year file read throws", async () => {
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			return (
-				path === "/local/sync/groups.json" ||
-				path === "/local/sync/files.json" ||
-				path === "/local/sync/american/2024.json"
-			);
-		});
-		asMock(storage.readFile).mockImplementation(async (path: any) => {
-			if (path === "/local/sync/groups.json") {
-				return JSON.stringify({ groups: [{ name: "american" }] });
-			}
-			if (path === "/local/sync/files.json") {
-				return JSON.stringify([{ path: "/american/2024.json" }]);
-			}
-			if (path === "/local/sync/american/2024.json") {
-				throw new Error("year read fail");
-			}
-			return "";
-		});
+		mockYearFileReadScenario(storage, new Error("year read fail"));
 
 		await renderAndWaitForSessionCount(renderHarness, getSessionsState, 0);
 		const { logger } = require("@util/api/logger");

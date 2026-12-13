@@ -1,4 +1,3 @@
-import PageLoad from "@components/PageLoad";
 import Button from "@ui/Button";
 import Typography from "@ui/Typography";
 import { useTranslations } from "@util/domain/translations";
@@ -6,7 +5,10 @@ import { getOrigin } from "@util/domain/views";
 import Tooltip from "@widgets/Tooltip";
 import { useState } from "react";
 import sharedUrlStyles from "../../SharedUrlCopy.module.css";
-import { useAuthenticatedUser } from "../../useAuthenticatedUser";
+import {
+	getAuthenticatedUserFallback,
+	useAuthenticatedUser,
+} from "../../useAuthenticatedUser";
 import styles from "./Podcast.module.css";
 
 export default function Podcast() {
@@ -14,29 +16,20 @@ export default function Podcast() {
 	const { user, userId, isSignedIn } = useAuthenticatedUser();
 	const [copiedUrl, setCopiedUrl] = useState(false);
 
-	if (!isSignedIn) {
-		return null;
-	}
-
-	if (!user) {
-		return <PageLoad />;
-	}
-
-	if (user.err || user.role === "visitor" || !user.rssToken) {
-		return (
-			<div className={styles.root}>
-				<div className={styles.card}>
-					<Typography variant="h4" className={styles.accessDeniedTitle}>
-						{translations.ACCESS_DENIED || "Access Denied"}
-					</Typography>
-					<Typography className={styles.accessDeniedDescription}>
-						{translations.PODCAST_ACCESS_DENIED_DESC ||
-							"The podcast feed is only available to registered users. Visitor accounts do not have access."}
-					</Typography>
-				</div>
+	const authFallback = getAuthenticatedUserFallback(isSignedIn, user, () => (
+		<div className={styles.root}>
+			<div className={styles.card}>
+				<Typography variant="h4" className={styles.accessDeniedTitle}>
+					{translations.ACCESS_DENIED || "Access Denied"}
+				</Typography>
+				<Typography className={styles.accessDeniedDescription}>
+					{translations.PODCAST_ACCESS_DENIED_DESC ||
+						"The podcast feed is only available to registered users. Visitor accounts do not have access."}
+				</Typography>
 			</div>
-		);
-	}
+		</div>
+	));
+	if (authFallback !== undefined) return authFallback;
 
 	const podcastUrl = `${getOrigin()}/api/rss?id=${userId}&token=${user.rssToken}`;
 

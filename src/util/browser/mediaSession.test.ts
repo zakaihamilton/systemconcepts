@@ -39,6 +39,14 @@ function getHandler(mediaSessionMock: any, action: any) {
 	return call?.[1];
 }
 
+async function triggerPlay(player: HTMLMediaElement, mediaSessionMock: any) {
+	renderHook(() => useMediaSession({ playerRef: player, enabled: true }));
+	const play = getHandler(mediaSessionMock, "play");
+	await act(async () => {
+		await play();
+	});
+}
+
 let visibilityState = "visible";
 Object.defineProperty(document, "visibilityState", {
 	get: () => visibilityState,
@@ -181,11 +189,7 @@ describe("useMediaSession", () => {
 	describe("play handler / safePlay", () => {
 		it("plays the media element", async () => {
 			const player = createFakePlayer();
-			renderHook(() => useMediaSession({ playerRef: player, enabled: true }));
-			const play: any = getHandler(mediaSessionMock, "play");
-			await act(async () => {
-				await play();
-			});
+			await triggerPlay(player, mediaSessionMock);
 			expect(player.play).toHaveBeenCalled();
 			expect(player.load).not.toHaveBeenCalled();
 		});
@@ -194,11 +198,7 @@ describe("useMediaSession", () => {
 			const player = createFakePlayer({
 				networkState: HTMLMediaElement.NETWORK_NO_SOURCE,
 			});
-			renderHook(() => useMediaSession({ playerRef: player, enabled: true }));
-			const play: any = getHandler(mediaSessionMock, "play");
-			await act(async () => {
-				await play();
-			});
+			await triggerPlay(player, mediaSessionMock);
 			expect(player.load).toHaveBeenCalled();
 			expect(player.play).toHaveBeenCalled();
 		});
@@ -211,11 +211,7 @@ describe("useMediaSession", () => {
 			asMock(player.play)
 				.mockRejectedValueOnce(notSupported)
 				.mockResolvedValueOnce(undefined);
-			renderHook(() => useMediaSession({ playerRef: player, enabled: true }));
-			const play: any = getHandler(mediaSessionMock, "play");
-			await act(async () => {
-				await play();
-			});
+			await triggerPlay(player, mediaSessionMock);
 			expect(player.load).toHaveBeenCalledTimes(1);
 			expect(player.play).toHaveBeenCalledTimes(2);
 			expect(structuredLogger.error).toHaveBeenCalledWith(
@@ -233,11 +229,7 @@ describe("useMediaSession", () => {
 			asMock(player.play)
 				.mockRejectedValueOnce(aborted)
 				.mockRejectedValueOnce(retryError);
-			renderHook(() => useMediaSession({ playerRef: player, enabled: true }));
-			const play: any = getHandler(mediaSessionMock, "play");
-			await act(async () => {
-				await play();
-			});
+			await triggerPlay(player, mediaSessionMock);
 			expect(structuredLogger.error).toHaveBeenCalledWith(
 				"[MediaSession] Retry play failed:",
 				retryError,
@@ -247,11 +239,7 @@ describe("useMediaSession", () => {
 		it("does not retry for unrelated play errors", async () => {
 			const player = createFakePlayer();
 			asMock(player.play).mockRejectedValueOnce(new Error("network down"));
-			renderHook(() => useMediaSession({ playerRef: player, enabled: true }));
-			const play: any = getHandler(mediaSessionMock, "play");
-			await act(async () => {
-				await play();
-			});
+			await triggerPlay(player, mediaSessionMock);
 			expect(player.load).not.toHaveBeenCalled();
 			expect(player.play).toHaveBeenCalledTimes(1);
 		});
@@ -518,7 +506,9 @@ describe("useMediaSession", () => {
 	});
 
 	describe("visibility change recovery", () => {
-		it("resumes playback if it was interrupted while the tab was hidden", () => {
+		it.each([
+			100, 150,
+		])("resumes interrupted playback after returning to a visible tab (%i ms)", (delay) => {
 			jest.useFakeTimers();
 			const player = createFakePlayer({ paused: false });
 			renderHook(() => useMediaSession({ playerRef: player, enabled: true }));
@@ -535,7 +525,7 @@ describe("useMediaSession", () => {
 			});
 
 			act(() => {
-				jest.advanceTimersByTime(100);
+				jest.advanceTimersByTime(delay);
 			});
 
 			expect(player.play).toHaveBeenCalled();
@@ -641,26 +631,6 @@ describe("useMediaSession", () => {
 			expect(structuredLogger.debug).toHaveBeenCalledWith(
 				"[MediaSession] Waiting for data",
 			);
-		});
-
-		it("attempts to resume playback after returning to a visible tab", () => {
-			jest.useFakeTimers();
-			const player = createFakePlayer({ paused: false });
-			renderHook(() => useMediaSession({ playerRef: player, enabled: true }));
-
-			visibilityState = "hidden";
-			act(() => {
-				document.dispatchEvent(new Event("visibilitychange"));
-			});
-			setMediaProperty(player, "paused", true);
-			visibilityState = "visible";
-			act(() => {
-				document.dispatchEvent(new Event("visibilitychange"));
-				jest.advanceTimersByTime(150);
-			});
-
-			expect(player.play).toHaveBeenCalled();
-			jest.useRealTimers();
 		});
 
 		it("clears pending pause timeouts when the hook unmounts", () => {

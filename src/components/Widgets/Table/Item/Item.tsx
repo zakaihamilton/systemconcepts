@@ -2,6 +2,7 @@ import { useStyles } from "@util/browser/styles";
 import Tooltip from "@widgets/Tooltip";
 import clsx from "clsx";
 import { memo } from "react";
+import { getTableColumnData } from "../columnData";
 import styles from "./Item.module.css";
 
 // Performance optimization: Custom comparator to handle 'style' prop stability.
@@ -40,61 +41,48 @@ function ItemWidget({
 	rowClick,
 	item,
 	index,
-	style,
-	renderColumn,
-	alignItems,
-	justifyContent,
-	...props
+	style: itemStyle,
+	renderColumn: renderItemColumn,
+	alignItems: itemAlignItems,
+	justifyContent: itemJustifyContent,
+	...itemProps
 }: any) {
 	const cells = (columns || []).filter(Boolean).map((column: any) => {
-		const {
-			id: columnId,
-			dir,
-			align,
-			padding = true,
-			viewModes = {},
-			onSelectable,
-			ellipsis,
-			selected,
-			onClick,
-			style,
-		} = column;
-
-		// Use renderColumn if provided, otherwise fall back to direct property access
-		const value = renderColumn ? renderColumn(columnId, item) : item[columnId];
-
-		const {
-			className: viewModeClassName = "",
-			selectedClassName = "",
-			style: viewModeStyle = {},
-			...viewModeProps
-		} = viewModes[viewMode] || {};
-		const isSelected = selected && selected(item);
+		const columnData = getTableColumnData(
+			column,
+			item,
+			viewMode,
+			renderItemColumn,
+		);
 		return (
 			<div
-				dir={dir}
-				style={{ ...style, ...viewModeStyle }}
-				onClick={onClick ? () => onClick(item) : undefined}
+				dir={columnData.dir}
+				style={{ ...columnData.columnStyle, ...columnData.viewModeStyle }}
+				onClick={
+					columnData.onClick ? () => columnData.onClick(item) : undefined
+				}
 				className={clsx(
 					styles.cell,
-					padding && styles.padding,
-					onSelectable && onSelectable(item) && styles.selectable,
-					isSelected && styles.selected,
-					isSelected && selectedClassName,
-					ellipsis && styles.ellipsis,
-					!align && styles.defaultAlign,
-					viewModeClassName,
+					columnData.padding && styles.padding,
+					columnData.onSelectable &&
+						columnData.onSelectable(item) &&
+						styles.selectable,
+					columnData.isSelected && styles.selected,
+					columnData.isSelected && columnData.selectedClassName,
+					columnData.ellipsis && styles.ellipsis,
+					!columnData.align && styles.defaultAlign,
+					columnData.viewModeClassName,
 					styles[viewMode],
 				)}
-				key={columnId}
-				{...viewModeProps}
+				key={columnData.columnId}
+				{...columnData.viewModeProps}
 			>
-				{!!ellipsis && (
-					<Tooltip title={item[ellipsis]}>
-						<div className={styles.ellipsisText}>{value}</div>
+				{!!columnData.ellipsis && (
+					<Tooltip title={item[columnData.ellipsis]}>
+						<div className={styles.ellipsisText}>{columnData.value}</div>
 					</Tooltip>
 				)}
-				{!ellipsis && value}
+				{!columnData.ellipsis && columnData.value}
 			</div>
 		);
 	});
@@ -109,19 +97,19 @@ function ItemWidget({
 		even: index % 2 === 0,
 	});
 	const layoutStyle = {
-		...(alignItems && { alignItems }),
-		...(justifyContent && { justifyContent }),
+		...(itemAlignItems && { alignItems: itemAlignItems }),
+		...(itemJustifyContent && { justifyContent: itemJustifyContent }),
 	};
 	return (
 		<div
 			className={styles.root}
-			style={{ ...style, "--group-color": item.color }}
+			style={{ ...itemStyle, "--group-color": item.color }}
 		>
 			<div
 				className={classes + " " + className}
 				style={layoutStyle}
 				{...(rowClick && { onClick })}
-				{...props}
+				{...itemProps}
 			>
 				{cells}
 			</div>

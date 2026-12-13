@@ -1,1 +1,1 @@
-export { createIcon, default, withIcon } from "./Icon";
+export { createIcon, withIcon } from "./Icon";

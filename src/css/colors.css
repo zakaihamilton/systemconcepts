@@ -99,24 +99,6 @@
 		0 0 0 1px rgba(9, 9, 11, 0.04);
 	--shadow-inner: inset 0 2px 4px 0 rgba(0, 0, 0, 0.04);
 
-	/* Border Radii (more generous & modern) */
-	--radius-sm: 6px;
-	--radius-md: 10px;
-	--radius-lg: 16px;
-	--radius-xl: 24px;
-	--radius-full: 9999px;
-
-	/* Aliases for compatibility */
-	--background-paper: var(--main-background-alternative);
-	--background-default: var(--main-background);
-	--primary-main: var(--primary-color);
-	--secondary-main: var(--secondary-color);
-	--primary-contrast-text: var(--inverse-text-color);
-	--text-primary: var(--text-color);
-	--text-secondary: var(--secondary-color);
-	--divider: var(--border-color);
-	--action-hover: var(--hover-color);
-	--action-selected: var(--selected-color);
 }
 
 [data-theme="dark"] {
@@ -209,14 +191,18 @@
 		0 0 0 1px rgba(255, 255, 255, 0.05);
 	--shadow-inner: inset 0 2px 4px 0 rgba(0, 0, 0, 0.3);
 
-	/* Border Radii */
+}
+
+:root,
+[data-theme="dark"] {
+	/* Shared radii */
 	--radius-sm: 6px;
 	--radius-md: 10px;
 	--radius-lg: 16px;
 	--radius-xl: 24px;
 	--radius-full: 9999px;
 
-	/* Aliases for compatibility */
+	/* Compatibility aliases follow the active theme tokens. */
 	--background-paper: var(--main-background-alternative);
 	--background-default: var(--main-background);
 	--primary-main: var(--primary-color);

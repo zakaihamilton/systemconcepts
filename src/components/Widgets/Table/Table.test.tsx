@@ -219,6 +219,14 @@ const data = [
 	{ id: 3, name: "Gamma", date: "2024-03-01", tagsString: "three" },
 ];
 
+const createRows = (count: number) =>
+	Array.from({ length: count }, (_, i) => ({
+		id: i + 1,
+		name: `Item ${i + 1}`,
+		date: "2024-01-01",
+		tagsString: "",
+	}));
+
 function renderTable(
 	props: Record<string, any> = {},
 	storeOverrides: Record<string, any> = {},
@@ -238,6 +246,22 @@ function renderTable(
 		</ContentSize.Provider>,
 	);
 	return { ...utils, store };
+}
+
+function tableContent(
+	props: Record<string, any>,
+	store: any,
+	size: { width: number; height: number; emPixels?: number } = {
+		width: 1000,
+		height: 800,
+		emPixels: 16,
+	},
+) {
+	return (
+		<ContentSize.Provider value={size}>
+			<TableWidget columns={columns} data={data} store={store} {...props} />
+		</ContentSize.Provider>
+	);
 }
 
 describe("Table Widget", () => {
@@ -435,12 +459,7 @@ describe("Table Widget", () => {
 	});
 
 	it("paginates with navigator and itemsPerPage", () => {
-		const many = Array.from({ length: 25 }, (_, i) => ({
-			id: i + 1,
-			name: `Item ${i + 1}`,
-			date: "2024-01-01",
-			tagsString: "",
-		}));
+		const many = createRows(25);
 		const { store } = renderTable(
 			{ data: many },
 			{ itemsPerPage: 10, offset: 0 },
@@ -459,12 +478,7 @@ describe("Table Widget", () => {
 			name: "custom.txt",
 		});
 		const refresh = jest.fn();
-		const many = Array.from({ length: 12 }, (_, i) => ({
-			id: i + 1,
-			name: `Item ${i + 1}`,
-			date: "2024-01-01",
-			tagsString: "",
-		}));
+		const many = createRows(12);
 		const { store } = renderTable(
 			{
 				data: many,
@@ -540,12 +554,7 @@ describe("Table Widget", () => {
 	});
 
 	it("shows itemsPerPage menu in table mode for large data", () => {
-		const many = Array.from({ length: 12 }, (_, i) => ({
-			id: i + 1,
-			name: `Item ${i + 1}`,
-			date: "2024-01-01",
-			tagsString: "",
-		}));
+		const many = createRows(12);
 		const { store } = renderTable({ data: many }, { viewMode: "table" });
 		const toolbar = asMock(useToolbar).mock.calls.at(-1)[0];
 		const rows = toolbar.items.find((item: any) => item.id === "itemsPerPage");
@@ -578,16 +587,15 @@ describe("Table Widget", () => {
 			scrollOffset: 50,
 		});
 		const { rerender } = render(
-			<ContentSize.Provider value={{ width: 1000, height: 800 }}>
-				<TableWidget
-					columns={columns}
-					data={data}
-					store={store}
-					viewModes={{ list: {} }}
-					loading={false}
-					resetScrollDeps={["initial"]}
-				/>
-			</ContentSize.Provider>,
+			tableContent(
+				{
+					viewModes: { list: {} },
+					loading: false,
+					resetScrollDeps: ["initial"],
+				},
+				store,
+				{ width: 1000, height: 800 },
+			),
 		);
 		act(() => {
 			jest.advanceTimersByTime(50);
@@ -595,16 +603,15 @@ describe("Table Widget", () => {
 		expect(listScrollTo).toHaveBeenCalledWith(50);
 
 		rerender(
-			<ContentSize.Provider value={{ width: 1000, height: 800 }}>
-				<TableWidget
-					columns={columns}
-					data={data}
-					store={store}
-					viewModes={{ list: {} }}
-					loading={false}
-					resetScrollDeps={["filter-a"]}
-				/>
-			</ContentSize.Provider>,
+			tableContent(
+				{
+					viewModes: { list: {} },
+					loading: false,
+					resetScrollDeps: ["filter-a"],
+				},
+				store,
+				{ width: 1000, height: 800 },
+			),
 		);
 		expect(store.state.scrollOffset).toBe(0);
 
@@ -727,26 +734,21 @@ describe("Table Widget", () => {
 		expect(ids).not.toContain("gridOnly");
 	});
 
-	it("restores grid scroll offset after load", () => {
+	it.each([
+		["after load", false],
+		["when loading completes", true],
+	] as const)("restores grid scroll offset %s", (_scenario, startsLoading) => {
 		jest.useFakeTimers();
-		const store = createStore({
-			viewMode: "grid",
-			scrollOffset: 40,
-		});
-		render(
-			<ContentSize.Provider value={{ width: 1000, height: 800, emPixels: 16 }}>
-				<TableWidget
-					columns={columns}
-					data={data}
-					store={store}
-					viewModes={{ grid: {} }}
-					loading={false}
-				/>
-			</ContentSize.Provider>,
+		const store = createStore({ viewMode: "grid", scrollOffset: 40 });
+		const view = render(
+			tableContent({ viewModes: { grid: {} }, loading: startsLoading }, store),
 		);
-		act(() => {
-			jest.advanceTimersByTime(50);
-		});
+		if (startsLoading) {
+			view.rerender(
+				tableContent({ viewModes: { grid: {} }, loading: false }, store),
+			);
+		}
+		act(() => jest.advanceTimersByTime(50));
 		expect(gridScrollTo).toHaveBeenCalledWith({ scrollTop: 40 });
 	});
 
@@ -793,28 +795,16 @@ describe("Table Widget", () => {
 	it("resets grid scroll when resetScrollDeps change", () => {
 		const store = createStore({ viewMode: "grid", scrollOffset: 40 });
 		const { rerender } = render(
-			<ContentSize.Provider value={{ width: 1000, height: 800, emPixels: 16 }}>
-				<TableWidget
-					columns={columns}
-					data={data}
-					store={store}
-					viewModes={{ grid: {} }}
-					loading={false}
-					resetScrollDeps={["a"]}
-				/>
-			</ContentSize.Provider>,
+			tableContent(
+				{ viewModes: { grid: {} }, loading: false, resetScrollDeps: ["a"] },
+				store,
+			),
 		);
 		rerender(
-			<ContentSize.Provider value={{ width: 1000, height: 800, emPixels: 16 }}>
-				<TableWidget
-					columns={columns}
-					data={data}
-					store={store}
-					viewModes={{ grid: {} }}
-					loading={false}
-					resetScrollDeps={["b"]}
-				/>
-			</ContentSize.Provider>,
+			tableContent(
+				{ viewModes: { grid: {} }, loading: false, resetScrollDeps: ["b"] },
+				store,
+			),
 		);
 		expect(gridScrollTo).toHaveBeenCalledWith({ scrollTop: 0 });
 		expect(store.state.scrollOffset).toBe(0);
@@ -824,12 +814,7 @@ describe("Table Widget", () => {
 		asMock(useDeviceType).mockReturnValue("phone");
 		renderTable(
 			{
-				data: Array.from({ length: 12 }, (_, i) => ({
-					id: i + 1,
-					name: `Item ${i + 1}`,
-					date: "2024-01-01",
-					tagsString: "",
-				})),
+				data: createRows(12),
 				viewModes: { table: null, list: {} },
 				showSort: false,
 				onImport: jest.fn(),
@@ -884,12 +869,7 @@ describe("Table Widget", () => {
 
 	it("shows phone sort and rows-per-page menus in list and table modes", () => {
 		asMock(useDeviceType).mockReturnValue("phone");
-		const longData = Array.from({ length: 12 }, (_, i) => ({
-			id: i + 1,
-			name: `Item ${i + 1}`,
-			date: "2024-01-01",
-			tagsString: "",
-		}));
+		const longData = createRows(12);
 		renderTable(
 			{
 				data: longData,
@@ -911,36 +891,5 @@ describe("Table Widget", () => {
 		);
 		toolbar = asMock(useToolbar).mock.calls.at(-1)[0];
 		expect(toolbar.items.map((item: any) => item.id)).toContain("itemsPerPage");
-	});
-
-	it("restores scroll on grid when loading completes", () => {
-		jest.useFakeTimers();
-		const store = createStore({ viewMode: "grid", scrollOffset: 40 });
-		const { rerender } = render(
-			<ContentSize.Provider value={{ width: 1000, height: 800, emPixels: 16 }}>
-				<TableWidget
-					columns={columns}
-					data={data}
-					store={store}
-					viewModes={{ grid: {} }}
-					loading={true}
-				/>
-			</ContentSize.Provider>,
-		);
-		rerender(
-			<ContentSize.Provider value={{ width: 1000, height: 800, emPixels: 16 }}>
-				<TableWidget
-					columns={columns}
-					data={data}
-					store={store}
-					viewModes={{ grid: {} }}
-					loading={false}
-				/>
-			</ContentSize.Provider>,
-		);
-		act(() => {
-			jest.advanceTimersByTime(50);
-		});
-		expect(gridScrollTo).toHaveBeenCalledWith({ scrollTop: 40 });
 	});
 });

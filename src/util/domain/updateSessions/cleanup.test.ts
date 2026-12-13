@@ -7,14 +7,9 @@ jest.mock("@sync/sync", () => ({
 	addSyncLog: jest.fn(),
 }));
 
-jest.mock("@util/api/logger", () => ({
-	logger: {
-		debug: jest.fn(),
-		error: jest.fn(),
-		info: jest.fn(),
-		warn: jest.fn(),
-	},
-}));
+jest.mock("@util/api/logger", () =>
+	require("@util/api/testApiMocks").createApiLoggerMock(),
+);
 
 jest.mock("@util/storage/storage", () => ({
 	deleteFile: jest.fn(),

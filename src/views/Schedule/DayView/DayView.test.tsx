@@ -6,6 +6,7 @@ import { getDateString } from "@util/data/date";
 import { useDirection } from "@util/data/direction";
 import { useDateFormatter } from "@util/data/locale";
 import { useTranslations } from "@util/domain/translations";
+import { createStore, createToolbarHelpers } from "../scheduleTestHelpers";
 import DayView from "./DayView";
 
 let swipeHandlers: Record<string, any> = {};
@@ -58,27 +59,8 @@ jest.mock(
 		),
 );
 
-function createStore(initial: Record<string, any> = {}) {
-	const state: Record<string, any> = { lastViewMode: null, ...initial };
-	return {
-		useState: jest.fn(() => ({ ...state })),
-		update: jest.fn((fn) => fn(state)),
-		_state: state,
-	};
-}
-
-function getToolbarItem(id: any) {
-	const lastCall = asMock(useToolbar).mock.calls.at(-1)[0];
-	return lastCall.items.find((item: any) => item.id === id);
-}
-
-function getWidgetState(id: any) {
-	return getToolbarItem(id).element.props.state;
-}
-
-function getWidgetItems(id: any) {
-	return getToolbarItem(id).element.props.items;
-}
+const { getToolbarItem, getWidgetState, getWidgetItems } =
+	createToolbarHelpers(useToolbar);
 
 describe("DayView", () => {
 	const translations = {

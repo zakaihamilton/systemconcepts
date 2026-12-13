@@ -90,6 +90,14 @@ async function limit(
 		});
 }
 
+function loginErrorResponse(err: any, fallbackStatus: number) {
+	structuredLogger.error("login error: ", err);
+	return NextResponse.json(
+		{ err: getSafeError(err) },
+		{ status: err === "RATE_LIMIT_EXCEEDED" ? 429 : fallbackStatus },
+	);
+}
+
 export async function POST(request: any) {
 	let body;
 	try {
@@ -151,11 +159,7 @@ export async function POST(request: any) {
 			setSessionCookies(response, session, user);
 			return response;
 		} catch (err: any) {
-			structuredLogger.error("login error: ", err);
-			return NextResponse.json(
-				{ err: getSafeError(err) },
-				{ status: err === "RATE_LIMIT_EXCEEDED" ? 429 : 400 },
-			);
+			return loginErrorResponse(err, 400);
 		}
 	} else if (action === "password-change") {
 		try {
@@ -180,14 +184,7 @@ export async function POST(request: any) {
 			setSessionCookies(response, session, updatedUser);
 			return response;
 		} catch (err: any) {
-			structuredLogger.error("login error: ", err);
-			return NextResponse.json(
-				{ err: getSafeError(err) },
-				{
-					status:
-						err === "RATE_LIMIT_EXCEEDED" ? 429 : getAuthErrorStatus(err, 400),
-				},
-			);
+			return loginErrorResponse(err, getAuthErrorStatus(err, 400));
 		}
 	} else if (action === "register") {
 		try {
@@ -209,11 +206,7 @@ export async function POST(request: any) {
 			setSessionCookies(response, session, user);
 			return response;
 		} catch (err: any) {
-			structuredLogger.error("login error: ", err);
-			return NextResponse.json(
-				{ err: getSafeError(err) },
-				{ status: err === "RATE_LIMIT_EXCEEDED" ? 429 : 400 },
-			);
+			return loginErrorResponse(err, 400);
 		}
 	} else if (action === "login") {
 		try {
@@ -230,11 +223,7 @@ export async function POST(request: any) {
 			setSessionCookies(response, session, user);
 			return response;
 		} catch (err: any) {
-			structuredLogger.error("login error: ", err);
-			return NextResponse.json(
-				{ err: getSafeError(err) },
-				{ status: err === "RATE_LIMIT_EXCEEDED" ? 429 : 401 },
-			);
+			return loginErrorResponse(err, 401);
 		}
 	}
 	return NextResponse.json({ err: "INVALID_ACTION" }, { status: 400 });

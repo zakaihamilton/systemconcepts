@@ -27,6 +27,47 @@ jest.mock("@util/api/logger", () => ({
 
 const LOCAL_PATH = "local/personal";
 
+function mockSessionListing(
+	filePaths: string[],
+	additionalExistingPaths: string[] = [],
+) {
+	const existingPaths = new Set([
+		"personal/metadata/sessions",
+		...additionalExistingPaths,
+	]);
+	asMock(storage.exists).mockImplementation(async (path: any) =>
+		existingPaths.has(path),
+	);
+	asMock(storage.getRecursiveList).mockResolvedValue(
+		filePaths.map((filePath) => ({
+			type: "file",
+			name: filePath.split("/").at(-1),
+			path: filePath,
+		})),
+	);
+}
+
+function mockSessionFile(filePath: string, content?: string) {
+	mockSessionListing([filePath]);
+	const sessionRelativePath = filePath.slice(
+		filePath.indexOf("metadata/sessions/") + "metadata/sessions/".length,
+	);
+	asMock(storage.readFiles).mockResolvedValue(
+		content === undefined
+			? {}
+			: { [`/metadata/sessions/${sessionRelativePath}`]: content },
+	);
+}
+
+function mockCompletedMigrationState() {
+	asMock(storage.exists).mockImplementation(
+		async (path: any) => path === "/local/personal/migration.json",
+	);
+	asMock(storage.readFile).mockResolvedValue(
+		JSON.stringify({ complete: true, migrated: {}, files: [] }),
+	);
+}
+
 describe("migrateFromMongoDB", () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
@@ -135,17 +176,7 @@ describe("migrateFromMongoDB", () => {
 	});
 
 	it("keeps waiting for upload when marked complete locally with local files still pending", async () => {
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			if (path === "/local/personal/migration.json") return true;
-			return false;
-		});
-		asMock(storage.readFile).mockResolvedValue(
-			JSON.stringify({
-				complete: true,
-				migrated: {},
-				files: [],
-			}),
-		);
+		mockCompletedMigrationState();
 		asMock(storage.getRecursiveList).mockResolvedValue([
 			{ name: "a.json", path: "/local/personal/a.json" },
 		]);
@@ -160,14 +191,8 @@ describe("migrateFromMongoDB", () => {
 		});
 	});
 
-	it("skips remote verification and reports complete when read-only and locally complete", async () => {
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			if (path === "/local/personal/migration.json") return true;
-			return false;
-		});
-		asMock(storage.readFile).mockResolvedValue(
-			JSON.stringify({ complete: true, migrated: {}, files: [] }),
-		);
+	it("skips remote verification when uploads are disabled and migration is complete", async () => {
+		mockCompletedMigrationState();
 
 		const result = await migrateFromMongoDB("user-1", [], LOCAL_PATH, false);
 
@@ -181,13 +206,7 @@ describe("migrateFromMongoDB", () => {
 	});
 
 	it("reports complete immediately when remote confirms completion", async () => {
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			if (path === "/local/personal/migration.json") return true;
-			return false;
-		});
-		asMock(storage.readFile).mockResolvedValue(
-			JSON.stringify({ complete: true, migrated: {}, files: [] }),
-		);
+		mockCompletedMigrationState();
 
 		const result = await migrateFromMongoDB(
 			"user-1",
@@ -206,16 +225,7 @@ describe("migrateFromMongoDB", () => {
 
 	it("migrates split-group files into year bundles and writes the local manifest", async () => {
 		const filePath = "/personal/metadata/sessions/Split/2024/a.json";
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			if (path === "personal/metadata/sessions") return true;
-			return false;
-		});
-		asMock(storage.getRecursiveList).mockResolvedValue([
-			{ type: "file", name: "a.json", path: filePath },
-		]);
-		asMock(storage.readFiles).mockResolvedValue({
-			"/metadata/sessions/Split/2024/a.json": JSON.stringify({ title: "A" }),
-		});
+		mockSessionFile(filePath, JSON.stringify({ title: "A" }));
 
 		const result = await migrateFromMongoDB("user-1", [], LOCAL_PATH, true);
 
@@ -232,18 +242,7 @@ describe("migrateFromMongoDB", () => {
 
 	it("migrates bundled-group files into the shared bundle.json", async () => {
 		const filePath = "/personal/metadata/sessions/Bundled/session1.json";
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			if (path === "personal/metadata/sessions") return true;
-			return false;
-		});
-		asMock(storage.getRecursiveList).mockResolvedValue([
-			{ type: "file", name: "session1.json", path: filePath },
-		]);
-		asMock(storage.readFiles).mockResolvedValue({
-			"/metadata/sessions/Bundled/session1.json": JSON.stringify({
-				title: "B",
-			}),
-		});
+		mockSessionFile(filePath, JSON.stringify({ title: "B" }));
 
 		const result = await migrateFromMongoDB("user-1", [], LOCAL_PATH, true);
 
@@ -256,18 +255,7 @@ describe("migrateFromMongoDB", () => {
 
 	it("migrates merged-group files into a per-group manifest, stripping the group prefix", async () => {
 		const filePath = "/personal/metadata/sessions/Merged/session1.json";
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			if (path === "personal/metadata/sessions") return true;
-			return false;
-		});
-		asMock(storage.getRecursiveList).mockResolvedValue([
-			{ type: "file", name: "session1.json", path: filePath },
-		]);
-		asMock(storage.readFiles).mockResolvedValue({
-			"/metadata/sessions/Merged/session1.json": JSON.stringify({
-				title: "M",
-			}),
-		});
+		mockSessionFile(filePath, JSON.stringify({ title: "M" }));
 
 		const result = await migrateFromMongoDB("user-1", [], LOCAL_PATH, true);
 
@@ -280,14 +268,7 @@ describe("migrateFromMongoDB", () => {
 
 	it("skips files whose group no longer exists, without failing the migration", async () => {
 		const filePath = "/personal/metadata/sessions/Unknown/a.json";
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			if (path === "personal/metadata/sessions") return true;
-			return false;
-		});
-		asMock(storage.getRecursiveList).mockResolvedValue([
-			{ type: "file", name: "a.json", path: filePath },
-		]);
-		asMock(storage.readFiles).mockResolvedValue({});
+		mockSessionFile(filePath);
 
 		const result = await migrateFromMongoDB("user-1", [], LOCAL_PATH, true);
 
@@ -297,16 +278,7 @@ describe("migrateFromMongoDB", () => {
 
 	it("skips empty file contents returned from the batch read", async () => {
 		const filePath = "/personal/metadata/sessions/Split/2024/empty.json";
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			if (path === "personal/metadata/sessions") return true;
-			return false;
-		});
-		asMock(storage.getRecursiveList).mockResolvedValue([
-			{ type: "file", name: "empty.json", path: filePath },
-		]);
-		asMock(storage.readFiles).mockResolvedValue({
-			"/metadata/sessions/Split/2024/empty.json": "   ",
-		});
+		mockSessionFile(filePath, "   ");
 
 		const result = await migrateFromMongoDB("user-1", [], LOCAL_PATH, true);
 
@@ -315,13 +287,7 @@ describe("migrateFromMongoDB", () => {
 
 	it("continues without marking migrated when a batch read fails entirely", async () => {
 		const filePath = "/personal/metadata/sessions/Split/2024/a.json";
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			if (path === "personal/metadata/sessions") return true;
-			return false;
-		});
-		asMock(storage.getRecursiveList).mockResolvedValue([
-			{ type: "file", name: "a.json", path: filePath },
-		]);
+		mockSessionFile(filePath);
 		asMock(storage.readFiles).mockRejectedValue(new Error("batch read failed"));
 
 		const result = await migrateFromMongoDB("user-1", [], LOCAL_PATH, true);
@@ -335,13 +301,7 @@ describe("migrateFromMongoDB", () => {
 
 	it("links merged-group files to an existing remote bundle instead of re-migrating them", async () => {
 		const filePath = "/personal/metadata/sessions/Merged/session1.json";
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			if (path === "personal/metadata/sessions") return true;
-			return false;
-		});
-		asMock(storage.getRecursiveList).mockResolvedValue([
-			{ type: "file", name: "session1.json", path: filePath },
-		]);
+		mockSessionFile(filePath);
 
 		const result = await migrateFromMongoDB(
 			"user-1",
@@ -396,17 +356,7 @@ describe("migrateFromMongoDB", () => {
 
 	it("continues when readGroups fails during bundling checks", async () => {
 		asMock(readGroups).mockRejectedValue(new Error("groups unavailable"));
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			if (path === "personal/metadata/sessions") return true;
-			return false;
-		});
-		asMock(storage.getRecursiveList).mockResolvedValue([
-			{
-				type: "file",
-				name: "a.json",
-				path: "/personal/metadata/sessions/Split/2024/a.json",
-			},
-		]);
+		mockSessionListing(["/personal/metadata/sessions/Split/2024/a.json"]);
 		asMock(storage.readFiles).mockResolvedValue({});
 
 		const result = await migrateFromMongoDB("user-1", [], LOCAL_PATH, true);
@@ -449,14 +399,7 @@ describe("migrateFromMongoDB", () => {
 
 	it("merges an existing local manifest when present", async () => {
 		const filePath = "/personal/metadata/sessions/Split/2024/a.json";
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			if (path === "personal/metadata/sessions") return true;
-			if (path === "/local/personal/files.json") return true;
-			return false;
-		});
-		asMock(storage.getRecursiveList).mockResolvedValue([
-			{ type: "file", name: "a.json", path: filePath },
-		]);
+		mockSessionListing([filePath], ["/local/personal/files.json"]);
 		asMock(storage.readFiles).mockResolvedValue({
 			"/metadata/sessions/Split/2024/a.json": JSON.stringify({ title: "A" }),
 		});
@@ -474,13 +417,7 @@ describe("migrateFromMongoDB", () => {
 
 	it("links bundled-group files to an existing remote bundle.json", async () => {
 		const filePath = "/personal/metadata/sessions/Bundled/session1.json";
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			if (path === "personal/metadata/sessions") return true;
-			return false;
-		});
-		asMock(storage.getRecursiveList).mockResolvedValue([
-			{ type: "file", name: "session1.json", path: filePath },
-		]);
+		mockSessionListing([filePath]);
 
 		const result = await migrateFromMongoDB(
 			"user-1",
@@ -581,24 +518,6 @@ describe("migrateFromMongoDB", () => {
 		expect(result.fileCount).toBe(1);
 	});
 
-	it("skips remote verification when migration is complete and uploads are disabled", async () => {
-		const migrationPath = "/local/personal/migration.json";
-		asMock(storage.exists).mockImplementation(
-			async (path: any) => path === migrationPath,
-		);
-		asMock(storage.readFile).mockResolvedValue(
-			JSON.stringify({ complete: true, migrated: {}, files: [] }),
-		);
-
-		const result = await migrateFromMongoDB("user-1", [], LOCAL_PATH, false);
-		expect(result).toEqual({
-			migrated: false,
-			fileCount: 0,
-			manifest: null,
-			deletedKeys: [],
-		});
-	});
-
 	it("restarts from scratch when migration state cannot be parsed", async () => {
 		const migrationPath = "/local/personal/migration.json";
 		asMock(storage.exists).mockImplementation(async (path: any) => {
@@ -618,13 +537,7 @@ describe("migrateFromMongoDB", () => {
 
 	it("links split-group files to an existing remote manifest entry", async () => {
 		const filePath = "/personal/metadata/sessions/Split/2024/a.json";
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			if (path === "personal/metadata/sessions") return true;
-			return false;
-		});
-		asMock(storage.getRecursiveList).mockResolvedValue([
-			{ type: "file", name: "a.json", path: filePath },
-		]);
+		mockSessionListing([filePath]);
 
 		const result = await migrateFromMongoDB(
 			"user-1",
@@ -663,13 +576,7 @@ describe("migrateFromMongoDB", () => {
 
 	it("skips corrupted bundled JSON without failing the batch", async () => {
 		const filePath = "/personal/metadata/sessions/Bundled/session1.json";
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			if (path === "personal/metadata/sessions") return true;
-			return false;
-		});
-		asMock(storage.getRecursiveList).mockResolvedValue([
-			{ type: "file", name: "session1.json", path: filePath },
-		]);
+		mockSessionListing([filePath]);
 		asMock(storage.readFiles).mockResolvedValue({
 			"/metadata/sessions/Bundled/session1.json": "{bad json",
 		});

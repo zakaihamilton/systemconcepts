@@ -1,1 +1,1 @@
-export { Card, CardContent, default } from "./Card";
+export { CardContent, default } from "./Card";

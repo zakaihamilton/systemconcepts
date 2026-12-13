@@ -20,36 +20,24 @@ import {
 	uploadFile,
 	validatePathAccess,
 } from "@util/storage/aws";
+import {
+	testCommonStorageListResults,
+	testDirectoryMetadataFallback,
+	testFileMetadataFromHead,
+	testHandleRequestReadOperations,
+	testMissingMetadataFallbacks,
+	testRepeatedContinuationToken,
+} from "@util/storage/handleRequestReadTests";
 import { EventEmitter } from "events";
 import fs from "fs";
 
-jest.mock("@aws-sdk/client-s3", () => ({
-	S3Client: jest.fn().mockImplementation(() => ({ send: jest.fn() })),
-	GetObjectCommand: jest.fn().mockImplementation((params) => ({
-		commandName: "GetObjectCommand",
-		...params,
-	})),
-	PutObjectCommand: jest.fn().mockImplementation((params) => ({
-		commandName: "PutObjectCommand",
-		...params,
-	})),
-	DeleteObjectCommand: jest.fn().mockImplementation((params) => ({
-		commandName: "DeleteObjectCommand",
-		...params,
-	})),
-	CopyObjectCommand: jest.fn().mockImplementation((params) => ({
-		commandName: "CopyObjectCommand",
-		...params,
-	})),
-	HeadObjectCommand: jest.fn().mockImplementation((params) => ({
-		commandName: "HeadObjectCommand",
-		...params,
-	})),
-	ListObjectsV2Command: jest.fn().mockImplementation((params) => ({
-		commandName: "ListObjectsV2Command",
-		...params,
-	})),
-}));
+jest.mock("@aws-sdk/client-s3", () =>
+	require("@util/storage/testS3Mocks").createS3ClientMock([
+		"PutObjectCommand",
+		"DeleteObjectCommand",
+		"CopyObjectCommand",
+	]),
+);
 jest.mock("@aws-sdk/s3-request-presigner", () => ({
 	getSignedUrl: jest.fn(),
 }));
@@ -65,6 +53,16 @@ jest.mock("fs", () => ({
 
 const originalEnv = process.env;
 let sendMock: any;
+
+function loadFreshS3() {
+	let freshGetS3;
+	let freshLogger;
+	jest.isolateModules(() => {
+		freshGetS3 = require("@util/storage/aws").getS3;
+		freshLogger = require("@util/api/logger").logger;
+	});
+	return { getS3: freshGetS3, logger: freshLogger };
+}
 
 beforeEach(async () => {
 	jest.clearAllMocks();
@@ -96,12 +94,7 @@ describe("getS3", () => {
 		delete process.env.AWS_ID;
 		delete process.env.AWS_SECRET;
 
-		let freshGetS3;
-		let freshLogger;
-		jest.isolateModules(() => {
-			freshGetS3 = require("@util/storage/aws").getS3;
-			freshLogger = require("@util/api/logger").logger;
-		});
+		const { getS3: freshGetS3, logger: freshLogger } = loadFreshS3();
 
 		await freshGetS3({});
 
@@ -113,12 +106,7 @@ describe("getS3", () => {
 	it("logs and continues when the endpoint is an invalid URL", async () => {
 		process.env.AWS_ENDPOINT = "http://";
 
-		let freshGetS3;
-		let freshLogger;
-		jest.isolateModules(() => {
-			freshGetS3 = require("@util/storage/aws").getS3;
-			freshLogger = require("@util/api/logger").logger;
-		});
+		const { getS3: freshGetS3, logger: freshLogger } = loadFreshS3();
 
 		await freshGetS3({});
 
@@ -129,10 +117,7 @@ describe("getS3", () => {
 	});
 
 	it("prepends https:// to bare endpoint hostnames", async () => {
-		let freshGetS3;
-		jest.isolateModules(() => {
-			freshGetS3 = require("@util/storage/aws").getS3;
-		});
+		const { getS3: freshGetS3 } = loadFreshS3();
 
 		await freshGetS3({ endpoint: "example.com" });
 
@@ -341,95 +326,19 @@ describe("copyFile / moveFile / deleteFile", () => {
 });
 
 describe("metadataInfo", () => {
-	it("returns file metadata from HeadObject", async () => {
-		asMock(sendMock).mockResolvedValue({
-			ContentType: "text/plain",
-			ContentLength: 42,
-			LastModified: new Date("2024-01-01"),
-		});
-
-		const result = await metadataInfo({ path: "file.txt" });
-
-		expect(result).toMatchObject({
-			type: "text/plain",
-			name: "file.txt",
-			size: 42,
-		});
-	});
-
-	it("falls back to a directory listing when the head request fails", async () => {
-		asMock(sendMock)
-			.mockRejectedValueOnce(new Error("not found"))
-			.mockResolvedValueOnce({ CommonPrefixes: [{ Prefix: "folder/" }] });
-
-		const result = await metadataInfo({ path: "folder" });
-
-		expect(result).toEqual({
-			type: "application/x-directory",
-			name: "folder",
-		});
-	});
-
-	it("returns null when neither the file nor a folder exists", async () => {
-		asMock(sendMock)
-			.mockRejectedValueOnce(new Error("not found"))
-			.mockResolvedValueOnce({ Contents: [], CommonPrefixes: [] });
-
-		await expect(metadataInfo({ path: "missing" })).resolves.toBe(null);
-	});
-
-	it("returns null when the fallback listing also throws", async () => {
-		asMock(sendMock).mockRejectedValue(new Error("still failing"));
-
-		await expect(metadataInfo({ path: "missing" })).resolves.toBe(null);
-	});
+	testMissingMetadataFallbacks(metadataInfo, () => sendMock);
+	testDirectoryMetadataFallback(metadataInfo, () => sendMock);
+	testFileMetadataFromHead(
+		metadataInfo,
+		() => sendMock,
+		42,
+		new Date("2024-01-01"),
+	);
 });
 
 describe("list", () => {
-	it("collects files and folders, excluding private, across pages", async () => {
-		asMock(sendMock)
-			.mockResolvedValueOnce({
-				CommonPrefixes: [{ Prefix: "sub/" }, { Prefix: "private/" }],
-				Contents: [
-					{
-						Key: "a.txt",
-						ContentType: "text/plain",
-						Size: 10,
-						LastModified: new Date("2024-01-01"),
-					},
-				],
-				NextContinuationToken: "token-1",
-			})
-			.mockResolvedValueOnce({
-				Contents: [{ Key: "b.txt", Size: 5 }],
-			});
-
-		const items = await list({ path: "root" });
-
-		expect(items.map((item) => item.name)).toEqual(["sub", "a.txt", "b.txt"]);
-	});
-
-	it("skips content entries without a resolvable name", async () => {
-		asMock(sendMock).mockResolvedValue({
-			Contents: [{ Key: "root/", Size: 0 }],
-		});
-
-		const items = await list({ path: "root" });
-
-		expect(items).toEqual([]);
-	});
-
-	it("stops when a continuation token repeats", async () => {
-		asMock(sendMock).mockResolvedValue({
-			Contents: [{ Key: "a.txt", Size: 1 }],
-			NextContinuationToken: "same-token",
-		});
-
-		await list({ path: "root" });
-
-		// First page (no token) + second page (token once). Third would repeat.
-		expect(sendMock).toHaveBeenCalledTimes(2);
-	});
+	testCommonStorageListResults(list, () => sendMock);
+	testRepeatedContinuationToken(list, () => sendMock, "stop");
 
 	it("includes child directory counts when requested", async () => {
 		asMock(sendMock)
@@ -472,64 +381,7 @@ describe("list", () => {
 });
 
 describe("handleRequest", () => {
-	it("validates the resolved path before dispatching", async () => {
-		await expect(
-			handleRequest({ req: { method: "GET", query: {} }, path: "../secret" }),
-		).rejects.toThrow("ACCESS_DENIED");
-	});
-
-	it("returns exists metadata for GET requests", async () => {
-		asMock(sendMock).mockResolvedValue({
-			ContentType: "text/plain",
-			ContentLength: 3,
-			LastModified: new Date("2024-01-01"),
-		});
-
-		const result = await handleRequest({
-			req: { method: "GET", query: { exists: "true" } },
-			path: "file.txt",
-		});
-
-		expect(result).toMatchObject({ type: "file", name: "file.txt" });
-	});
-
-	it("returns an empty object for exists checks on missing files", async () => {
-		asMock(sendMock).mockRejectedValue(new Error("not found"));
-
-		const result = await handleRequest({
-			req: { method: "GET", query: { exists: "true" } },
-			path: "missing.txt",
-		});
-
-		expect(result).toEqual({});
-	});
-
-	it("lists a directory for type=dir GET requests", async () => {
-		asMock(sendMock).mockResolvedValue({
-			CommonPrefixes: [{ Prefix: "sub/" }],
-			Contents: [],
-		});
-
-		const result = await handleRequest({
-			req: { method: "GET", query: { type: "dir" } },
-			path: "root",
-		});
-
-		expect(result).toEqual([{ type: "dir", name: "sub" }]);
-	});
-
-	it("downloads file content for plain GET requests", async () => {
-		asMock(sendMock).mockResolvedValue({
-			Body: { transformToString: jest.fn().mockResolvedValue("contents") },
-		});
-
-		const result = await handleRequest({
-			req: { method: "GET", query: {} },
-			path: "file.txt",
-		});
-
-		expect(result).toBe("contents");
-	});
+	testHandleRequestReadOperations(handleRequest, () => sendMock);
 
 	it("returns an empty string when the object is missing (NoSuchKey)", async () => {
 		asMock(sendMock).mockRejectedValue({ name: "NoSuchKey" });
@@ -617,22 +469,6 @@ describe("handleRequest", () => {
 		expect(DeleteObjectCommand).toHaveBeenCalledWith(
 			expect.objectContaining({ Key: "file.txt" }),
 		);
-	});
-
-	it("reads the path from request headers when not explicitly provided", async () => {
-		asMock(sendMock).mockResolvedValue({
-			Body: { transformToString: jest.fn().mockResolvedValue("via-header") },
-		});
-
-		const result = await handleRequest({
-			req: {
-				method: "GET",
-				query: {},
-				headers: { path: encodeURIComponent("header.txt") },
-			},
-		});
-
-		expect(result).toBe("via-header");
 	});
 
 	it("lists directories with counts when the counts header is set", async () => {

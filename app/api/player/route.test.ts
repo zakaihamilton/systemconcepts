@@ -68,6 +68,42 @@ function request(
 	};
 }
 
+async function expectAwsImageDownload(response: any) {
+	expect(await response.json()).toMatchObject({
+		path: "https://aws.example/download",
+		downloadUrl: "https://aws.example/download",
+		transcriptionUrl: null,
+	});
+	expect(getWasabi).not.toHaveBeenCalled();
+	expect(getSignedUrl).not.toHaveBeenCalled();
+	const expectedDownload = {
+		path: "sessions/will/2026/2026-06-30 Beastly.png",
+		expiresIn: 10800,
+	};
+	expect(getAwsDownloadUrl).toHaveBeenNthCalledWith(1, {
+		...expectedDownload,
+		responseContentDisposition: "inline",
+	});
+	expect(getAwsDownloadUrl).toHaveBeenNthCalledWith(2, {
+		...expectedDownload,
+		responseContentDisposition: 'attachment; filename="2026-06-30 Beastly.png"',
+	});
+}
+
+function mockAmericanSessionTranscript(metadataPathSuffix: string) {
+	asMock(getSessions).mockResolvedValue([
+		{
+			group: "american",
+			year: "2024",
+			id: "2024-08-26 The Serpents",
+			transcriptPath: "/aws/sessions/american/2024/2024-08-26 The Serpents.txt",
+		},
+	]);
+	asMock(awsMetadataInfo).mockImplementation(async ({ path }: any) =>
+		path.endsWith(metadataPathSuffix) ? { type: "text/plain" } : null,
+	);
+}
+
 describe("/api/player transcript URLs", () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
@@ -85,18 +121,7 @@ describe("/api/player transcript URLs", () => {
 	});
 
 	it("signs an explicit transcript against AWS while media stays on Wasabi", async () => {
-		asMock(getSessions).mockResolvedValue([
-			{
-				group: "american",
-				year: "2024",
-				id: "2024-08-26 The Serpents",
-				transcriptPath:
-					"/aws/sessions/american/2024/2024-08-26 The Serpents.txt",
-			},
-		]);
-		asMock(awsMetadataInfo).mockImplementation(async ({ path }: any) =>
-			path.endsWith("The Serpents.txt") ? { type: "text/plain" } : null,
-		);
+		mockAmericanSessionTranscript("The Serpents.txt");
 
 		const response = await GET(request());
 
@@ -194,26 +219,9 @@ describe("/api/player transcript URLs", () => {
 			request("wasabi/will/2026/2026-06-30 Beastly.png"),
 		);
 
-		expect(await response.json()).toMatchObject({
-			path: "https://aws.example/download",
-			downloadUrl: "https://aws.example/download",
-			transcriptionUrl: null,
-		});
-		expect(getWasabi).not.toHaveBeenCalled();
-		expect(getSignedUrl).not.toHaveBeenCalled();
+		await expectAwsImageDownload(response);
 		expect(awsMetadataInfo).toHaveBeenCalledWith({
 			path: "sessions/will/2026/2026-06-30 Beastly.png",
-		});
-		expect(getAwsDownloadUrl).toHaveBeenNthCalledWith(1, {
-			path: "sessions/will/2026/2026-06-30 Beastly.png",
-			expiresIn: 10800,
-			responseContentDisposition: "inline",
-		});
-		expect(getAwsDownloadUrl).toHaveBeenNthCalledWith(2, {
-			path: "sessions/will/2026/2026-06-30 Beastly.png",
-			expiresIn: 10800,
-			responseContentDisposition:
-				'attachment; filename="2026-06-30 Beastly.png"',
 		});
 	});
 
@@ -224,24 +232,7 @@ describe("/api/player transcript URLs", () => {
 			request("/aws/sessions/will/2026/2026-06-30 Beastly.png"),
 		);
 
-		expect(await response.json()).toMatchObject({
-			path: "https://aws.example/download",
-			downloadUrl: "https://aws.example/download",
-			transcriptionUrl: null,
-		});
-		expect(getWasabi).not.toHaveBeenCalled();
-		expect(getSignedUrl).not.toHaveBeenCalled();
-		expect(getAwsDownloadUrl).toHaveBeenNthCalledWith(1, {
-			path: "sessions/will/2026/2026-06-30 Beastly.png",
-			expiresIn: 10800,
-			responseContentDisposition: "inline",
-		});
-		expect(getAwsDownloadUrl).toHaveBeenNthCalledWith(2, {
-			path: "sessions/will/2026/2026-06-30 Beastly.png",
-			expiresIn: 10800,
-			responseContentDisposition:
-				'attachment; filename="2026-06-30 Beastly.png"',
-		});
+		await expectAwsImageDownload(response);
 	});
 
 	it("returns subtitles when a matching VTT exists on AWS", async () => {
@@ -259,18 +250,7 @@ describe("/api/player transcript URLs", () => {
 	});
 
 	it("strips resolution suffixes when resolving transcript metadata", async () => {
-		asMock(getSessions).mockResolvedValue([
-			{
-				group: "american",
-				year: "2024",
-				id: "2024-08-26 The Serpents",
-				transcriptPath:
-					"/aws/sessions/american/2024/2024-08-26 The Serpents.txt",
-			},
-		]);
-		asMock(awsMetadataInfo).mockImplementation(async ({ path }: any) =>
-			path.endsWith(".txt") ? { type: "text/plain" } : null,
-		);
+		mockAmericanSessionTranscript(".txt");
 		await GET(
 			request("sessions/american/2024/2024-08-26 The Serpents_1280x720.mp4"),
 		);

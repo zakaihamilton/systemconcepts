@@ -8,57 +8,31 @@ import {
 	SYNC_BASE_PATH,
 } from "../constants";
 import { addSyncLog } from "../logs";
+import { normalizeManifestEntries } from "../manifestNormalization";
 import { readFileIfExists } from "../storageReads";
 import type { Manifest } from "../types";
-
-/**
- * Normalize a file path to ensure it starts with a leading slash
- */
-function normalizePath(path: any) {
-	if (!path) return path;
-	return path.startsWith("/") ? path : "/" + path;
-}
 
 /**
  * Normalize and deduplicate manifest entries
  * Ensures all paths have leading slashes and removes duplicates (keeping highest version)
  */
 function normalizeManifest(manifest: any): Manifest {
-	if (!manifest || !Array.isArray(manifest)) return [];
-
-	const pathMap = new Map<any, any>();
-
-	for (const entry of manifest) {
-		if (!entry.path || entry.path === "loadedFromManifest") {
-			if (entry.path === "loadedFromManifest") {
-				structuredLogger.debug(
-					"[Sync] Filtering internal flag from manifest entries",
-				);
-			} else {
-				structuredLogger.warn(
-					"[Sync] Skipping invalid manifest entry (missing path):",
-					JSON.stringify(entry),
-				);
-			}
-			continue;
+	return normalizeManifestEntries(manifest, (entry) => {
+		if (entry.path === "loadedFromManifest") {
+			structuredLogger.debug(
+				"[Sync] Filtering internal flag from manifest entries",
+			);
+			return true;
 		}
-		const normalizedPath = normalizePath(entry.path);
-		const normalizedEntry = { ...entry, path: normalizedPath };
-		const version = parseInt(entry.version) || 0;
-
-		if (pathMap.has(normalizedPath)) {
-			// Keep the entry with higher version
-			const existing = pathMap.get(normalizedPath);
-			const existingVersion = parseInt(existing.version) || 0;
-			if (version > existingVersion) {
-				pathMap.set(normalizedPath, normalizedEntry);
-			}
-		} else {
-			pathMap.set(normalizedPath, normalizedEntry);
+		if (!entry.path) {
+			structuredLogger.warn(
+				"[Sync] Skipping invalid manifest entry (missing path):",
+				JSON.stringify(entry),
+			);
+			return true;
 		}
-	}
-
-	return Array.from(pathMap.values()) as Manifest;
+		return false;
+	}) as Manifest;
 }
 
 /**

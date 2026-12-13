@@ -4,12 +4,10 @@ import ChevronRightIcon from "@icons/svg/ChevronRight.svg";
 import { useDeviceType } from "@util/browser/styles";
 import {
 	addDate,
-	getMonthNames,
 	getMonthViewStart,
 	getNumberOfWeeksInMonth,
 	getWeekOfMonth,
 	getWeekViewStart,
-	getYearNames,
 	setWeekOfMonth,
 } from "@util/data/date";
 import { useDirection } from "@util/data/direction";
@@ -18,7 +16,13 @@ import { useTranslations } from "@util/domain/translations";
 import Input from "@widgets/Input";
 import clsx from "clsx";
 import { useState } from "react";
+import {
+	getScheduleMonthItems,
+	getScheduleYearItems,
+	getScheduleYearRange,
+} from "../calendarOptions";
 import { getWeekDayProps, getYearState } from "../calendarState";
+import DateSelect from "../DateSelect";
 import { getScheduleNavigationItems } from "../navigationItems";
 import DayHeader from "./DayHeader";
 import Week from "./Week";
@@ -118,18 +122,10 @@ export default function WeekView({
 			});
 		},
 	];
-	const monthItems = getMonthNames(month, monthFormatter).map((name, index) => {
-		return {
-			id: index + 1,
-			name,
-		};
-	});
+	const monthItems = getScheduleMonthItems(month, monthFormatter);
 	const monthWidget = (
-		<Input
-			select={true}
+		<DateSelect
 			label={translations.MONTH}
-			helperText=""
-			fullWidth={false}
 			items={monthItems}
 			state={monthState}
 			className={clsx(styles.monthInput, isPhone && styles.monthInputPhone)}
@@ -137,29 +133,16 @@ export default function WeekView({
 	);
 
 	const yearState = getYearState(date, month.getFullYear(), store);
-	const currentYear = month.getFullYear();
-	const yearStart = 2015;
-	let yearEnd = new Date().getFullYear() + 2;
-	if (yearEnd < yearStart) {
-		yearEnd = yearStart + 1;
-	}
-	if (currentYear > yearEnd) {
-		yearEnd = currentYear;
-	}
-	const yearItems = getYearNames(month, yearFormatter, yearStart, yearEnd).map(
-		(name, index) => {
-			return {
-				id: yearStart + index,
-				name,
-			};
-		},
+	const { yearStart, yearEnd } = getScheduleYearRange(month.getFullYear());
+	const yearItems = getScheduleYearItems(
+		month,
+		yearFormatter,
+		yearStart,
+		yearEnd,
 	);
 	const yearWidget = (
-		<Input
-			select={true}
+		<DateSelect
 			label={translations.YEAR}
-			helperText=""
-			fullWidth={false}
 			items={yearItems}
 			state={yearState}
 			className={styles.yearInput}

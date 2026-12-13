@@ -8,19 +8,11 @@ import {
 } from "./libraryCounter";
 import { SyncActiveStore } from "./syncState";
 
-jest.mock("@util/storage/storage", () => ({
-	__esModule: true,
-	default: {
-		readFile: jest.fn(),
-		createFolderPath: jest.fn(),
-		writeFile: jest.fn(),
-	},
-}));
+jest.mock("@util/storage/storage", () =>
+	require("./syncTestMocks").createStorageMock(),
+);
 
-jest.mock("js-cookie", () => ({
-	__esModule: true,
-	default: { get: jest.fn() },
-}));
+jest.mock("js-cookie", () => require("./syncTestMocks").createCookieMock());
 
 describe("readLibraryCounter", () => {
 	beforeEach(() => {

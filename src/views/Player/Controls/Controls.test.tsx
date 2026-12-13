@@ -29,6 +29,23 @@ jest.mock("../Button", () => ({ name, onClick, icon }: any) => (
 	</button>
 ));
 
+const setupProgressSlider = () => {
+	const slider = screen.getByRole("slider");
+	slider.getBoundingClientRect = () => ({
+		x: 0,
+		y: 0,
+		left: 0,
+		top: 0,
+		right: 100,
+		bottom: 10,
+		width: 100,
+		height: 10,
+		toJSON: () => ({}),
+	});
+	Object.defineProperty(slider, "clientWidth", { value: 100 });
+	return slider;
+};
+
 describe("Controls Component", () => {
 	let mockPlayer: any;
 	let eventListeners: any;
@@ -227,19 +244,7 @@ describe("Controls Component", () => {
 
 	it("supports mouse drag seeking on the progress bar", () => {
 		render(<Controls show playerRef={mockPlayer} />);
-		const slider = screen.getByRole("slider");
-		slider.getBoundingClientRect = () => ({
-			x: 0,
-			y: 0,
-			left: 0,
-			top: 0,
-			right: 100,
-			bottom: 10,
-			width: 100,
-			height: 10,
-			toJSON: () => ({}),
-		});
-		Object.defineProperty(slider, "clientWidth", { value: 100 });
+		const slider = setupProgressSlider();
 
 		fireEvent.mouseDown(slider, { clientX: 25 });
 		expect(mockPlayer.currentTime).toBe(25);
@@ -251,19 +256,7 @@ describe("Controls Component", () => {
 
 	it("supports touch drag seeking", () => {
 		render(<Controls show playerRef={mockPlayer} />);
-		const slider = screen.getByRole("slider");
-		slider.getBoundingClientRect = () => ({
-			x: 0,
-			y: 0,
-			left: 0,
-			top: 0,
-			right: 100,
-			bottom: 10,
-			width: 100,
-			height: 10,
-			toJSON: () => ({}),
-		});
-		Object.defineProperty(slider, "clientWidth", { value: 100 });
+		const slider = setupProgressSlider();
 
 		fireEvent.touchStart(slider, { touches: [{ clientX: 10 }] });
 		fireEvent.touchMove(document, { touches: [{ clientX: 40 }] });
@@ -392,6 +385,40 @@ describe("Controls Component", () => {
 		});
 	});
 
+	const finishRenewal = (rerender: any, props: Record<string, any> = {}) => {
+		rerender(
+			<Controls
+				show
+				playerRef={mockPlayer}
+				path="https://media.example/a?sig=2"
+				sessionKey="session-a"
+				{...props}
+			/>,
+		);
+		act(() => {
+			eventListeners.loadedmetadata();
+			eventListeners.canplay();
+		});
+	};
+
+	const startPlaybackForRenewal = (currentTime: number) => {
+		mockPlayer.currentTime = currentTime;
+		const { rerender }: any = render(
+			<Controls
+				show
+				playerRef={mockPlayer}
+				path="https://media.example/a?sig=1"
+				sessionKey="session-a"
+			/>,
+		);
+		fireEvent.click(screen.getByTestId("button-Play"));
+		act(() => {
+			eventListeners.playing();
+			eventListeners.timeupdate();
+		});
+		return rerender;
+	};
+
 	it("reloads when path changes", () => {
 		const { rerender }: any = render(
 			<Controls show playerRef={mockPlayer} path="/a.mp3" />,
@@ -464,38 +491,13 @@ describe("Controls Component", () => {
 		});
 		asMock(mockPlayer.play).mockClear();
 
-		rerender(
-			<Controls
-				show
-				playerRef={mockPlayer}
-				path="https://media.example/a?sig=2"
-				sessionKey="session-a"
-				renewing
-			/>,
-		);
-		act(() => {
-			eventListeners.loadedmetadata();
-			eventListeners.canplay();
-		});
+		finishRenewal(rerender, { renewing: true });
 		expect(mockPlayer.currentTime).toBe(42);
 		expect(mockPlayer.play).not.toHaveBeenCalled();
 	});
 
 	it("keeps play intent when error is followed by pause before renew", () => {
-		mockPlayer.currentTime = 48;
-		const { rerender }: any = render(
-			<Controls
-				show
-				playerRef={mockPlayer}
-				path="https://media.example/a?sig=1"
-				sessionKey="session-a"
-			/>,
-		);
-		fireEvent.click(screen.getByTestId("button-Play"));
-		act(() => {
-			eventListeners.playing();
-			eventListeners.timeupdate();
-		});
+		const rerender = startPlaybackForRenewal(48);
 		asMock(mockPlayer.play).mockClear();
 		mockPlayer.error = { code: 2 };
 
@@ -505,19 +507,7 @@ describe("Controls Component", () => {
 			eventListeners.pause();
 		});
 
-		rerender(
-			<Controls
-				show
-				playerRef={mockPlayer}
-				path="https://media.example/a?sig=2"
-				sessionKey="session-a"
-				renewing
-			/>,
-		);
-		act(() => {
-			eventListeners.loadedmetadata();
-			eventListeners.canplay();
-		});
+		finishRenewal(rerender, { renewing: true });
 		expect(mockPlayer.currentTime).toBe(48);
 		expect(mockPlayer.play).toHaveBeenCalled();
 	});
@@ -545,38 +535,13 @@ describe("Controls Component", () => {
 		fireEvent.click(screen.getByTestId("button-Pause"));
 		asMock(mockPlayer.play).mockClear();
 
-		rerender(
-			<Controls
-				show
-				playerRef={mockPlayer}
-				path="https://media.example/a?sig=2"
-				sessionKey="session-a"
-				renewUrl={renewUrl}
-			/>,
-		);
-		act(() => {
-			eventListeners.loadedmetadata();
-			eventListeners.canplay();
-		});
+		finishRenewal(rerender, { renewUrl });
 		expect(mockPlayer.currentTime).toBe(30);
 		expect(mockPlayer.play).not.toHaveBeenCalled();
 	});
 
 	it("cancels renew autoplay when pause fires after the media error clears", () => {
-		mockPlayer.currentTime = 30;
-		const { rerender }: any = render(
-			<Controls
-				show
-				playerRef={mockPlayer}
-				path="https://media.example/a?sig=1"
-				sessionKey="session-a"
-			/>,
-		);
-		fireEvent.click(screen.getByTestId("button-Play"));
-		act(() => {
-			eventListeners.playing();
-			eventListeners.timeupdate();
-		});
+		const rerender = startPlaybackForRenewal(30);
 		mockPlayer.error = { code: 2 };
 		act(() => {
 			eventListeners.error();
@@ -588,18 +553,7 @@ describe("Controls Component", () => {
 		act(() => {
 			eventListeners.pause();
 		});
-		rerender(
-			<Controls
-				show
-				playerRef={mockPlayer}
-				path="https://media.example/a?sig=2"
-				sessionKey="session-a"
-			/>,
-		);
-		act(() => {
-			eventListeners.loadedmetadata();
-			eventListeners.canplay();
-		});
+		finishRenewal(rerender);
 		expect(mockPlayer.currentTime).toBe(30);
 		expect(mockPlayer.play).not.toHaveBeenCalled();
 	});
@@ -689,19 +643,7 @@ describe("Controls Component", () => {
 		fireEvent.click(screen.getByTestId("button-Reload"));
 		expect(renewUrl).toHaveBeenCalled();
 
-		rerender(
-			<Controls
-				show
-				playerRef={mockPlayer}
-				path="https://media.example/a?sig=2"
-				sessionKey="session-a"
-				renewUrl={renewUrl}
-			/>,
-		);
-		act(() => {
-			eventListeners.loadedmetadata();
-			eventListeners.canplay();
-		});
+		finishRenewal(rerender, { renewUrl });
 		expect(mockPlayer.currentTime).toBe(55);
 		expect(mockPlayer.play).toHaveBeenCalled();
 	});
@@ -831,19 +773,7 @@ describe("Controls Component", () => {
 
 	it("clamps seek position to duration bounds", () => {
 		render(<Controls show playerRef={mockPlayer} />);
-		const slider = screen.getByRole("slider");
-		slider.getBoundingClientRect = () => ({
-			x: 0,
-			y: 0,
-			left: 0,
-			top: 0,
-			right: 100,
-			bottom: 10,
-			width: 100,
-			height: 10,
-			toJSON: () => ({}),
-		});
-		Object.defineProperty(slider, "clientWidth", { value: 100 });
+		const slider = setupProgressSlider();
 		fireEvent.mouseDown(slider, { clientX: -10 });
 		expect(mockPlayer.currentTime).toBe(0);
 		fireEvent.mouseDown(slider, { clientX: 200 });

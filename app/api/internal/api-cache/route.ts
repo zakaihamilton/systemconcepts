@@ -1,33 +1,21 @@
 import { writeApiCache } from "@util/api/apiCache";
+import {
+	handleInternalPost,
+	internalJsonResponse,
+} from "@util/api/internalPost";
 import { logger as structuredLogger } from "@util/api/logger";
-import { internalCacheRequestSchema, parseBody } from "@util/api/schemas";
-import { NextResponse } from "next/server";
-import { NO_STORE_HEADERS } from "../../rss/cache";
+import { internalCacheRequestSchema } from "@util/api/schemas";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(request: any) {
-	const internalKey = request.headers.get("x-internal-key");
-	const expectedKey = process.env.AWS_SECRET;
-
-	if (!internalKey || !expectedKey || internalKey !== expectedKey) {
-		return new NextResponse(null, {
-			status: 403,
-			headers: NO_STORE_HEADERS,
-		});
-	}
-
-	try {
-		const body = parseBody(internalCacheRequestSchema, await request.json());
-		if (!body) {
-			return NextResponse.json({ ok: false }, { headers: NO_STORE_HEADERS });
-		}
-		const { type, key, body: cacheBody } = body;
-
-		await writeApiCache(type, key, cacheBody);
-		return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS });
-	} catch (err: any) {
-		structuredLogger.error("[API Cache Write] Unexpected error:", err);
-		return NextResponse.json({ ok: false }, { headers: NO_STORE_HEADERS });
-	}
+export function POST(request: any) {
+	return handleInternalPost({
+		request,
+		schema: internalCacheRequestSchema,
+		handleBody: async ({ type, key, body }) => writeApiCache(type, key, body),
+		handleError: (error) => {
+			structuredLogger.error("[API Cache Write] Unexpected error:", error);
+			return internalJsonResponse({ ok: false });
+		},
+	});
 }

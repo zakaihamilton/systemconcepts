@@ -5,6 +5,18 @@ jest.mock("@util/api/logger", () => ({
 	logger: { debug: jest.fn(), error: jest.fn(), warn: jest.fn() },
 }));
 
+function renderRecoveryHook() {
+	const renewUrl = jest.fn();
+	const hook = renderHook(
+		({ renewing, path }) =>
+			useMediaUrlRenewal({ path, renewUrl, renewing, sessionKey: "session-a" }),
+		{
+			initialProps: { renewing: false, path: "https://media.example/a?sig=1" },
+		},
+	);
+	return { ...hook, renewUrl };
+}
+
 describe("useMediaUrlRenewal", () => {
 	it("renews on error and reports failure after three attempts across URL changes", () => {
 		const renewUrl = jest.fn();
@@ -67,22 +79,7 @@ describe("useMediaUrlRenewal", () => {
 	});
 
 	it("clears recovering when renewing ends without a new URL", () => {
-		const renewUrl = jest.fn();
-		const { result, rerender } = renderHook(
-			({ renewing, path }) =>
-				useMediaUrlRenewal({
-					path,
-					renewUrl,
-					renewing,
-					sessionKey: "session-a",
-				}),
-			{
-				initialProps: {
-					renewing: false,
-					path: "https://media.example/a?sig=1",
-				},
-			},
-		);
+		const { result, rerender } = renderRecoveryHook();
 
 		act(() => {
 			result.current.onError();
@@ -96,22 +93,7 @@ describe("useMediaUrlRenewal", () => {
 	});
 
 	it("keeps recovering when renewing ends with a new URL until clearRecovery", () => {
-		const renewUrl = jest.fn();
-		const { result, rerender } = renderHook(
-			({ renewing, path }) =>
-				useMediaUrlRenewal({
-					path,
-					renewUrl,
-					renewing,
-					sessionKey: "session-a",
-				}),
-			{
-				initialProps: {
-					renewing: false,
-					path: "https://media.example/a?sig=1",
-				},
-			},
-		);
+		const { result, rerender } = renderRecoveryHook();
 
 		act(() => {
 			result.current.onError();

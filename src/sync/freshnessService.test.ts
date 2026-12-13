@@ -4,6 +4,39 @@ import {
 	persistManifestSignature,
 } from "./freshnessService";
 
+function createMainFreshnessScenario(
+	exists: boolean,
+	missingFiles: string[],
+	log = jest.fn(),
+) {
+	const manifest = [
+		{ path: "groups.json", modified: 1, version: 1, hash: "abc" },
+	];
+	const signature = getManifestSignature(manifest);
+	localStorage.setItem("sync_manifest_signature:aws/sync:user-1", signature);
+	const service = createFreshnessService({
+		readManifest: jest.fn().mockResolvedValue(manifest),
+		storageAdapter: { exists: jest.fn().mockResolvedValue(exists) },
+		findMissingFiles: jest.fn().mockResolvedValue(missingFiles),
+		log,
+		logger: { warn: jest.fn() },
+	});
+	return { service, log };
+}
+
+function getMainFreshness(service: ReturnType<typeof createFreshnessService>) {
+	return service.getReadOnlyManifestFreshness(
+		{
+			name: "Main",
+			localPath: "local/sync",
+			remotePath: "aws/sync",
+			direction: "bi",
+			uploadsRole: "admin",
+		},
+		"user-1",
+	);
+}
+
 describe("getManifestSignature", () => {
 	it("returns an empty string for non-array manifests", () => {
 		expect(getManifestSignature(null)).toBe("");
@@ -17,30 +50,10 @@ describe("sync manifest freshness", () => {
 	});
 
 	it("repairs missing local files even when the manifest signature is unchanged", async () => {
-		const manifest = [
-			{ path: "groups.json", modified: 1, version: 1, hash: "abc" },
-		];
-		const signature = getManifestSignature(manifest);
-		localStorage.setItem("sync_manifest_signature:aws/sync:user-1", signature);
-		const log = jest.fn();
-		const service = createFreshnessService({
-			readManifest: jest.fn().mockResolvedValue(manifest),
-			storageAdapter: { exists: jest.fn().mockResolvedValue(false) },
-			findMissingFiles: jest.fn().mockResolvedValue(["local/sync/groups.json"]),
-			log,
-			logger: { warn: jest.fn() },
-		});
-
-		const result = await service.getReadOnlyManifestFreshness(
-			{
-				name: "Main",
-				localPath: "local/sync",
-				remotePath: "aws/sync",
-				direction: "bi",
-				uploadsRole: "admin",
-			},
-			"user-1",
-		);
+		const { service, log } = createMainFreshnessScenario(false, [
+			"local/sync/groups.json",
+		]);
+		const result = await getMainFreshness(service);
 
 		expect(result).toMatchObject({
 			fresh: false,
@@ -144,29 +157,8 @@ describe("sync manifest freshness", () => {
 	});
 
 	it("reports fresh when the signature matches and no files are missing", async () => {
-		const manifest = [
-			{ path: "groups.json", modified: 1, version: 1, hash: "abc" },
-		];
-		const signature = getManifestSignature(manifest);
-		localStorage.setItem("sync_manifest_signature:aws/sync:user-1", signature);
-		const service = createFreshnessService({
-			readManifest: jest.fn().mockResolvedValue(manifest),
-			storageAdapter: { exists: jest.fn().mockResolvedValue(true) },
-			findMissingFiles: jest.fn().mockResolvedValue([]),
-			log: jest.fn(),
-			logger: { warn: jest.fn() },
-		});
-
-		const result = await service.getReadOnlyManifestFreshness(
-			{
-				name: "Main",
-				localPath: "local/sync",
-				remotePath: "aws/sync",
-				direction: "bi",
-				uploadsRole: "admin",
-			},
-			"user-1",
-		);
+		const { service } = createMainFreshnessScenario(true, []);
+		const result = await getMainFreshness(service);
 
 		expect(result).toMatchObject({ fresh: true, missingLocalFiles: [] });
 	});

@@ -105,7 +105,7 @@ function tagsToJson(path: any, tags: any) {
 }
 
 function mockLibraryStorage(
-	tags: object[],
+	tags: unknown,
 	fileContents: Record<string, string> = {},
 	fallback = "{}",
 ) {
@@ -242,22 +242,14 @@ describe("Library View", () => {
 
 		it("closes edit dialogs and updates content from callbacks", async () => {
 			asMock(usePathItems).mockReturnValue(["library", "id", "t1"]);
-			asMock(storage.exists).mockResolvedValue(true);
-			asMock(storage.readFile).mockImplementation((path: any) => {
-				if (path.endsWith("tags.json")) {
-					return Promise.resolve(
-						JSON.stringify([
-							{ _id: "t1", book: "Confessions", path: "path-admin-3" },
-						]),
-					);
-				}
-				if (path.endsWith("path-admin-3")) {
-					return Promise.resolve(
-						JSON.stringify([{ _id: "t1", text: "Original body" }]),
-					);
-				}
-				return Promise.resolve("{}");
-			});
+			mockLibraryStorage(
+				[{ _id: "t1", book: "Confessions", path: "path-admin-3" }],
+				{
+					"path-admin-3": JSON.stringify([
+						{ _id: "t1", text: "Original body" },
+					]),
+				},
+			);
 
 			render(<Library />);
 			await waitFor(() => {
@@ -296,22 +288,12 @@ describe("Library View", () => {
 		});
 
 		it("loads content for a selected tag from an array file", async () => {
-			asMock(storage.exists).mockResolvedValue(true);
-			asMock(storage.readFile).mockImplementation((path: any) => {
-				if (path.endsWith("tags.json")) {
-					return Promise.resolve(
-						JSON.stringify([
-							{ _id: "t1", book: "Confessions", path: "path-array" },
-						]),
-					);
-				}
-				if (path.endsWith("path-array")) {
-					return Promise.resolve(
-						JSON.stringify([{ _id: "t1", text: "Article body" }]),
-					);
-				}
-				return Promise.resolve("{}");
-			});
+			mockLibraryStorage(
+				[{ _id: "t1", book: "Confessions", path: "path-array" }],
+				{
+					"path-array": JSON.stringify([{ _id: "t1", text: "Article body" }]),
+				},
+			);
 
 			render(<Library />);
 			await waitFor(() => {
@@ -322,22 +304,12 @@ describe("Library View", () => {
 		});
 
 		it("loads content for a selected tag from a single-object file", async () => {
-			asMock(storage.exists).mockResolvedValue(true);
-			asMock(storage.readFile).mockImplementation((path: any) => {
-				if (path.endsWith("tags.json")) {
-					return Promise.resolve(
-						JSON.stringify([
-							{ _id: "t1", book: "Confessions", path: "path-solo" },
-						]),
-					);
-				}
-				if (path.endsWith("path-solo")) {
-					return Promise.resolve(
-						JSON.stringify({ _id: "t1", text: "Solo body" }),
-					);
-				}
-				return Promise.resolve("{}");
-			});
+			mockLibraryStorage(
+				[{ _id: "t1", book: "Confessions", path: "path-solo" }],
+				{
+					"path-solo": JSON.stringify({ _id: "t1", text: "Solo body" }),
+				},
+			);
 
 			render(<Library />);
 			await waitFor(() => {
@@ -348,20 +320,10 @@ describe("Library View", () => {
 		});
 
 		it("shows a not-found message when the item is missing from its file", async () => {
-			asMock(storage.exists).mockResolvedValue(true);
-			asMock(storage.readFile).mockImplementation((path: any) => {
-				if (path.endsWith("tags.json")) {
-					return Promise.resolve(
-						JSON.stringify([
-							{ _id: "t1", book: "Confessions", path: "path-missing-item" },
-						]),
-					);
-				}
-				if (path.endsWith("path-missing-item")) {
-					return Promise.resolve(JSON.stringify({ _id: "other" }));
-				}
-				return Promise.resolve("{}");
-			});
+			mockLibraryStorage(
+				[{ _id: "t1", book: "Confessions", path: "path-missing-item" }],
+				{ "path-missing-item": JSON.stringify({ _id: "other" }) },
+			);
 
 			render(<Library />);
 			await waitFor(() => {
@@ -859,13 +821,7 @@ describe("Library View", () => {
 	});
 
 	it("stores an empty tag list when tags.json is not an array", async () => {
-		asMock(storage.exists).mockResolvedValue(true);
-		asMock(storage.readFile).mockImplementation((path: any) => {
-			if (path.endsWith("tags.json")) {
-				return Promise.resolve(JSON.stringify({ invalid: true }));
-			}
-			return Promise.resolve("{}");
-		});
+		mockLibraryStorage({ invalid: true });
 		const { LibraryStore } = require("../Store");
 		render(<Library />);
 		await waitFor(() => {

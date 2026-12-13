@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { forwardRef } from "react";
 import styles from "./List.module.css";
 
-export function List({
+function List({
 	children,
 	className,
 	dense = false,

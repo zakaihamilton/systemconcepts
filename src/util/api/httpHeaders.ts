@@ -7,3 +7,7 @@ export const NO_CACHE_HEADERS = {
 	Pragma: "no-cache",
 	Expires: "0",
 };
+
+export const NO_STORE_HEADERS = {
+	"Cache-Control": "no-store",
+};

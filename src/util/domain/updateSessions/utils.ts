@@ -7,6 +7,7 @@ import { lockMutex } from "@sync/mutex";
 import { logger as structuredLogger } from "@util/api/logger";
 import { makePath } from "@util/data/path";
 import storage from "@util/storage/storage";
+import { withTimeout } from "@util/withTimeout";
 
 const EMPTY_YEAR_SYNC_RESULT = Object.freeze({
 	counter: 0,
@@ -23,16 +24,6 @@ const FS_SETTLE_MS = process.env.NODE_ENV === "test" ? 0 : 50;
 /** Let React paint status updates before heavy sync work blocks the main thread. */
 export function yieldToMain() {
 	return new Promise((resolve) => setTimeout(resolve, 0));
-}
-
-function withTimeout(promise: any, ms: any, message: any) {
-	let timeoutId: any;
-	const timeout = new Promise((_, reject) => {
-		timeoutId = setTimeout(() => reject(new Error(message)), ms);
-	});
-	return Promise.race([promise, timeout]).finally(() =>
-		clearTimeout(timeoutId),
-	);
 }
 
 async function settleLocalFs(ms = FS_SETTLE_MS) {
@@ -137,7 +128,7 @@ async function updateLocalManifestForSyncFile(localPath: any, content: any) {
 		version: Date.now().toString(),
 	};
 	await settleLocalFs();
-	const unlock = await withTimeout(
+	const unlock = await withTimeout<() => void>(
 		lockMutex({ id: manifestPath }),
 		LOCK_TIMEOUT_MS,
 		`Timed out locking manifest for ${relPath}`,

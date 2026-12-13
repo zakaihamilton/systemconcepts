@@ -15,6 +15,24 @@ import { MainStore } from "../Main/MainStore";
 import LibraryTree from "./LibraryTree";
 import QuickAccess from "./QuickAccess";
 import styles from "./SideBar.module.css";
+
+function addRedirectTarget(item: any, hash: string) {
+	let target = item.path || item.id;
+	if (item.id === "account") {
+		const currentPath =
+			hash && (hash.startsWith("#") ? hash.substring(1) : hash);
+		if (
+			currentPath &&
+			!currentPath.startsWith("account") &&
+			!currentPath.startsWith("signup") &&
+			!currentPath.startsWith("signin")
+		) {
+			target += `?redirect=${encodeURIComponent(currentPath)}`;
+		}
+	}
+	return { ...item, target };
+}
+
 export default function SideBar() {
 	const translations = useTranslations();
 	const isMobile = useDeviceType() !== "desktop";
@@ -83,51 +101,18 @@ export default function SideBar() {
 			...item,
 			divider: false,
 		})),
-	]
-		.map((item) => {
-			let target = item.path || item.id;
-			if (item.id === "account") {
-				const currentPath =
-					hash && (hash.startsWith("#") ? hash.substring(1) : hash);
-				if (
-					currentPath &&
-					!currentPath.startsWith("account") &&
-					!currentPath.startsWith("signup") &&
-					!currentPath.startsWith("signin")
-				) {
-					target += "?redirect=" + encodeURIComponent(currentPath);
-				}
-			}
-			return { ...item, target };
-		})
-		.map((item) => {
-			if (item.id === "research" && indexing) {
-				return {
-					...item,
-					description: (
-						<LinearProgress variant="determinate" value={progress} />
-					),
-				};
-			}
-			return item;
-		});
-
-	const otherItems = other.map((item: any) => {
-		let target = item.path || item.id;
-		if (item.id === "account") {
-			const currentPath =
-				hash && (hash.startsWith("#") ? hash.substring(1) : hash);
-			if (
-				currentPath &&
-				!currentPath.startsWith("account") &&
-				!currentPath.startsWith("signup") &&
-				!currentPath.startsWith("signin")
-			) {
-				target += "?redirect=" + encodeURIComponent(currentPath);
-			}
+	].map((item) => {
+		const linkedItem = addRedirectTarget(item, hash);
+		if (item.id === "research" && indexing) {
+			return {
+				...linkedItem,
+				description: <LinearProgress variant="determinate" value={progress} />,
+			};
 		}
-		return { ...item, target };
+		return linkedItem;
 	});
+
+	const otherItems = other.map((item: any) => addRedirectTarget(item, hash));
 
 	if (bookmarks && bookmarks.length) {
 		otherItems.push({

@@ -1,8 +1,10 @@
-import PageLoad from "@components/PageLoad";
 import Typography from "@ui/Typography";
 import { useTranslations } from "@util/domain/translations";
 import { useMemo, useState } from "react";
-import { useAuthenticatedUser } from "../../useAuthenticatedUser";
+import {
+	getAuthenticatedUserFallback,
+	useAuthenticatedUser,
+} from "../../useAuthenticatedUser";
 import styles from "./API.module.css";
 import SessionsApiDocsView from "./SessionsApiDocsView";
 import StickySectionNav from "./StickySectionNav";
@@ -32,40 +34,31 @@ export default function API() {
 		initialSectionId: "api-sessions-endpoint",
 	});
 
-	if (!isSignedIn) {
-		return null;
-	}
-
-	if (!user) {
-		return <PageLoad />;
-	}
-
-	if (user.err || user.role === "visitor" || !user.rssToken) {
-		return (
-			<div className={styles.root}>
-				<div className={styles.card}>
-					<Typography
-						variant="h4"
-						className={styles.title}
-						style={{
-							color: "var(--error-color)",
-							background: "none",
-							WebkitTextFillColor: "initial",
-						}}
-					>
-						{translations.ACCESS_DENIED || "Access Denied"}
-					</Typography>
-					<Typography
-						className={styles.sectionDescription}
-						style={{ textAlign: "center", fontSize: "1.1rem" }}
-					>
-						{translations.API_ACCESS_DENIED_DESC ||
-							"The JSON API features are only available to registered users. Visitor accounts do not have access to the API."}
-					</Typography>
-				</div>
+	const authFallback = getAuthenticatedUserFallback(isSignedIn, user, () => (
+		<div className={styles.root}>
+			<div className={styles.card}>
+				<Typography
+					variant="h4"
+					className={styles.title}
+					style={{
+						color: "var(--error-color)",
+						background: "none",
+						WebkitTextFillColor: "initial",
+					}}
+				>
+					{translations.ACCESS_DENIED || "Access Denied"}
+				</Typography>
+				<Typography
+					className={styles.sectionDescription}
+					style={{ textAlign: "center", fontSize: "1.1rem" }}
+				>
+					{translations.API_ACCESS_DENIED_DESC ||
+						"The JSON API features are only available to registered users. Visitor accounts do not have access to the API."}
+				</Typography>
 			</div>
-		);
-	}
+		</div>
+	));
+	if (authFallback !== undefined) return authFallback;
 
 	const apiEndpoints: Record<
 		string,

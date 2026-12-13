@@ -143,7 +143,7 @@ export function getSessionDate(id: any) {
 	return match?.[1] || null;
 }
 
-export function mergeSessionsById(existingSessions: any, updatedSessions: any) {
+function _mergeSessionsById(existingSessions: any, updatedSessions: any) {
 	const sessions = new Map<any, any>();
 	for (const session of existingSessions || []) {
 		sessions.set(session.id || session.name, session);

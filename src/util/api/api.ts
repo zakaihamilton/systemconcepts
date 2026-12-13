@@ -9,6 +9,8 @@ import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { JSON_HEADERS } from "./httpHeaders";
 
+export { getNonNegativeInt, getPositiveInt } from "@util/data/queryParams";
+
 export function jsonError(
 	message: any,
 	status = 500,
@@ -120,15 +122,4 @@ export async function authenticateTokenRequest(searchParams: any) {
 		});
 	}
 	return authenticated;
-}
-
-export function getPositiveInt(value: any, fallback: any, max: any) {
-	const parsed = Number.parseInt(value || "", 10);
-	const safe = Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-	return Math.min(safe, max);
-}
-
-export function getNonNegativeInt(value: any, fallback = 0) {
-	const parsed = Number.parseInt(value || "", 10);
-	return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
 }

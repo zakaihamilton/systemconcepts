@@ -30,10 +30,21 @@
 		"health:interactions": "jest --runInBand src/views/Account/Account/Account.test.tsx",
 		"health:styles": "stylelint --formatter json \"**/*.{css,pcss,postcss}\""
 	},
+	"knip": {
+		"entry": [
+			"jest.svgr-compile.ts",
+			"src/components/Icons/svgr.webpack.config.ts",
+			"src/components/ui/Icon/index.ts",
+			"src/browser-runtime/noflash.ts",
+			"src/browser-runtime/service-worker.ts"
+		],
+		"ignoreDependencies": [
+			"@svgr/webpack"
+		]
+	},
 	"dependencies": {
 		"@aws-sdk/client-s3": "^3.1050.0",
 		"@aws-sdk/s3-request-presigner": "^3.1050.0",
-		"@fontsource/dseg7": "^4.5.4",
 		"@vercel/speed-insights": "^2.0.0",
 		"base64-arraybuffer-es6": "^3.1.0",
 		"bcryptjs": "^3.0.3",
@@ -55,7 +66,6 @@
 		"use-dark-mode": "^2.3.1",
 		"uuid": "^14.0.0",
 		"visitoring": "^0.1.0",
-		"webpack": "^5.107.0",
 		"zod": "^4.6.6"
 	},
 	"devDependencies": {
@@ -86,8 +96,7 @@
 		"repnix": "^1.2.0",
 		"stylelint": "^17.11.1",
 		"stylelint-config-standard": "^40.0.0",
-		"typescript": "^6.0.3",
-		"yarn-upgrade-all": "^0.8.1"
+		"typescript": "^6.0.3"
 	},
 	"optionalDependencies": {
 		"@next/swc-linux-x64-gnu": "16.5.1"

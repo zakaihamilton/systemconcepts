@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import styles from "../shared.module.css";
 
-export function Card({ children, className, ...props }: any) {
+function Card({ children, className, ...props }: any) {
 	return (
 		<div className={clsx(styles.card, className)} {...props}>
 			{children}

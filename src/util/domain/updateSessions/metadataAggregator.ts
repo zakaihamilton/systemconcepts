@@ -35,7 +35,7 @@ export function normalizeListedItem(item: any, basePath: any) {
 	};
 }
 
-export async function parseTranscriptionZip(buffer: any) {
+async function parseTranscriptionZip(buffer: any) {
 	const transcriptions = Object.create(null);
 	if (!buffer) return transcriptions;
 

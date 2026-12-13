@@ -40,6 +40,92 @@ function makeDevice(id: any, overrides = {}) {
 	};
 }
 
+function addEscapedPathListingDevice() {
+	const device = makeDevice("local");
+	delete device.getRecursiveList;
+	asMock(device.getListing).mockResolvedValue([
+		{
+			name: "escaped.txt",
+			type: "file",
+			path: "/local/elsewhere/escaped.txt",
+		},
+	]);
+	storageDevices.push(device);
+}
+
+function mockNestedTextFiles(device: any, includeBinary = false) {
+	const rootFiles = [
+		{ name: "file.txt", type: "file", path: "local/root/file.txt" },
+		{ name: "sub", type: "dir", path: "local/root/sub" },
+	];
+	if (includeBinary) {
+		rootFiles.splice(1, 0, {
+			name: "image.png",
+			type: "file",
+			path: "local/root/image.png",
+		});
+	}
+	asMock(device.getListing).mockImplementation((path: string) =>
+		Promise.resolve(
+			path === "/root"
+				? rootFiles
+				: path === "/root/sub"
+					? [
+							{
+								name: "nested.txt",
+								type: "file",
+								path: "local/root/sub/nested.txt",
+							},
+						]
+					: [],
+		),
+	);
+	asMock(device.readFile).mockImplementation((path: string) =>
+		Promise.resolve(
+			path === "/root/file.txt"
+				? "hello"
+				: path === "/root/sub/nested.txt"
+					? "world"
+					: null,
+		),
+	);
+}
+
+async function expectReadFileError(message: string, code?: string) {
+	const device = makeDevice("local");
+	const error = Object.assign(new Error(message), code ? { code } : {});
+	asMock(device.readFile).mockRejectedValue(error);
+	storageDevices.push(device);
+
+	await expect(callMethod({ name: "readFile" }, "local/a.txt")).rejects.toBe(
+		error,
+	);
+	return error;
+}
+
+async function renderFileHook(
+	device: any,
+	url = "local/data.json",
+	mapping?: any,
+) {
+	storageDevices.push(device);
+	const { result } = renderHook(() => useFile(url, [], mapping));
+	await waitFor(() => expect(result.current[1]).toBe(false));
+	return result;
+}
+
+function rejectAfterTimer(mock: any, error: Error) {
+	mock.mockImplementation(
+		() => new Promise((_resolve, reject) => setTimeout(() => reject(error), 5)),
+	);
+}
+
+async function updateFileHook(result: any, value: any) {
+	await act(async () => {
+		await result.current[3](value);
+	});
+}
+
 beforeEach(() => {
 	jest.clearAllMocks();
 	storageDevices.length = 0;
@@ -95,15 +181,8 @@ describe("callMethod", () => {
 	});
 
 	it("re-throws non-filesystem errors and logs them", async () => {
-		const device = makeDevice("local");
-		const err = new Error("boom");
-		asMock(device.readFile).mockRejectedValue(err);
-		storageDevices.push(device);
-
-		await expect(callMethod({ name: "readFile" }, "local/a.txt")).rejects.toBe(
-			err,
-		);
-		expect(structuredLogger.error).toHaveBeenCalledWith(err);
+		const error = await expectReadFileError("boom");
+		expect(structuredLogger.error).toHaveBeenCalledWith(error);
 	});
 
 	it.each([
@@ -112,14 +191,7 @@ describe("callMethod", () => {
 		"EISDIR",
 		"ENOTDIR",
 	])("suppresses logging for common filesystem error %s", async (code) => {
-		const device = makeDevice("local");
-		const err = Object.assign(new Error("fs error"), { code });
-		asMock(device.readFile).mockRejectedValue(err);
-		storageDevices.push(device);
-
-		await expect(callMethod({ name: "readFile" }, "local/a.txt")).rejects.toBe(
-			err,
-		);
+		await expectReadFileError("fs error", code);
 		expect(structuredLogger.error).not.toHaveBeenCalled();
 	});
 
@@ -376,16 +448,7 @@ describe("storage.getRecursiveList", () => {
 	});
 
 	it("skips entries whose path does not belong to the directory", async () => {
-		const device = makeDevice("local");
-		delete device.getRecursiveList;
-		asMock(device.getListing).mockResolvedValue([
-			{
-				name: "escaped.txt",
-				type: "file",
-				path: "/local/elsewhere/escaped.txt",
-			},
-		]);
-		storageDevices.push(device);
+		addEscapedPathListingDevice();
 
 		const result = await storage.getRecursiveList("local/root");
 
@@ -434,30 +497,7 @@ describe("storage.exportFolder", () => {
 	it("builds a nested data object from files and folders, skipping binaries", async () => {
 		const device = makeDevice("local");
 		delete device.getRecursiveList;
-		asMock(device.getListing).mockImplementation((path) => {
-			if (path === "/root") {
-				return Promise.resolve([
-					{ name: "file.txt", type: "file", path: "local/root/file.txt" },
-					{ name: "image.png", type: "file", path: "local/root/image.png" },
-					{ name: "sub", type: "dir", path: "local/root/sub" },
-				]);
-			}
-			if (path === "/root/sub") {
-				return Promise.resolve([
-					{
-						name: "nested.txt",
-						type: "file",
-						path: "local/root/sub/nested.txt",
-					},
-				]);
-			}
-			return Promise.resolve([]);
-		});
-		asMock(device.readFile).mockImplementation((path) => {
-			if (path === "/root/file.txt") return Promise.resolve("hello");
-			if (path === "/root/sub/nested.txt") return Promise.resolve("world");
-			return Promise.resolve(null);
-		});
+		mockNestedTextFiles(device, true);
 		storageDevices.push(device);
 
 		const data = await storage.exportFolder("local/root");
@@ -487,29 +527,7 @@ describe("storage.exportFolder", () => {
 describe("storage.exportFolderAsZip", () => {
 	it("builds a zip blob containing nested files", async () => {
 		const device = makeDevice("local");
-		asMock(device.getListing).mockImplementation((path) => {
-			if (path === "/root") {
-				return Promise.resolve([
-					{ name: "file.txt", type: "file", path: "local/root/file.txt" },
-					{ name: "sub", type: "dir", path: "local/root/sub" },
-				]);
-			}
-			if (path === "/root/sub") {
-				return Promise.resolve([
-					{
-						name: "nested.txt",
-						type: "file",
-						path: "local/root/sub/nested.txt",
-					},
-				]);
-			}
-			return Promise.resolve([]);
-		});
-		asMock(device.readFile).mockImplementation((path) => {
-			if (path === "/root/file.txt") return Promise.resolve("hello");
-			if (path === "/root/sub/nested.txt") return Promise.resolve("world");
-			return Promise.resolve(null);
-		});
+		mockNestedTextFiles(device);
 		storageDevices.push(device);
 
 		const blob = await storage.exportFolderAsZip("local/root");
@@ -792,12 +810,8 @@ describe("useFile", () => {
 		const err = new Error("read failed");
 		// Reject on a later macrotask so it settles after the hook's own
 		// error-reset timer (scheduled with setTimeout(0)) has already run.
-		asMock(device.readFile).mockImplementation(
-			() => new Promise((_resolve, reject) => setTimeout(() => reject(err), 5)),
-		);
-		storageDevices.push(device);
-
-		const { result } = renderHook(() => useFile("local/data.json"));
+		rejectAfterTimer(asMock(device.readFile), err);
+		const result = await renderFileHook(device);
 
 		await waitFor(() => expect(result.current[2]).toBe(err));
 	});
@@ -805,12 +819,8 @@ describe("useFile", () => {
 	it("surfaces existence-check errors", async () => {
 		const device = makeDevice("local");
 		const err = new Error("exists failed");
-		asMock(device.exists).mockImplementation(
-			() => new Promise((_resolve, reject) => setTimeout(() => reject(err), 5)),
-		);
-		storageDevices.push(device);
-
-		const { result } = renderHook(() => useFile("local/data.json"));
+		rejectAfterTimer(asMock(device.exists), err);
+		const result = await renderFileHook(device);
 
 		await waitFor(() => expect(result.current[2]).toBe(err));
 	});
@@ -818,14 +828,9 @@ describe("useFile", () => {
 	it("writes string data to storage and updates local state", async () => {
 		const device = makeDevice("local");
 		asMock(device.exists).mockResolvedValue(false);
-		storageDevices.push(device);
+		const result = await renderFileHook(device);
 
-		const { result } = renderHook(() => useFile("local/data.json"));
-		await waitFor(() => expect(result.current[1]).toBe(false));
-
-		await act(async () => {
-			await result.current[3]("hello");
-		});
+		await updateFileHook(result, "hello");
 
 		expect(device.createFolderPath).toHaveBeenCalledWith("/data.json");
 		expect(device.writeFile).toHaveBeenCalledWith("/data.json", "hello");
@@ -835,14 +840,9 @@ describe("useFile", () => {
 	it("serializes non-string data before writing", async () => {
 		const device = makeDevice("local");
 		asMock(device.exists).mockResolvedValue(false);
-		storageDevices.push(device);
+		const result = await renderFileHook(device);
 
-		const { result } = renderHook(() => useFile("local/data.json"));
-		await waitFor(() => expect(result.current[1]).toBe(false));
-
-		await act(async () => {
-			await result.current[3]({ a: 1 });
-		});
+		await updateFileHook(result, { a: 1 });
 
 		expect(device.writeFile).toHaveBeenCalledWith(
 			"/data.json",
@@ -930,11 +930,8 @@ describe("useFile", () => {
 	it("applies mapping when the file does not exist", async () => {
 		const device = makeDevice("local");
 		asMock(device.exists).mockResolvedValue(false);
-		storageDevices.push(device);
 		const mapping = jest.fn((_data, url) => ({ fromMapping: url }));
-
-		const { result } = renderHook(() => useFile("local/new.json", [], mapping));
-		await waitFor(() => expect(result.current[1]).toBe(false));
+		const result = await renderFileHook(device, "local/new.json", mapping);
 
 		expect(mapping).toHaveBeenCalledWith(null, "/local/new.json");
 		expect(result.current[0]).toEqual({ fromMapping: "/local/new.json" });
@@ -951,12 +948,11 @@ describe("useFile", () => {
 		const device = makeDevice("local");
 		asMock(device.exists).mockResolvedValue(true);
 		asMock(device.readFile).mockResolvedValue("{}");
-		storageDevices.push(device);
-
-		const { result } = renderHook(() =>
-			useFile("local/data.json", [], (data: any) => JSON.parse(data || "{}")),
+		const result = await renderFileHook(
+			device,
+			"local/data.json",
+			(data: any) => JSON.parse(data || "{}"),
 		);
-		await waitFor(() => expect(result.current[1]).toBe(false));
 
 		await act(async () => {
 			await result.current[3](() => ({ nested: true }));
@@ -1032,16 +1028,7 @@ describe("getRecursiveList manual fallback branches", () => {
 	});
 
 	it("warns when every entry fails path validation in non-strict mode", async () => {
-		const device = makeDevice("local");
-		delete device.getRecursiveList;
-		asMock(device.getListing).mockResolvedValue([
-			{
-				name: "escaped.txt",
-				type: "file",
-				path: "/local/elsewhere/escaped.txt",
-			},
-		]);
-		storageDevices.push(device);
+		addEscapedPathListingDevice();
 
 		const result = await storage.getRecursiveList("local/root");
 

@@ -1,27 +1,23 @@
-import { MainStore } from "@components/Main";
-import AccountCircleIcon from "@icons/svg/AccountCircle.svg";
-import ArrowBackIcon from "@icons/svg/ArrowBack.svg";
-import VpnKeyIcon from "@icons/svg/VpnKey.svg";
-import Button from "@ui/Button";
-import Checkbox from "@ui/Checkbox";
-import FormControlLabel from "@ui/FormControlLabel";
-import Grid from "@ui/Grid";
-import IconButton from "@ui/IconButton";
-import LinearProgress from "@ui/LinearProgress";
-import Typography from "@ui/Typography";
-import { fetchJSON } from "@util/api/fetch";
-import { logger as structuredLogger } from "@util/api/logger";
-import { useTranslations } from "@util/domain/translations";
-import { setHash, setPath } from "@util/domain/views";
-import Input from "@widgets/Input";
-import Tooltip from "@widgets/Tooltip";
-import clsx from "clsx";
-import Cookies from "js-cookie";
-import { useState } from "react";
+import {
+	AccountCircleIcon,
+	AccountFormShell,
+	AccountPasswordInput,
+	AccountRememberMe,
+	AccountSubmitButton,
+	Cookies,
+	completeAccountForm,
+	createAccountFormErrorHandler,
+	createAccountPasswordValidator,
+	Grid,
+	Input,
+	startAccountFormSubmission,
+	submitAccountApiRequest,
+	useState,
+	useTranslations,
+	validateAccountRequiredField,
+} from "@views/Account/accountForms";
 import styles from "../../Account/Account/Account.module.css";
 export default function ChangePassword() {
-	const { direction } = MainStore.useState();
-
 	const translations = useTranslations();
 	const idState = useState(Cookies.get("id") || "");
 	const oldPasswordState = useState("");
@@ -33,175 +29,87 @@ export default function ChangePassword() {
 
 	const changeRemember = (event: any) => setRemember(event.target.value);
 
-	const onValidatePassword = (text: any) => {
-		let error = "";
-		if (!text) {
-			error = translations.EMPTY_PASSWORD;
-		} else if (text.length < 8) {
-			error = translations.PASSWORD_TOO_SHORT;
-		} else if (text.length > 72) {
-			error = translations.PASSWORD_TOO_LONG;
-		}
-		return error;
-	};
-
-	const onValidateField = (text: any) => {
-		let error = "";
-		if (!text) {
-			error = translations.EMPTY_FIELD;
-		}
-		return error;
-	};
+	const onValidatePassword = createAccountPasswordValidator(translations);
+	const onValidateField = (text: string) =>
+		validateAccountRequiredField(text, translations);
 
 	const invalidFields =
 		onValidatePassword(oldPasswordState[0]) ||
 		onValidatePassword(newPasswordState[0]) ||
 		onValidateField(idState[0]);
 	const isInvalid = validate && invalidFields;
-
 	const onSubmit = () => {
-		setValidate(true);
-		if (!invalidFields && !inProgress) {
+		if (startAccountFormSubmission(setValidate, invalidFields, inProgress)) {
 			const [oldPassword] = oldPasswordState;
 			const [newPassword] = newPasswordState;
 			setProgress(true);
-			fetchJSON("/api/login", {
-				method: "POST",
-				body: JSON.stringify({
+			submitAccountApiRequest(
+				{
 					action: "password-change",
 					oldPassword,
 					newPassword,
-				}),
-			})
-				.then(({ err }: any) => {
-					if (err) {
-						structuredLogger.error(err);
-						throw err;
-					}
-					setProgress(false);
-					setError("");
-					setPath("");
-				})
-				.catch((err) => {
-					setError(translations[err] || String(err));
-					setProgress(false);
-				});
+				},
+				() => completeAccountForm(setProgress, setError),
+				createAccountFormErrorHandler(translations, setError, setProgress),
+			);
 		}
-	};
-
-	const onKeyDown = async (event: any) => {
-		if (event.keyCode == 13) {
-			onSubmit();
-		}
-	};
-
-	const goBack = () => {
-		setHash("account");
 	};
 
 	return (
-		<div className={styles.root}>
-			<div className={styles.card}>
-				{inProgress && <LinearProgress className={styles.progress} />}
-				<div className={styles.header}>
-					<Tooltip title={translations.BACK} arrow>
-						<IconButton
-							className={clsx(
-								styles.backButton,
-								direction === "rtl" && styles.rtl,
-							)}
-							onClick={goBack}
-							aria-label={translations.BACK}
-						>
-							<ArrowBackIcon />
-						</IconButton>
-					</Tooltip>
-					<Typography component="h1" className={styles.title}>
-						{translations.CHANGE_PASSWORD}
-					</Typography>
-				</div>
-				{error && <Typography className={styles.error}>{error}</Typography>}
-				<div className={styles.form}>
-					<Grid container spacing={2}>
-						<Grid size={12}>
-							<Input
-								state={idState}
-								required
-								readOnly={Cookies.get("id")}
-								id="userid"
-								label={translations.ID}
-								name="userid"
-								autoComplete="userid"
-								validate={validate}
-								onValidate={onValidateField}
-								autoFocus
-								icon={<AccountCircleIcon />}
-								background={true}
-							/>
-						</Grid>
-						<Grid size={12}>
-							<Input
-								state={oldPasswordState}
-								required
-								name="oldpassword"
-								label={translations.OLD_PASSWORD}
-								type="password"
-								id="password"
-								autoComplete="current-password"
-								validate={validate}
-								onValidate={onValidatePassword}
-								icon={<VpnKeyIcon />}
-								onKeyDown={onKeyDown}
-								background={true}
-							/>
-						</Grid>
-						<Grid size={12}>
-							<Input
-								state={newPasswordState}
-								required
-								name="newpassword"
-								label={translations.NEW_PASSWORD}
-								type="password"
-								id="newpassword"
-								autoComplete="new-password"
-								validate={validate}
-								onValidate={onValidatePassword}
-								icon={<VpnKeyIcon />}
-								onKeyDown={onKeyDown}
-								background={true}
-							/>
-						</Grid>
-						<Grid size={12}>
-							<FormControlLabel
-								className={clsx(
-									styles.checkboxLabel,
-									direction === "rtl" && styles.rtlLabel,
-								)}
-								control={
-									<Checkbox
-										color="primary"
-										value={remember}
-										onChange={changeRemember}
-									/>
-								}
-								label={translations.REMEMBER_ME}
-							/>
-						</Grid>
-						<Grid size={12}>
-							<Button
-								fullWidth
-								variant="contained"
-								color="primary"
-								className={styles.submit}
-								disabled={!!(isInvalid || inProgress)}
-								onClick={onSubmit}
-							>
-								{translations.CHANGE_PASSWORD}
-							</Button>
-						</Grid>
+		<AccountFormShell
+			title={translations.CHANGE_PASSWORD}
+			inProgress={inProgress}
+			error={error}
+		>
+			<div className={styles.form}>
+				<Grid container spacing={2}>
+					<Grid size={12}>
+						<Input
+							state={idState}
+							required
+							readOnly={Cookies.get("id")}
+							id="userid"
+							label={translations.ID}
+							name="userid"
+							autoComplete="userid"
+							validate={validate}
+							onValidate={onValidateField}
+							autoFocus
+							icon={<AccountCircleIcon />}
+							background={true}
+						/>
 					</Grid>
-				</div>
+					<AccountPasswordInput
+						state={oldPasswordState}
+						name="oldpassword"
+						label={translations.OLD_PASSWORD}
+						id="password"
+						autoComplete="current-password"
+						validate={validate}
+						onValidate={onValidatePassword}
+						onSubmit={onSubmit}
+					/>
+					<AccountPasswordInput
+						state={newPasswordState}
+						name="newpassword"
+						label={translations.NEW_PASSWORD}
+						id="newpassword"
+						autoComplete="new-password"
+						validate={validate}
+						onValidate={onValidatePassword}
+						onSubmit={onSubmit}
+					/>
+					<Grid size={12}>
+						<AccountRememberMe value={remember} onChange={changeRemember} />
+					</Grid>
+					<AccountSubmitButton
+						disabled={!!(isInvalid || inProgress)}
+						onClick={onSubmit}
+					>
+						{translations.CHANGE_PASSWORD}
+					</AccountSubmitButton>
+				</Grid>
 			</div>
-		</div>
+		</AccountFormShell>
 	);
 }

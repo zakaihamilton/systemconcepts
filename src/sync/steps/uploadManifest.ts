@@ -5,42 +5,14 @@ import Cookies from "js-cookie";
 import { writeCompressedFile } from "../bundle";
 import { FILES_MANIFEST_GZ, SYNC_BASE_PATH } from "../constants";
 import { addSyncLog } from "../logs";
-
-/**
- * Normalize a file path to ensure it starts with a leading slash
- */
-function normalizePath(path: any) {
-	if (!path) return path;
-	return path.startsWith("/") ? path : "/" + path;
-}
+import { normalizeManifestEntries } from "../manifestNormalization";
 
 /**
  * Normalize and deduplicate manifest entries before upload
  * Ensures all paths have leading slashes and removes duplicates (keeping highest version)
  */
 function normalizeManifest(manifest: any) {
-	if (!manifest || !Array.isArray(manifest)) return [];
-
-	const pathMap = new Map<any, any>();
-
-	for (const entry of manifest) {
-		const normalizedPath = normalizePath(entry.path);
-		const normalizedEntry = { ...entry, path: normalizedPath };
-		const version = parseInt(entry.version) || 0;
-
-		if (pathMap.has(normalizedPath)) {
-			// Keep the entry with higher version
-			const existing = pathMap.get(normalizedPath);
-			const existingVersion = parseInt(existing.version) || 0;
-			if (version > existingVersion) {
-				pathMap.set(normalizedPath, normalizedEntry);
-			}
-		} else {
-			pathMap.set(normalizedPath, normalizedEntry);
-		}
-	}
-
-	return Array.from(pathMap.values());
+	return normalizeManifestEntries(manifest);
 }
 
 /**

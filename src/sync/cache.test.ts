@@ -17,6 +17,18 @@ jest.mock("./userStorage", () => ({
 	getUserSyncStorageKey: jest.fn(() => null),
 }));
 
+function setBusySyncState() {
+	SyncActiveStore.update((state) => {
+		state.lastSynced = 123;
+		state.lastSyncTime = 123;
+		state.lastDuration = 5;
+		state.counter = 3;
+		state.busy = true;
+		state.phase = "Main";
+		state.logs = [{ message: "old" }];
+	});
+}
+
 describe("clearBundleCache", () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
@@ -24,15 +36,7 @@ describe("clearBundleCache", () => {
 		asMock(storage.resetLocalFileSystem).mockResolvedValue(
 			"systemconcepts-fs-fresh",
 		);
-		SyncActiveStore.update((state) => {
-			state.lastSynced = 123;
-			state.lastSyncTime = 123;
-			state.lastDuration = 5;
-			state.counter = 3;
-			state.busy = true;
-			state.phase = "Main";
-			state.logs = [{ message: "old" }];
-		});
+		setBusySyncState();
 	});
 
 	it("deletes the local path for every configured sync phase and resets state", async () => {
@@ -76,15 +80,7 @@ describe("resetLocalCacheForFullSync", () => {
 		asMock(storage.resetLocalFileSystem).mockResolvedValue(
 			"systemconcepts-fs-fresh",
 		);
-		SyncActiveStore.update((state) => {
-			state.lastSynced = 123;
-			state.lastSyncTime = 123;
-			state.lastDuration = 5;
-			state.counter = 3;
-			state.busy = true;
-			state.phase = "Main";
-			state.logs = [{ message: "old" }];
-		});
+		setBusySyncState();
 	});
 
 	it("switches to a fresh database without touching the current filesystem", async () => {

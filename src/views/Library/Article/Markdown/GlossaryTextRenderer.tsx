@@ -3,13 +3,7 @@ import React, { useCallback } from "react";
 import ReferenceLink from "./ReferenceLink";
 import { referencePattern } from "./referenceUtils";
 import Term from "./Term";
-import {
-	collectGlossarySpans,
-	Highlight,
-	TextWithTerms,
-} from "./TextWithTerms";
-
-export { Highlight, TextWithTerms };
+import { collectGlossarySpans, Highlight } from "./TextWithTerms";
 
 export function useGlossaryTextRenderer({
 	search,

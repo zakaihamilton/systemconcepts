@@ -4,7 +4,7 @@ import { SyncActiveStore } from "./syncState";
 import { getUserSyncStorageKey } from "./userStorage";
 
 export const AUTO_SYNC_INTERVAL_MS = 12 * 60 * 1000;
-export const AUTO_SYNC_JITTER_MS = 60 * 1000;
+const AUTO_SYNC_JITTER_MS = 60 * 1000;
 
 export function getCurrentVersion() {
 	return process.env.NEXT_PUBLIC_VERSION || "dev";

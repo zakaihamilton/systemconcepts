@@ -4,11 +4,11 @@ import { useDeviceType } from "@util/browser/styles";
 import { useDateFormatter } from "@util/data/locale";
 import { formatDuration } from "@util/data/string";
 import clsx from "clsx";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Controls from "../Controls";
-import { PlayerStore } from "../Store";
 import Toolbar from "../Toolbar";
 import { useMediaUrlRenewal } from "../useMediaUrlRenewal";
+import { usePlayerElement } from "../usePlayerElement";
 import styles from "./Audio.module.css";
 
 export default function Audio({
@@ -31,8 +31,7 @@ export default function Audio({
 	...props
 }: any) {
 	const isMobile = useDeviceType() !== "desktop";
-	const ref = useRef<any>(null);
-	const [playerRef, setPlayerRef] = useState<any>(null);
+	const { ref, playerRef } = usePlayerElement(path);
 	const [duration, setDuration] = useState(0);
 	const [captions, setCaptions] = useState<string[]>([]);
 	const [loadedPath, setLoadedPath] = useState<any>(null);
@@ -46,30 +45,7 @@ export default function Audio({
 	});
 
 	useEffect(() => {
-		setPlayerRef(ref.current);
-		return () => {
-			setPlayerRef(null);
-		};
-	}, []);
-
-	useEffect(() => {
-		PlayerStore.update((s) => {
-			s.player = playerRef;
-		});
-	}, [playerRef]);
-
-	useEffect(() => {
 		setLoadedPath(null);
-	}, [path]);
-
-	// React can add or replace the <source> after the media element has mounted.
-	// Browsers do not automatically reload in that case, leaving the player in
-	// NETWORK_EMPTY with no currentSrc. Controls relies on this as the single
-	// load() owner for path changes.
-	useEffect(() => {
-		if (ref.current && path) {
-			ref.current.load();
-		}
 	}, [path]);
 
 	useEffect(() => {

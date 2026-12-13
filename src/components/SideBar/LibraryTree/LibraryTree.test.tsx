@@ -46,8 +46,11 @@ jest.mock(
 		),
 );
 
-function tagsToJson(path: any, tags: any) {
+function tagsToJson(path: any, tags: any, customOrder?: any) {
 	if (path.endsWith("tags.json")) return JSON.stringify(tags);
+	if (path.endsWith("library-order.json") && customOrder) {
+		return JSON.stringify(customOrder);
+	}
 	return "{}";
 }
 
@@ -90,18 +93,16 @@ describe("LibraryTree Component", () => {
 	it("loads tags and custom order from storage, builds tree", async () => {
 		asMock(storage.exists).mockResolvedValue(true);
 		asMock(storage.readFile).mockImplementation((path: any) => {
-			if (path.endsWith("tags.json")) {
-				return Promise.resolve(
-					JSON.stringify([
+			return Promise.resolve(
+				tagsToJson(
+					path,
+					[
 						{ _id: "t1", author: "Augustine", book: "Confessions" },
 						{ _id: "t2", author: "Aquinas", book: "Summa" },
-					]),
-				);
-			}
-			if (path.endsWith("library-order.json")) {
-				return Promise.resolve(JSON.stringify({ Aquinas: 1, Augustine: 2 }));
-			}
-			return Promise.resolve("{}");
+					],
+					{ Aquinas: 1, Augustine: 2 },
+				),
+			);
 		});
 
 		renderTree();
@@ -400,13 +401,7 @@ describe("LibraryTree Component", () => {
 		const getRenderedOrder = async (tags: any, customOrder: any = null) => {
 			asMock(storage.exists).mockResolvedValue(true);
 			asMock(storage.readFile).mockImplementation((path: any) => {
-				if (path.endsWith("tags.json")) {
-					return Promise.resolve(JSON.stringify(tags));
-				}
-				if (path.endsWith("library-order.json") && customOrder) {
-					return Promise.resolve(JSON.stringify(customOrder));
-				}
-				return Promise.resolve("{}");
+				return Promise.resolve(tagsToJson(path, tags, customOrder));
 			});
 			const { container } = renderTree();
 			await waitFor(() => {

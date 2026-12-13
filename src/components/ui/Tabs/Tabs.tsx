@@ -113,5 +113,3 @@ export function Tab({
 		</button>
 	);
 }
-
-export default Tabs;

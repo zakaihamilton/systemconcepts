@@ -6,7 +6,8 @@ import { createStore } from "@util/browser/store";
 import { useTranslations } from "@util/domain/translations";
 import Label from "@widgets/Label";
 import Table from "@widgets/Table";
-export const FontSizesStore = createStore({
+
+const FontSizesStore = createStore({
 	order: "desc",
 	offset: 0,
 	orderBy: "id",

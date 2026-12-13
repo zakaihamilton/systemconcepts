@@ -7,6 +7,7 @@ import { SessionsStore, useSessions } from "../sessions";
 import {
 	createSessionsTestHarness,
 	mockSessionsStorageFiles,
+	mockYearFileSession,
 	renderAndWaitForSessionCount,
 	sessionFixture,
 } from "../sessionsTestSetup";
@@ -24,46 +25,39 @@ const { getSessionsState, renderHarness, resetSessionsTestState } =
 		storage,
 	);
 
+function mockPersonalMetadataSession({
+	date,
+	name,
+	personalPath,
+	metadata,
+}: {
+	date: string;
+	name: string;
+	personalPath: string;
+	metadata: Record<string, unknown>;
+}) {
+	mockYearFileSession(storage, {
+		group: "american",
+		year: "2024",
+		id: `${date} ${name}`,
+		name,
+		date,
+		type: "audio",
+		personalPath,
+		personalData: metadata,
+	});
+}
+
 describe("useSessions personal metadata", () => {
 	beforeEach(resetSessionsTestState);
 
 	it("merges personal metadata (position/duration) for split group sessions", async () => {
-		mockSessionsStorageFiles(
-			storage,
-			[
-				"/local/sync/groups.json",
-				"/local/sync/files.json",
-				"/local/sync/american/2024.json",
-				"local/personal",
-			],
-			{
-				"/local/sync/groups.json": JSON.stringify({
-					groups: [{ name: "american" }],
-				}),
-				"/local/sync/files.json": JSON.stringify([
-					{ path: "/american/2024.json" },
-				]),
-				"/local/sync/american/2024.json": JSON.stringify({
-					sessions: [
-						sessionFixture(
-							"2024-05-05 Test Session",
-							"Test Session",
-							"2024-05-05",
-							"american",
-							"2024",
-							"audio",
-						),
-					],
-				}),
-				"local/personal/american/2024.json": JSON.stringify({
-					"2024-05-05 Test Session": { position: 42, duration: 99 },
-				}),
-			},
-		);
-		asMock(storage.getRecursiveList).mockResolvedValue([
-			file("local/personal/american/2024.json", "2024.json"),
-		]);
-
+		mockPersonalMetadataSession({
+			date: "2024-05-05",
+			name: "Test Session",
+			personalPath: "local/personal/american/2024.json",
+			metadata: { "2024-05-05 Test Session": { position: 42, duration: 99 } },
+		});
 		await renderAndWaitForSessionCount(renderHarness, getSessionsState, 1);
 
 		expect(getSessionsState()[0][0].position).toBe(42);
@@ -184,45 +178,12 @@ describe("useSessions personal metadata", () => {
 	});
 
 	it("skips personal metadata files with unknown directory structures", async () => {
-		mockSessionsStorageFiles(
-			storage,
-			[
-				"/local/sync/groups.json",
-				"/local/sync/files.json",
-				"/local/sync/american/2024.json",
-				"local/personal",
-			],
-			{
-				"/local/sync/groups.json": JSON.stringify({
-					groups: [{ name: "american" }],
-				}),
-				"/local/sync/files.json": JSON.stringify([
-					{ path: "/american/2024.json" },
-				]),
-				"/local/sync/american/2024.json": JSON.stringify({
-					sessions: [
-						sessionFixture(
-							"2024-01-01 Session",
-							"Session",
-							"2024-01-01",
-							"american",
-							"2024",
-							"audio",
-						),
-					],
-				}),
-				"local/personal/weird/extra/deep.json": JSON.stringify({
-					"2024/session": { position: 5 },
-				}),
-			},
-		);
-		asMock(storage.getRecursiveList).mockResolvedValue([
-			{
-				type: "file",
-				name: "deep.json",
-				path: "local/personal/weird/extra/deep.json",
-			},
-		]);
+		mockPersonalMetadataSession({
+			date: "2024-01-01",
+			name: "Session",
+			personalPath: "local/personal/weird/extra/deep.json",
+			metadata: { "2024/session": { position: 5 } },
+		});
 
 		renderHarness();
 		await waitFor(() => {

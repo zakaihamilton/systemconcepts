@@ -18,6 +18,46 @@ function createMockStorage(files: Record<string, string> = {}) {
 	};
 }
 
+function createSingleArticleStorage(text = "Meaningful content here.") {
+	const tagsPath = makePath(LIBRARY_LOCAL_PATH, "tags.json");
+	const articlePath = makePath(LIBRARY_LOCAL_PATH, "articles/one.json");
+	return createMockStorage({
+		[tagsPath]: JSON.stringify([
+			{ _id: "article-1", path: "articles/one.json" },
+		]),
+		[articlePath]: JSON.stringify({ _id: "article-1", text }),
+	});
+}
+
+function buildIndex(storage: ReturnType<typeof createMockStorage>) {
+	return buildSearchIndex({
+		storage,
+		translations: { DONE: "Done", OPTIMIZING_INDEX: "Optimizing" },
+		encodeIndex: jest.fn((index) => JSON.stringify(index)),
+	});
+}
+
+function createYearFileStorage(
+	session: Record<string, string>,
+	merged?: unknown,
+) {
+	const tagsPath = makePath(LIBRARY_LOCAL_PATH, "tags.json");
+	const groupsPath = makePath("local/sync/groups.json");
+	const mergedPath = makePath("local/sync/study.json");
+	const yearPath = makePath("local/sync", "study", "2024.json");
+	const storage = createMockStorage({
+		[tagsPath]: JSON.stringify([]),
+		[groupsPath]: JSON.stringify({ groups: [{ name: "study" }] }),
+		...(merged === undefined ? {} : { [mergedPath]: JSON.stringify(merged) }),
+		[yearPath]: JSON.stringify({ sessions: [session] }),
+	});
+	storage.getListing = jest.fn(
+		async (path: string): Promise<any[]> =>
+			path.endsWith("study") ? [{ name: "2024.json" }] : [],
+	);
+	return storage;
+}
+
 describe("buildSearchIndex", () => {
 	it("fails when tags.json is missing", async () => {
 		const storage = createMockStorage();
@@ -103,17 +143,7 @@ describe("buildSearchIndex", () => {
 	});
 
 	it("returns CANCELLED when cancelled before write", async () => {
-		const tagsPath = makePath(LIBRARY_LOCAL_PATH, "tags.json");
-		const articlePath = makePath(LIBRARY_LOCAL_PATH, "articles/one.json");
-		const storage = createMockStorage({
-			[tagsPath]: JSON.stringify([
-				{ _id: "article-1", path: "articles/one.json" },
-			]),
-			[articlePath]: JSON.stringify({
-				_id: "article-1",
-				text: "Meaningful content here.",
-			}),
-		});
+		const storage = createSingleArticleStorage();
 
 		const result = await buildSearchIndex({
 			storage,
@@ -128,17 +158,7 @@ describe("buildSearchIndex", () => {
 	});
 
 	it("skips write when cancelled after createFolderPath", async () => {
-		const tagsPath = makePath(LIBRARY_LOCAL_PATH, "tags.json");
-		const articlePath = makePath(LIBRARY_LOCAL_PATH, "articles/one.json");
-		const storage = createMockStorage({
-			[tagsPath]: JSON.stringify([
-				{ _id: "article-1", path: "articles/one.json" },
-			]),
-			[articlePath]: JSON.stringify({
-				_id: "article-1",
-				text: "Meaningful content here.",
-			}),
-		});
+		const storage = createSingleArticleStorage();
 		let cancel = false;
 		storage.createFolderPath = jest.fn(async () => {
 			cancel = true;
@@ -156,17 +176,7 @@ describe("buildSearchIndex", () => {
 	});
 
 	it("reports success with cancelledAfterWrite if cancelled after persist", async () => {
-		const tagsPath = makePath(LIBRARY_LOCAL_PATH, "tags.json");
-		const articlePath = makePath(LIBRARY_LOCAL_PATH, "articles/one.json");
-		const storage = createMockStorage({
-			[tagsPath]: JSON.stringify([
-				{ _id: "article-1", path: "articles/one.json" },
-			]),
-			[articlePath]: JSON.stringify({
-				_id: "article-1",
-				text: "Meaningful content here.",
-			}),
-		});
+		const storage = createSingleArticleStorage();
 		let cancel = false;
 		storage.writeFile = jest.fn(async (_path: string, _data: string) => {
 			cancel = true;
@@ -185,36 +195,15 @@ describe("buildSearchIndex", () => {
 	});
 
 	it("indexes year-split groups when merged group file is missing", async () => {
-		const tagsPath = makePath(LIBRARY_LOCAL_PATH, "tags.json");
-		const groupsPath = makePath("local/sync/groups.json");
-		const yearPath = makePath("local/sync", "study", "2024.json");
-		const storage = createMockStorage({
-			[tagsPath]: JSON.stringify([]),
-			[groupsPath]: JSON.stringify({ groups: [{ name: "study" }] }),
-			[yearPath]: JSON.stringify({
-				sessions: [
-					{
-						group: "study",
-						year: "2024",
-						date: "2024-02-02",
-						name: "Year File Session",
-						summaryText: "Yearfile token alpha",
-					},
-				],
-			}),
-		});
-		storage.getListing = jest.fn(async (path: string): Promise<any[]> => {
-			if (path.endsWith("/study") || path.endsWith("study")) {
-				return [{ name: "2024.json" }];
-			}
-			return [];
+		const storage = createYearFileStorage({
+			group: "study",
+			year: "2024",
+			date: "2024-02-02",
+			name: "Year File Session",
+			summaryText: "Yearfile token alpha",
 		});
 
-		const result = await buildSearchIndex({
-			storage,
-			translations: { DONE: "Done", OPTIMIZING_INDEX: "Optimizing" },
-			encodeIndex: jest.fn((index) => JSON.stringify(index)),
-		});
+		const result = await buildIndex(storage);
 
 		expect(result.ok).toBe(true);
 		expect(result.index.f).toContain(
@@ -229,7 +218,7 @@ describe("buildSearchIndex", () => {
 		const groupsPath = makePath("local/sync/groups.json");
 		const groupPath = makePath("local/sync/study.json");
 		const summaryPath = makePath("local/sync", "summaries/s1.txt");
-		const storage = createMockStorage({
+		const files = {
 			[tagsPath]: JSON.stringify([
 				{ _id: "a1", path: "articles/many.json" },
 				{ _id: "a2", path: "articles/many.json" },
@@ -252,58 +241,16 @@ describe("buildSearchIndex", () => {
 				],
 			}),
 			[summaryPath]: "Summary path content mango",
-		});
+		};
+		const storage = createMockStorage(files);
 		storage.readFile = jest.fn(async (path) => {
 			if (path.includes("gone.json")) throw new Error("boom");
-			if (!Object.hasOwn(storage._files || {}, path)) {
-				// fall through to files map via exists/read pattern
-			}
-			const files = {
-				[tagsPath]: storage.exists.mock ? undefined : undefined,
-			};
-			void files;
-			const map = {
-				[tagsPath]: JSON.stringify([
-					{ _id: "a1", path: "articles/many.json" },
-					{ _id: "a2", path: "articles/many.json" },
-					{ _id: "missing", path: "articles/gone.json" },
-				]),
-				[articlePath]: JSON.stringify([
-					{ _id: "a1", text: "Array article zebra" },
-					{ _id: "a2", text: "" },
-				]),
-				[groupsPath]: JSON.stringify({ groups: [{ name: "study" }] }),
-				[groupPath]: JSON.stringify({
-					sessions: [
-						{
-							group: "study",
-							year: "2024",
-							date: "2024-03-03",
-							name: "Summary Path",
-							summary: { path: "summaries/s1.txt" },
-						},
-					],
-				}),
-				[summaryPath]: "Summary path content mango",
-			};
-			if (!Object.hasOwn(map, path)) throw new Error(`missing ${path}`);
-			return map[path];
+			if (!Object.hasOwn(files, path)) throw new Error(`missing ${path}`);
+			return files[path];
 		});
-		storage.exists = jest.fn(async (path) => {
-			return (
-				path === tagsPath ||
-				path === articlePath ||
-				path === groupsPath ||
-				path === groupPath ||
-				path === summaryPath
-			);
-		});
+		storage.exists = jest.fn(async (path) => Object.hasOwn(files, path));
 
-		const result = await buildSearchIndex({
-			storage,
-			translations: { DONE: "Done", OPTIMIZING_INDEX: "Optimizing" },
-			encodeIndex: jest.fn((index) => JSON.stringify(index)),
-		});
+		const result = await buildIndex(storage);
 
 		expect(result.ok).toBe(true);
 		expect(result.index.f).toEqual(
@@ -344,28 +291,14 @@ describe("buildSearchIndex", () => {
 			return originalRead(path);
 		});
 
-		const result = await buildSearchIndex({
-			storage,
-			translations: { DONE: "Done", OPTIMIZING_INDEX: "Optimizing" },
-			encodeIndex: jest.fn((index) => JSON.stringify(index)),
-		});
+		const result = await buildIndex(storage);
 
 		expect(result.ok).toBe(true);
 		expect(result.index.f).toEqual(["article-1"]);
 	});
 
 	it("returns CANCELLED when cancelled after optimize", async () => {
-		const tagsPath = makePath(LIBRARY_LOCAL_PATH, "tags.json");
-		const articlePath = makePath(LIBRARY_LOCAL_PATH, "articles/one.json");
-		const storage = createMockStorage({
-			[tagsPath]: JSON.stringify([
-				{ _id: "article-1", path: "articles/one.json" },
-			]),
-			[articlePath]: JSON.stringify({
-				_id: "article-1",
-				text: "Meaningful content here.",
-			}),
-		});
+		const storage = createSingleArticleStorage();
 		let phase = 0;
 		const result = await buildSearchIndex({
 			storage,
@@ -397,11 +330,7 @@ describe("buildSearchIndex", () => {
 			[articlePath]: "{not-json",
 		});
 
-		const result = await buildSearchIndex({
-			storage,
-			translations: { DONE: "Done", OPTIMIZING_INDEX: "Optimizing" },
-			encodeIndex: jest.fn((index) => JSON.stringify(index)),
-		});
+		const result = await buildIndex(storage);
 
 		expect(result.ok).toBe(true);
 		expect(warnSpy).toHaveBeenCalledWith(
@@ -413,23 +342,9 @@ describe("buildSearchIndex", () => {
 	});
 
 	it("skips short tokens and indexes numeric tokens", async () => {
-		const tagsPath = makePath(LIBRARY_LOCAL_PATH, "tags.json");
-		const articlePath = makePath(LIBRARY_LOCAL_PATH, "articles/one.json");
-		const storage = createMockStorage({
-			[tagsPath]: JSON.stringify([
-				{ _id: "article-1", path: "articles/one.json" },
-			]),
-			[articlePath]: JSON.stringify({
-				_id: "article-1",
-				text: "A 42 ok item.",
-			}),
-		});
+		const storage = createSingleArticleStorage("A 42 ok item.");
 
-		const result = await buildSearchIndex({
-			storage,
-			translations: { DONE: "Done", OPTIMIZING_INDEX: "Optimizing" },
-			encodeIndex: jest.fn((index) => JSON.stringify(index)),
-		});
+		const result = await buildIndex(storage);
 
 		expect(result.ok).toBe(true);
 		expect(result.index.t["42"]).toBeDefined();
@@ -442,65 +357,31 @@ describe("buildSearchIndex", () => {
 			[tagsPath]: JSON.stringify([]),
 		});
 
-		const result = await buildSearchIndex({
-			storage,
-			translations: { DONE: "Done", OPTIMIZING_INDEX: "Optimizing" },
-			encodeIndex: jest.fn((index) => JSON.stringify(index)),
-		});
+		const result = await buildIndex(storage);
 
 		expect(result.ok).toBe(true);
 		expect(result.index.f).toEqual([]);
 	});
 
 	it("falls back to year files when merged group json has no sessions key", async () => {
-		const tagsPath = makePath(LIBRARY_LOCAL_PATH, "tags.json");
-		const groupsPath = makePath("local/sync/groups.json");
-		const mergedPath = makePath("local/sync/study.json");
-		const yearPath = makePath("local/sync", "study", "2024.json");
-		const storage = createMockStorage({
-			[tagsPath]: JSON.stringify([]),
-			[groupsPath]: JSON.stringify({ groups: [{ name: "study" }] }),
-			[mergedPath]: JSON.stringify({ other: true }),
-			[yearPath]: JSON.stringify({
-				sessions: [
-					{
-						group: "study",
-						year: "2024",
-						date: "2024-04-04",
-						name: "Fallback Session",
-						summaryText: "Fallback token zeta",
-					},
-				],
-			}),
-		});
-		storage.getListing = jest.fn(async (path: string): Promise<any[]> => {
-			if (path.endsWith("/study") || path.endsWith("study")) {
-				return [{ name: "2024.json" }];
-			}
-			return [];
-		});
+		const storage = createYearFileStorage(
+			{
+				group: "study",
+				year: "2024",
+				date: "2024-04-04",
+				name: "Fallback Session",
+				summaryText: "Fallback token zeta",
+			},
+			{ other: true },
+		);
 
-		const result = await buildSearchIndex({
-			storage,
-			translations: { DONE: "Done", OPTIMIZING_INDEX: "Optimizing" },
-			encodeIndex: jest.fn((index) => JSON.stringify(index)),
-		});
+		const result = await buildIndex(storage);
 
 		expect(result.index.t.zeta).toBeDefined();
 	});
 
 	it("uses the default optimizing status when no translation is provided", async () => {
-		const tagsPath = makePath(LIBRARY_LOCAL_PATH, "tags.json");
-		const articlePath = makePath(LIBRARY_LOCAL_PATH, "articles/one.json");
-		const storage = createMockStorage({
-			[tagsPath]: JSON.stringify([
-				{ _id: "article-1", path: "articles/one.json" },
-			]),
-			[articlePath]: JSON.stringify({
-				_id: "article-1",
-				text: "Default optimize status text.",
-			}),
-		});
+		const storage = createSingleArticleStorage("Default optimize status text.");
 		const onStatus = jest.fn();
 
 		await buildSearchIndex({
@@ -535,11 +416,7 @@ describe("buildSearchIndex", () => {
 			[summaryPath]: "Sanitized summary token",
 		});
 
-		const result = await buildSearchIndex({
-			storage,
-			translations: { DONE: "Done", OPTIMIZING_INDEX: "Optimizing" },
-			encodeIndex: jest.fn((index) => JSON.stringify(index)),
-		});
+		const result = await buildIndex(storage);
 
 		expect(result.index.t.sanitized).toBeDefined();
 	});
@@ -557,11 +434,7 @@ describe("buildSearchIndex", () => {
 			}),
 		});
 
-		const result = await buildSearchIndex({
-			storage,
-			translations: { DONE: "Done", OPTIMIZING_INDEX: "Optimizing" },
-			encodeIndex: jest.fn((index) => JSON.stringify(index)),
-		});
+		const result = await buildIndex(storage);
 
 		expect(result.index.f).toEqual(["solo"]);
 		expect(result.index.t.single).toBeDefined();
@@ -577,11 +450,7 @@ describe("buildSearchIndex", () => {
 			[articlePath]: JSON.stringify({ _id: "empty", text: "   " }),
 		});
 
-		const result = await buildSearchIndex({
-			storage,
-			translations: { DONE: "Done", OPTIMIZING_INDEX: "Optimizing" },
-			encodeIndex: jest.fn((index) => JSON.stringify(index)),
-		});
+		const result = await buildIndex(storage);
 
 		expect(result.index.f).toEqual([]);
 	});
@@ -594,11 +463,7 @@ describe("buildSearchIndex", () => {
 			[groupsPath]: JSON.stringify({ other: true }),
 		});
 
-		const result = await buildSearchIndex({
-			storage,
-			translations: { DONE: "Done", OPTIMIZING_INDEX: "Optimizing" },
-			encodeIndex: jest.fn((index) => JSON.stringify(index)),
-		});
+		const result = await buildIndex(storage);
 
 		expect(result.index.f).toEqual([]);
 	});

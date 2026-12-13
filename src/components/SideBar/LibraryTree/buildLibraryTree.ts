@@ -1,5 +1,6 @@
 import { LibraryIcons, LibraryTagKeys } from "@views/Library/Icons";
-import { type SortableLibraryNode, sortLibraryTree } from "./sortLibraryTree";
+import { buildLibraryTagTree } from "./buildLibraryTagTree";
+import type { SortableLibraryNode } from "./sortLibraryTree";
 
 export type LibraryTreeNode = SortableLibraryNode & {
 	Icon?: any;
@@ -43,46 +44,9 @@ export function buildLibraryTree(
 	filterText: string,
 	customOrder: Record<string, any>,
 ): LibraryTreeNode[] {
-	const root: LibraryTreeNode = { id: "root", name: "Library", children: [] };
 	const filteredTags = filterTagsByQuery(tags, filterText);
-
-	for (const tag of filteredTags) {
-		let currentLevel = root.children;
-		const levels = LibraryTagKeys.map((key) => ({ key, value: tag[key] }))
-			.filter((item) => item.value && String(item.value).trim())
-			.map((item) => ({ key: item.key, value: String(item.value).trim() }));
-		if (levels.length === 0) continue;
-
-		const pathIds: string[] = [];
-		levels.forEach((levelItem, index) => {
-			const { key: type, value: name } = levelItem;
-			const isHead = index < levels.length - 1;
-			const nodeNumber = !isHead && tag.number ? tag.number : null;
-			const idSuffix = nodeNumber ? `:${nodeNumber}` : "";
-
-			pathIds.push(name + idSuffix);
-			const id = pathIds.join("|");
-
-			const existingNode = currentLevel.find((n) => n.id === id);
-			let node: LibraryTreeNode;
-			if (existingNode) {
-				node = existingNode;
-			} else {
-				const Icon = (LibraryIcons as Record<string, any>)[type];
-				node = {
-					id,
-					name,
-					type,
-					Icon,
-					children: [],
-					...(!isHead ? { ...tag, _id: tag._id, number: tag.number } : {}),
-				};
-				currentLevel.push(node);
-			}
-			currentLevel = node.children;
-		});
-	}
-
-	sortLibraryTree(root.children, customOrder);
-	return root.children;
+	return buildLibraryTagTree(filteredTags, customOrder, {
+		numberSeparator: ":",
+		getIcon: (type) => (LibraryIcons as Record<string, any>)[type],
+	}) as LibraryTreeNode[];
 }

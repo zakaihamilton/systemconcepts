@@ -23,7 +23,7 @@ export const MAIN_SYNC_WEIGHT = Object.values(STEP_WEIGHTS).reduce(
 	(sum, w) => sum + w,
 	0,
 );
-export const LIBRARY_SYNC_WEIGHT = Object.values(STEP_WEIGHTS).reduce(
+const LIBRARY_SYNC_WEIGHT = Object.values(STEP_WEIGHTS).reduce(
 	(sum, w) => sum + w,
 	0,
 );

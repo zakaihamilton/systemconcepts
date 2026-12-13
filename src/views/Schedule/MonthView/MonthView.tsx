@@ -7,19 +7,22 @@ import { getSessionTextColor } from "@util/data/colors";
 import {
 	addDate,
 	getDateString,
-	getMonthNames,
 	getMonthViewStart,
 	getNumberOfWeeksInMonth,
-	getYearNames,
 } from "@util/data/date";
 import { useDirection } from "@util/data/direction";
 import { useDateFormatter } from "@util/data/locale";
 import { useTranslations } from "@util/domain/translations";
 import { addPath, toPath } from "@util/domain/views";
-import Input from "@widgets/Input";
 import SessionIcon from "@widgets/SessionIcon";
 import { useState } from "react";
+import {
+	getScheduleMonthItems,
+	getScheduleYearItems,
+	SCHEDULE_YEAR_START,
+} from "../calendarOptions";
 import { getWeekDayProps, getYearState } from "../calendarState";
+import DateSelect from "../DateSelect";
 import { getScheduleNavigationItems } from "../navigationItems";
 import DayHeader from "./DayHeader";
 import styles from "./MonthView.module.css";
@@ -98,19 +101,11 @@ export default function MonthView({
 			});
 		},
 	];
-	const monthItems = getMonthNames(month, monthFormatter).map((name, index) => {
-		return {
-			id: index + 1,
-			name,
-		};
-	});
+	const monthItems = getScheduleMonthItems(month, monthFormatter);
 	const monthWidget = (
-		<Input
+		<DateSelect
 			background={false}
-			select={true}
 			label={translations.MONTH}
-			helperText=""
-			fullWidth={false}
 			style={{ minWidth: isPhone ? "3.7em" : "10em" }}
 			items={monthItems}
 			state={monthState}
@@ -118,26 +113,21 @@ export default function MonthView({
 	);
 
 	const yearState = getYearState(date, month.getFullYear(), store);
-	const yearStart = 2015;
+	const yearStart = SCHEDULE_YEAR_START;
 	const yearEnd = new Date().getFullYear() + 2;
-	const yearItems = getYearNames(month, yearFormatter, yearStart, yearEnd).map(
-		(name, index) => {
-			return {
-				id: yearStart + index,
-				name,
-			};
-		},
+	const yearItems = getScheduleYearItems(
+		month,
+		yearFormatter,
+		yearStart,
+		yearEnd,
 	);
 	const yearWidget = (
-		<Input
+		<DateSelect
 			background={false}
-			select={true}
 			label={translations.YEAR}
-			helperText=""
-			fullWidth={false}
-			style={{ minWidth: "5em" }}
 			items={yearItems}
 			state={yearState}
+			style={{ minWidth: "5em" }}
 		/>
 	);
 

@@ -55,7 +55,7 @@ export {
 	TableRow,
 	TableSortLabel,
 } from "./Table";
-export { default as Tabs, Tab } from "./Tabs";
+export { Tab, Tabs } from "./Tabs";
 export { default as TextField } from "./TextField";
 export {
 	default as ToggleButtonGroup,

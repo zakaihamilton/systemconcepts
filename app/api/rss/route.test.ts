@@ -7,46 +7,13 @@ import { getSessions, loadManifest } from "@util/domain/sessionFeedEdge";
 import { TextEncoder } from "util";
 import { GET } from "./route";
 
-jest.mock("next/server", () => {
-	class TestHeaders {
-		values: Map<string, string>;
+jest.mock("next/server", () =>
+	require("@util/api/testNextServer").createRssTestNextServer(),
+);
 
-		constructor(values = {}) {
-			this.values = new Map(
-				Object.entries(values).map(([key, value]) => [
-					key.toLowerCase(),
-					String(value),
-				]),
-			);
-		}
-
-		get(name: any) {
-			return this.values.get(name.toLowerCase()) ?? null;
-		}
-	}
-
-	class TestResponse {
-		body: any;
-		status: number;
-		headers: TestHeaders;
-
-		constructor(body: any, init: ResponseInit = {}) {
-			this.body = body;
-			this.status = init.status || 200;
-			this.headers = new TestHeaders(init.headers);
-		}
-	}
-
-	global.Response = TestResponse as unknown as typeof Response;
-
-	return {
-		NextResponse: TestResponse,
-	};
-});
-
-jest.mock("@util/api/apiCacheEdge", () => ({
-	readApiCacheEdge: jest.fn(),
-}));
+jest.mock("@util/api/apiCacheEdge", () =>
+	require("@util/api/testApiMocks").createApiCacheEdgeMock(),
+);
 
 jest.mock("@util/api/apiCacheKeys", () => ({
 	buildApiCacheKey: jest.fn(async () => "cache-key"),
@@ -61,14 +28,9 @@ jest.mock("@util/api/edgeApi", () => ({
 	authenticateEdge: jest.fn(),
 	scheduleApiCacheWrite: jest.fn(),
 }));
-jest.mock("@util/api/logger", () => ({
-	logger: {
-		debug: jest.fn(),
-		error: jest.fn(),
-		info: jest.fn(),
-		warn: jest.fn(),
-	},
-}));
+jest.mock("@util/api/logger", () =>
+	require("@util/api/testApiMocks").createApiLoggerMock(),
+);
 
 jest.mock("@util/domain/rssFeedResponse", () => ({
 	buildRssFeed: jest.fn(() => ({
