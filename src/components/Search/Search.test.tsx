@@ -45,6 +45,20 @@ jest.mock(
 		),
 );
 
+function pressSearchKey(keyCode: number) {
+	const onEnter = jest.fn();
+	render(
+		<SearchWidget
+			placeholder="Search..."
+			value="test"
+			onChange={() => {}}
+			onEnter={onEnter}
+		/>,
+	);
+	fireEvent.keyDown(screen.getByPlaceholderText("Search..."), { keyCode });
+	return onEnter;
+}
+
 describe("SearchWidget", () => {
 	it("renders with placeholder and value", () => {
 		render(
@@ -67,35 +81,11 @@ describe("SearchWidget", () => {
 	});
 
 	it("calls onEnter when Enter key is pressed", () => {
-		const onEnter = jest.fn();
-		render(
-			<SearchWidget
-				placeholder="Search..."
-				value="test"
-				onChange={() => {}}
-				onEnter={onEnter}
-			/>,
-		);
-		fireEvent.keyDown(screen.getByPlaceholderText("Search..."), {
-			keyCode: 13,
-		});
-		expect(onEnter).toHaveBeenCalled();
+		expect(pressSearchKey(13)).toHaveBeenCalled();
 	});
 
 	it("does not call onEnter for other keys", () => {
-		const onEnter = jest.fn();
-		render(
-			<SearchWidget
-				placeholder="Search..."
-				value="test"
-				onChange={() => {}}
-				onEnter={onEnter}
-			/>,
-		);
-		fireEvent.keyDown(screen.getByPlaceholderText("Search..."), {
-			keyCode: 27,
-		});
-		expect(onEnter).not.toHaveBeenCalled();
+		expect(pressSearchKey(27)).not.toHaveBeenCalled();
 	});
 
 	it("focuses input on container click and toggles expanded on focus/blur", () => {
