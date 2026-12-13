@@ -59,6 +59,15 @@ function mockSessionFile(filePath: string, content?: string) {
 	);
 }
 
+function mockCompletedMigrationState() {
+	asMock(storage.exists).mockImplementation(
+		async (path: any) => path === "/local/personal/migration.json",
+	);
+	asMock(storage.readFile).mockResolvedValue(
+		JSON.stringify({ complete: true, migrated: {}, files: [] }),
+	);
+}
+
 describe("migrateFromMongoDB", () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
@@ -167,17 +176,7 @@ describe("migrateFromMongoDB", () => {
 	});
 
 	it("keeps waiting for upload when marked complete locally with local files still pending", async () => {
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			if (path === "/local/personal/migration.json") return true;
-			return false;
-		});
-		asMock(storage.readFile).mockResolvedValue(
-			JSON.stringify({
-				complete: true,
-				migrated: {},
-				files: [],
-			}),
-		);
+		mockCompletedMigrationState();
 		asMock(storage.getRecursiveList).mockResolvedValue([
 			{ name: "a.json", path: "/local/personal/a.json" },
 		]);
@@ -192,14 +191,8 @@ describe("migrateFromMongoDB", () => {
 		});
 	});
 
-	it("skips remote verification and reports complete when read-only and locally complete", async () => {
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			if (path === "/local/personal/migration.json") return true;
-			return false;
-		});
-		asMock(storage.readFile).mockResolvedValue(
-			JSON.stringify({ complete: true, migrated: {}, files: [] }),
-		);
+	it("skips remote verification when uploads are disabled and migration is complete", async () => {
+		mockCompletedMigrationState();
 
 		const result = await migrateFromMongoDB("user-1", [], LOCAL_PATH, false);
 
@@ -213,13 +206,7 @@ describe("migrateFromMongoDB", () => {
 	});
 
 	it("reports complete immediately when remote confirms completion", async () => {
-		asMock(storage.exists).mockImplementation(async (path: any) => {
-			if (path === "/local/personal/migration.json") return true;
-			return false;
-		});
-		asMock(storage.readFile).mockResolvedValue(
-			JSON.stringify({ complete: true, migrated: {}, files: [] }),
-		);
+		mockCompletedMigrationState();
 
 		const result = await migrateFromMongoDB(
 			"user-1",
@@ -529,24 +516,6 @@ describe("migrateFromMongoDB", () => {
 		const result = await migrateFromMongoDB("user-1", [], LOCAL_PATH, true);
 		expect(result.migrated).toBe(true);
 		expect(result.fileCount).toBe(1);
-	});
-
-	it("skips remote verification when migration is complete and uploads are disabled", async () => {
-		const migrationPath = "/local/personal/migration.json";
-		asMock(storage.exists).mockImplementation(
-			async (path: any) => path === migrationPath,
-		);
-		asMock(storage.readFile).mockResolvedValue(
-			JSON.stringify({ complete: true, migrated: {}, files: [] }),
-		);
-
-		const result = await migrateFromMongoDB("user-1", [], LOCAL_PATH, false);
-		expect(result).toEqual({
-			migrated: false,
-			fileCount: 0,
-			manifest: null,
-			deletedKeys: [],
-		});
 	});
 
 	it("restarts from scratch when migration state cannot be parsed", async () => {
