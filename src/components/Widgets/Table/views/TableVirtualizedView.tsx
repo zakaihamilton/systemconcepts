@@ -1,6 +1,5 @@
 import FixedSizeGrid from "@components/Virtualized/FixedSizeGrid";
 import FixedSizeList from "@components/Virtualized/FixedSizeList";
-import LinearProgress from "@ui/LinearProgress";
 import clsx from "clsx";
 import React, { forwardRef, useMemo } from "react";
 import Error from "../Error";
@@ -8,6 +7,27 @@ import Item from "../Item";
 import ListColumns from "../ListColumns";
 import styles from "../Table.module.css";
 import { tableDataRegistry } from "../tableDataRegistry";
+import { TableLoadingBar, TableStatusMessages } from "./TableViewStatus";
+
+function renderTableStatusMessages([
+	numItems,
+	loading,
+	showLoading,
+	showEmpty,
+	loadingElement,
+	emptyElement,
+]: any[]) {
+	return (
+		<TableStatusMessages
+			numItems={numItems}
+			loading={loading}
+			showLoading={showLoading}
+			showEmpty={showEmpty}
+			loadingElement={loadingElement}
+			emptyElement={emptyElement}
+		/>
+	);
+}
 
 const TableListRow = React.memo(({ index, style, data }: any) => {
 	const {
@@ -148,6 +168,14 @@ export function TableListView({
 }: any) {
 	const numItems = items && items.length;
 	const itemCount = hideColumns ? numItems : numItems + 1;
+	const statusValues = [
+		numItems,
+		loading,
+		showLoading,
+		showEmpty,
+		loadingElement,
+		emptyElement,
+	];
 
 	const innerElementType = useMemo(() => {
 		const Inner = forwardRef<any, any>(({ children, ...rest }: any, ref) => {
@@ -194,18 +222,11 @@ export function TableListView({
 		showSort,
 	]);
 
-	const loader = (
-		<div className={clsx(styles.loader, loading && styles.loading)}>
-			<LinearProgress />
-		</div>
-	);
-
 	return (
 		<>
-			{!!showLoading && !numItems && loadingElement}
-			{!!showEmpty && !loading && emptyElement}
+			{renderTableStatusMessages(statusValues)}
 			{!!statusBarVisible && statusBar}
-			{loader}
+			<TableLoadingBar loading={loading} />
 			{!!numItems && !error && (
 				<FixedSizeList
 					className={clsx(styles.tableList, loading && styles.loading)}
@@ -252,19 +273,20 @@ export function TableGridView({
 	emptyElement,
 }: any) {
 	const numItems = items && items.length;
-
-	const loader = (
-		<div className={clsx(styles.loader, loading && styles.loading)}>
-			<LinearProgress />
-		</div>
-	);
+	const statusValues = [
+		numItems,
+		loading,
+		showLoading,
+		showEmpty,
+		loadingElement,
+		emptyElement,
+	];
 
 	return (
 		<>
-			{!!showLoading && !numItems && loadingElement}
-			{!!showEmpty && !loading && emptyElement}
+			{renderTableStatusMessages(statusValues)}
 			{!!statusBarVisible && statusBar}
-			{loader}
+			<TableLoadingBar loading={loading} />
 			{!!numItems && !error && (
 				<FixedSizeGrid
 					className={clsx(styles.grid, loading && styles.loading)}

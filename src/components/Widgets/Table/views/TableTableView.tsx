@@ -1,4 +1,3 @@
-import LinearProgress from "@ui/LinearProgress";
 import Table from "@ui/Table";
 import TableBody from "@ui/TableBody";
 import TableContainer from "@ui/TableContainer";
@@ -10,6 +9,7 @@ import Navigator from "../Navigator";
 import Row from "../Row";
 import styles from "../Table.module.css";
 import TableColumn from "../TableColumn";
+import { TableLoadingBar, TableStatusMessages } from "./TableViewStatus";
 
 export default function TableTableView({
 	items,
@@ -106,16 +106,16 @@ export default function TableTableView({
 		);
 	});
 
-	const loader = (
-		<div className={clsx(styles.loader, loading && styles.loading)}>
-			<LinearProgress />
-		</div>
-	);
-
 	return (
 		<>
-			{!!showLoading && !numItems && loadingElement}
-			{!!showEmpty && !loading && emptyElement}
+			<TableStatusMessages
+				numItems={numItems}
+				loading={loading}
+				showLoading={showLoading}
+				showEmpty={showEmpty}
+				loadingElement={loadingElement}
+				emptyElement={emptyElement}
+			/>
 			{!!numItems && (
 				<TableContainer
 					className={clsx(
@@ -127,7 +127,7 @@ export default function TableTableView({
 					{...otherProps}
 				>
 					{!!statusBarVisible && statusBar}
-					{loader}
+					<TableLoadingBar loading={loading} />
 					{!error && (
 						<Table classes={{ root: styles.table }} stickyHeader style={style}>
 							{hideColumns && (
