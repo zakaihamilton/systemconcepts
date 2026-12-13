@@ -17,6 +17,7 @@ import {
 import { downloadDataEdge } from "@util/storage/awsFetch";
 import pako from "pako";
 import {
+	getCachedJsonFile,
 	getSessionsFromManifest,
 	normalizeProxyPath,
 	resolveFastTranscriptProxyUrl,
@@ -45,21 +46,13 @@ function decodeData(data: any) {
 }
 
 async function getJsonFile(path: any) {
-	const now = Date.now();
-	const cached = cache.get(path);
-	if (cached && cached.expiresAt > now) return cached.promise;
-
-	const promise = downloadDataEdge({ path, binary: true }).then((data) =>
-		JSON.parse(decodeData(data)),
+	return getCachedJsonFile(
+		cache,
+		path,
+		CACHE_TTL_MS,
+		(path) => downloadDataEdge({ path, binary: true }),
+		decodeData,
 	);
-	cache.set(path, { expiresAt: now + CACHE_TTL_MS, promise });
-
-	try {
-		return await promise;
-	} catch (err: any) {
-		cache.delete(path);
-		throw err;
-	}
 }
 
 // ---------------------------------------------------------------------------

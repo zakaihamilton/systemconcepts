@@ -124,3 +124,25 @@ export function resolveFastTranscriptProxyUrl(
 	}
 	return resolveFallback(session, baseUrl);
 }
+
+export async function getCachedJsonFile(
+	cache: Map<any, any>,
+	path: any,
+	ttl: number,
+	download: (path: any) => Promise<any>,
+	decode: (data: any) => string,
+) {
+	const now = Date.now();
+	const cached = cache.get(path);
+	if (cached && cached.expiresAt > now) return cached.promise;
+
+	const promise = download(path).then((data) => JSON.parse(decode(data)));
+	cache.set(path, { expiresAt: now + ttl, promise });
+
+	try {
+		return await promise;
+	} catch (error) {
+		cache.delete(path);
+		throw error;
+	}
+}
