@@ -1,5 +1,23 @@
 import { runResearchSearch } from "./runResearchSearch";
 
+const sessionMap = <T>(id: string, session: T) => new Map([[id, session]]);
+
+const searchGraceSession = (paragraphs: string[], tokenRefs: number[]) => {
+	const sessionId = "session|g|2024|2024-01-01|Grace";
+	return runResearchSearch({
+		indexData: { v: 5, f: [sessionId], t: { grace: tokenRefs } },
+		searchQuery: "grace",
+		sessionsById: sessionMap(sessionId, {
+			group: "g",
+			year: "2024",
+			date: "2024-01-01",
+			name: "Grace",
+			type: "video",
+		}),
+		loadParagraphsForFile: jest.fn().mockResolvedValue(paragraphs),
+	});
+};
+
 describe("runResearchSearch", () => {
 	it("returns empty results without an index", async () => {
 		await expect(runResearchSearch({})).resolves.toEqual({
@@ -365,19 +383,14 @@ describe("runResearchSearch", () => {
 
 	it("adds filter-only session summary matches from description", async () => {
 		const sessionId = "session|group|2024|2024-01-01|Alpha";
-		const sessionsById = new Map([
-			[
-				sessionId,
-				{
-					group: "group",
-					year: "2024",
-					date: "2024-01-01",
-					name: "Alpha",
-					type: "audio",
-					description: "A unique summary about practice",
-				},
-			],
-		]);
+		const sessionsById = sessionMap(sessionId, {
+			group: "group",
+			year: "2024",
+			date: "2024-01-01",
+			name: "Alpha",
+			type: "audio",
+			description: "A unique summary about practice",
+		});
 		const indexData = { v: 5, f: [sessionId], t: {} };
 		const loadParagraphsForFile = jest.fn().mockResolvedValue(["Alpha"]);
 
@@ -394,19 +407,14 @@ describe("runResearchSearch", () => {
 
 	it("picks a non-title paragraph when filter-only session summary matches name", async () => {
 		const sessionId = "session|group|2024|2024-01-01|Alpha";
-		const sessionsById = new Map([
-			[
-				sessionId,
-				{
-					group: "group",
-					year: "2024",
-					date: "2024-01-01",
-					name: "Alpha",
-					type: "audio",
-					summary: "Alpha",
-				},
-			],
-		]);
+		const sessionsById = sessionMap(sessionId, {
+			group: "group",
+			year: "2024",
+			date: "2024-01-01",
+			name: "Alpha",
+			type: "audio",
+			summary: "Alpha",
+		});
 		const indexData = { v: 5, f: [sessionId], t: {} };
 		const loadParagraphsForFile = jest
 			.fn()
@@ -425,18 +433,13 @@ describe("runResearchSearch", () => {
 
 	it("uses first non-title paragraph when no summary is available", async () => {
 		const sessionId = "session|group|2024|2024-01-01|Grace";
-		const sessionsById = new Map([
-			[
-				sessionId,
-				{
-					group: "group",
-					year: "2024",
-					date: "2024-01-01",
-					name: "Grace",
-					type: "audio",
-				},
-			],
-		]);
+		const sessionsById = sessionMap(sessionId, {
+			group: "group",
+			year: "2024",
+			date: "2024-01-01",
+			name: "Grace",
+			type: "audio",
+		});
 		const indexData = { v: 5, f: [sessionId], t: {} };
 		const loadParagraphsForFile = jest
 			.fn()
@@ -517,31 +520,7 @@ describe("runResearchSearch", () => {
 	});
 
 	it("drops session title-only matches when no later paragraph exists", async () => {
-		const sessionId = "session|g|2024|2024-01-01|Grace";
-		const indexData = {
-			v: 5,
-			f: [sessionId],
-			t: { grace: [-1, 0] },
-		};
-		const loadParagraphsForFile = jest.fn().mockResolvedValue(["Grace"]);
-
-		const { results } = await runResearchSearch({
-			indexData,
-			searchQuery: "grace",
-			sessionsById: new Map([
-				[
-					sessionId,
-					{
-						group: "g",
-						year: "2024",
-						date: "2024-01-01",
-						name: "Grace",
-						type: "video",
-					},
-				],
-			]),
-			loadParagraphsForFile,
-		});
+		const { results } = await searchGraceSession(["Grace"], [-1, 0]);
 
 		expect(results).toEqual([]);
 	});
@@ -621,33 +600,10 @@ describe("runResearchSearch", () => {
 	});
 
 	it("promotes the second paragraph after stripping a title-only session match", async () => {
-		const sessionId = "session|g|2024|2024-01-01|Grace";
-		const indexData = {
-			v: 5,
-			f: [sessionId],
-			t: { grace: [-1, 0, -1, 1] },
-		};
-		const loadParagraphsForFile = jest
-			.fn()
-			.mockResolvedValue(["Grace", "Grace in practice"]);
-
-		const { results } = await runResearchSearch({
-			indexData,
-			searchQuery: "grace",
-			sessionsById: new Map([
-				[
-					sessionId,
-					{
-						group: "g",
-						year: "2024",
-						date: "2024-01-01",
-						name: "Grace",
-						type: "video",
-					},
-				],
-			]),
-			loadParagraphsForFile,
-		});
+		const { results } = await searchGraceSession(
+			["Grace", "Grace in practice"],
+			[-1, 0, -1, 1],
+		);
 
 		expect(results).toHaveLength(1);
 		expect(results[0].matches[0].text).toBe("Grace in practice");
@@ -761,38 +717,6 @@ describe("runResearchSearch", () => {
 			searchQuery: "ghost",
 		});
 		expect(results).toEqual([]);
-	});
-
-	it("promotes the next paragraph after stripping a title-only session match", async () => {
-		const sessionId = "session|group|2024|2024-01-01|Grace";
-		const indexData = {
-			v: 5,
-			f: [sessionId],
-			t: { grace: [-1, 0, -1, 1] },
-		};
-		const loadParagraphsForFile = jest
-			.fn()
-			.mockResolvedValue(["Grace", "Grace in practice"]);
-
-		const { results } = await runResearchSearch({
-			indexData,
-			searchQuery: "grace",
-			sessionsById: new Map([
-				[
-					sessionId,
-					{
-						group: "group",
-						year: "2024",
-						date: "2024-01-01",
-						name: "Grace",
-						type: "audio",
-					},
-				],
-			]),
-			loadParagraphsForFile,
-		});
-
-		expect(results[0].matches[0].text).toBe("Grace in practice");
 	});
 
 	it("searches v3 indexes stored in the d array", async () => {
