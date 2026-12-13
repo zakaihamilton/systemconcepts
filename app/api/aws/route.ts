@@ -5,6 +5,7 @@ import { roleAuth } from "@util/auth/roles";
 import { getAuthErrorStatus, getSessionUser } from "@util/auth/session";
 import { getDownloadUrl, handleRequest } from "@util/storage/aws";
 import { shouldRedirectStorageFileRead } from "@util/storage/storageRedirect";
+import { createStorageRequest } from "@util/storage/storageRequest";
 import {
 	NO_CACHE_HEADERS,
 	storageResultResponse,
@@ -101,12 +102,7 @@ async function handleAWS(request: any) {
 			});
 		}
 
-		const req = {
-			method: request.method,
-			headers: Object.fromEntries(request.headers.entries()),
-			body,
-			query: Object.fromEntries(url.searchParams.entries()),
-		};
+		const req = createStorageRequest(request, body);
 
 		const result = await handleRequest({
 			req,
