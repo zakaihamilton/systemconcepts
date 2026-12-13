@@ -1,12 +1,12 @@
 import {
 	GetObjectCommand,
-	HeadObjectCommand,
 	ListObjectsV2Command,
 	S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { lockMutex } from "@sync/mutex";
 import { validatePathAccess } from "@util/storage/aws";
+import { getStorageMetadata } from "@util/storage/metadataInfo";
 import { listObjectsV2ToItems } from "./listObjectsV2ToItems";
 
 let wasabiClient: any = null;
@@ -81,44 +81,12 @@ export async function metadataInfo({ path }: any) {
 	const key = normalizePath(path);
 	const { client, bucket } = await getWasabi();
 
-	try {
-		const headParams = { Bucket: bucket, Key: key };
-		const headResponse = await client.send(new HeadObjectCommand(headParams));
-		const name = path.split("/").pop();
-		return {
-			type: headResponse.ContentType,
-			name,
-			size: headResponse.ContentLength,
-			date: headResponse.LastModified?.valueOf(),
-		};
-	} catch {
-		// If file not found, check if it is a folder (CommonPrefixes)
-		const listParams = {
-			Bucket: bucket,
-			Delimiter: "/",
-			Prefix: key ? key + "/" : "",
-			MaxKeys: 1,
-		};
-
-		try {
-			const listResponse = await client.send(
-				new ListObjectsV2Command(listParams),
-			);
-			if (
-				(listResponse.Contents && listResponse.Contents.length > 0) ||
-				(listResponse.CommonPrefixes && listResponse.CommonPrefixes.length > 0)
-			) {
-				const name = path.split("/").pop();
-				return {
-					type: "application/x-directory",
-					name,
-				};
-			}
-		} catch {
-			// Ignore list errors, return null
-		}
-	}
-	return null;
+	return getStorageMetadata({
+		path,
+		key,
+		bucket,
+		send: (command) => client.send(command),
+	});
 }
 
 export async function list({ path }: any) {

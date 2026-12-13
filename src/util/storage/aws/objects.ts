@@ -2,7 +2,6 @@ import {
 	CopyObjectCommand,
 	DeleteObjectCommand,
 	GetObjectCommand,
-	HeadObjectCommand,
 	ListObjectsV2Command,
 	type ListObjectsV2CommandInput,
 	PutObjectCommand,
@@ -11,6 +10,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import fs from "fs";
 import pLimit from "p-limit";
 import { listObjectsV2ToItems } from "../listObjectsV2ToItems";
+import { getStorageMetadata } from "../metadataInfo";
 import { getS3 } from "./client";
 import { normalizePath, parseUrl, validatePathAccess } from "./pathSecurity";
 
@@ -190,42 +190,12 @@ export async function metadataInfo({
 	const s3 = await getS3({});
 	const bucket = bucketName;
 	const key = path;
-
-	try {
-		const headParams = { Bucket: bucket, Key: key };
-		const headResponse = await s3.send(new HeadObjectCommand(headParams));
-		const name = path.split("/").pop();
-		return {
-			type: headResponse.ContentType,
-			name,
-			size: headResponse.ContentLength,
-			date: headResponse.LastModified?.valueOf(),
-		};
-	} catch {
-		const listParams = {
-			Bucket: bucket,
-			Delimiter: "/",
-			Prefix: key ? key + "/" : "",
-			MaxKeys: 1,
-		};
-
-		try {
-			const listResponse = await s3.send(new ListObjectsV2Command(listParams));
-			if (
-				(listResponse.Contents && listResponse.Contents.length > 0) ||
-				(listResponse.CommonPrefixes && listResponse.CommonPrefixes.length > 0)
-			) {
-				const name = path.split("/").pop();
-				return {
-					type: "application/x-directory",
-					name,
-				};
-			}
-		} catch {
-			// Ignore list errors, return null
-		}
-	}
-	return null;
+	return getStorageMetadata({
+		path,
+		key,
+		bucket,
+		send: (command) => s3.send(command),
+	});
 }
 
 export async function list({
