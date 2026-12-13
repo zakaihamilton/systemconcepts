@@ -1,12 +1,16 @@
 import storage from "@util/storage/storage";
-import Cookies from "js-cookie";
 import { writeCompressedFile } from "../bundle";
 import { addSyncLog } from "../logs";
-import { SyncActiveStore } from "../syncState";
 import { uploadNewFiles } from "./uploadNewFiles";
 import {
+	createBatchManifest,
 	expectNoUploadChanges,
+	expectReadOnlyUploadSkipped,
+	expectStoppedUpload,
 	expectUnreadableUpload,
+	expectUnrelatedUploadError,
+	expectUploadProgress,
+	expectVisitorWriteDenied,
 	resetUploadTestSetup,
 	uploadAfterNetworkFailure,
 } from "./uploadTestSetup";
@@ -99,122 +103,64 @@ describe("uploadNewFiles", () => {
 	});
 
 	it("reports progress via an injected progress tracker", async () => {
-		asMock(storage.readFile).mockResolvedValue('{"a":1}');
-		const progressTracker = { updateProgress: jest.fn() };
-
-		await uploadNewFiles(
-			[{ path: "/new.json", version: "1" }],
-			[],
-			"local/sync",
-			"aws/sync",
-			progressTracker,
-		);
-
-		expect(progressTracker.updateProgress).toHaveBeenCalledWith(
+		await expectUploadProgress(
+			(progressTracker) =>
+				uploadNewFiles(
+					[{ path: "/new.json", version: "1" }],
+					[],
+					"local/sync",
+					"aws/sync",
+					progressTracker,
+				),
 			"uploadNewFiles",
-			expect.objectContaining({ total: 1 }),
 		);
 	});
 
 	it("stops uploading once a stop is requested mid-batch", async () => {
-		asMock(storage.readFile).mockResolvedValue('{"a":1}');
-		const localManifest = Array.from({ length: 11 }, (_, i) => ({
-			path: `/f-${i}.json`,
-			version: "1",
-		}));
-
-		let calls = 0;
-		asMock(writeCompressedFile).mockImplementation(async () => {
-			calls++;
-			if (calls === 1) {
-				SyncActiveStore.update((state) => {
-					state.stopping = true;
-				});
-			}
-		});
-
-		const result = await uploadNewFiles(localManifest, []);
-
-		expect(addSyncLog).toHaveBeenCalledWith(
-			"Upload stopped by user",
-			"warning",
-		);
-		expect(result.complete).toBe(false);
+		const localManifest = createBatchManifest("1");
+		await expectStoppedUpload(() => uploadNewFiles(localManifest, []));
 	});
 
 	it("warns a visitor role about restricted write access on a 403", async () => {
-		asMock(Cookies.get).mockReturnValue("visitor");
-		asMock(storage.readFile).mockResolvedValue('{"a":1}');
-		const progressTracker = {
-			updateProgress: jest.fn(() => {
-				throw { status: 403 };
-			}),
-		};
-
 		const remoteManifest: any = [];
-		const result: any = await uploadNewFiles(
-			[{ path: "/new.json", version: "1" }],
+		await expectVisitorWriteDenied(
+			(progressTracker) =>
+				uploadNewFiles(
+					[{ path: "/new.json", version: "1" }],
+					remoteManifest,
+					"local/sync",
+					"aws/sync",
+					progressTracker,
+				),
 			remoteManifest,
-			"local/sync",
-			"aws/sync",
-			progressTracker,
-		);
-
-		expect(result).toEqual({
-			manifest: remoteManifest,
-			hasChanges: false,
-			complete: false,
-			counts: { attempted: 0, succeeded: 0, failed: 1 },
-		});
-		expect(addSyncLog).toHaveBeenCalledWith(
-			expect.stringContaining("Visitor access restricted"),
-			"warning",
 		);
 	});
 
 	it("skips uploads quietly for a non-visitor role on ACCESS_DENIED", async () => {
-		asMock(Cookies.get).mockReturnValue("student");
-		asMock(storage.readFile).mockResolvedValue('{"a":1}');
-		const progressTracker = {
-			updateProgress: jest.fn(() => {
-				throw new Error("ACCESS_DENIED");
-			}),
-		};
-
-		await uploadNewFiles(
-			[{ path: "/new.json", version: "1" }],
-			[],
-			"local/sync",
-			"aws/sync",
-			progressTracker,
-		);
-
-		expect(addSyncLog).toHaveBeenCalledWith(
+		await expectReadOnlyUploadSkipped(
+			(progressTracker) =>
+				uploadNewFiles(
+					[{ path: "/new.json", version: "1" }],
+					[],
+					"local/sync",
+					"aws/sync",
+					progressTracker,
+				),
 			"Skipping new files upload (read-only access)",
-			"warning",
 		);
 	});
 
 	it("rethrows an unrelated error after logging it", async () => {
-		asMock(storage.readFile).mockResolvedValue('{"a":1}');
-		const progressTracker = {
-			updateProgress: jest.fn(() => {
-				throw new Error("disk exploded");
-			}),
-		};
-
-		await expect(
-			uploadNewFiles(
-				[{ path: "/new.json", version: "1" }],
-				[],
-				"local/sync",
-				"aws/sync",
-				progressTracker,
-			),
-		).rejects.toThrow("disk exploded");
-		expect(addSyncLog).toHaveBeenCalledWith(
-			expect.stringContaining("Upload new files failed"),
-			"error",
+		await expectUnrelatedUploadError(
+			(progressTracker) =>
+				uploadNewFiles(
+					[{ path: "/new.json", version: "1" }],
+					[],
+					"local/sync",
+					"aws/sync",
+					progressTracker,
+				),
+			"Upload new files failed",
 		);
 	});
 
