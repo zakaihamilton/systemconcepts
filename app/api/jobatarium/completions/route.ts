@@ -2,9 +2,15 @@ import "server-only";
 
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { assertSameOrigin } from "@util/auth/requestSecurity";
-import { getAuthErrorStatus, getSessionUser } from "@util/auth/session";
 import { roleAuth } from "@util/auth/roles";
-import { deleteFile, downloadData, list, uploadData } from "@util/storage/aws";
+import { getAuthErrorStatus, getSessionUser } from "@util/auth/session";
+import {
+	deleteFile,
+	downloadData,
+	list,
+	uploadData,
+	validatePathAccess,
+} from "@util/storage/aws";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +26,12 @@ type Completion = {
 	requesterId: string;
 	group: string;
 	sessionId: string;
+	completionKind?: "transcription" | "metadata";
+	status?: "completed" | "failed";
+	sourceKey?: string;
+	summaryText?: string;
+	tags?: string[];
+	error?: string;
 };
 
 function isCompletion(value: unknown): value is Completion {
@@ -37,13 +49,58 @@ function isCompletion(value: unknown): value is Completion {
 		/^[^./\\][^/\\]{0,179}$/.test(body.group) &&
 		!body.group.includes("..") &&
 		typeof body.sessionId === "string" &&
-		/^\d{4}-\d{2}-\d{2} [^/\\\u0000-\u001f\u007f]{1,180}$/.test(body.sessionId)
+		/^\d{4}-\d{2}-\d{2} [^/\\\u0000-\u001f\u007f]{1,180}$/.test(
+			body.sessionId,
+		) &&
+		(body.completionKind === undefined ||
+			body.completionKind === "transcription" ||
+			body.completionKind === "metadata") &&
+		(body.status === undefined ||
+			body.status === "completed" ||
+			body.status === "failed") &&
+		(body.error === undefined ||
+			(typeof body.error === "string" && body.error.length <= 500)) &&
+		(body.completionKind !== "metadata" ||
+			body.status !== "failed" ||
+			isMetadataSourceKey(
+				body.sourceKey,
+				body.group,
+				body.sessionId.slice(0, 4),
+			)) &&
+		(body.completionKind !== "metadata" ||
+			body.status === "failed" ||
+			(typeof body.summaryText === "string" &&
+				body.summaryText.trim().length > 0 &&
+				body.summaryText.length <= 50_000 &&
+				!/[\u0590-\u05ff]/u.test(body.summaryText) &&
+				Array.isArray(body.tags) &&
+				body.tags.length <= 100 &&
+				body.tags.every(
+					(tag: unknown) =>
+						typeof tag === "string" &&
+						tag.length <= 100 &&
+						!/[\u0590-\u05ff]/u.test(tag),
+				)))
 	);
 }
 
 function userQueuePrefix(requesterId: string) {
 	const userKey = createHash("sha256").update(requesterId).digest("hex");
 	return `${COMPLETION_PREFIX}/${userKey}`;
+}
+
+function isMetadataSourceKey(value: unknown, group: string, year: string) {
+	if (typeof value !== "string") return false;
+	const segments = value.split("/");
+	return (
+		segments.length === 3 &&
+		segments[0] === group &&
+		segments[1] === year &&
+		segments[2].length > 0 &&
+		segments[2].length <= 180 &&
+		!/[\\\u0000-\u001f\u007f]/.test(segments[2]) &&
+		/\.(?:m4a|mp4|txt|vtt)$/i.test(segments[2])
+	);
 }
 
 function hasValidSignature(rawBody: string, provided: string, secret: string) {
@@ -64,7 +121,7 @@ export async function POST(request: Request) {
 		);
 	}
 	const rawBody = await request.text();
-	if (Buffer.byteLength(rawBody, "utf8") > 8_192) {
+	if (Buffer.byteLength(rawBody, "utf8") > 64 * 1_024) {
 		return NextResponse.json(
 			{ error: "Request body is too large." },
 			{ status: 413 },
@@ -106,6 +163,26 @@ export async function POST(request: Request) {
 		);
 	}
 	try {
+		const completionKind = body.completionKind || "transcription";
+		const status = body.status || "completed";
+		if (completionKind === "metadata" && status === "completed") {
+			const year = body.sessionId.slice(0, 4);
+			const sessionPath = `sessions/${body.group}/${year}/${body.sessionId}.english.json`;
+			validatePathAccess(sessionPath);
+			await uploadData({
+				path: sessionPath,
+				data: JSON.stringify({
+					sessionId: body.sessionId,
+					summaryText: String(body.summaryText).trim(),
+					tags: (body.tags as string[])
+						.map((tag) => tag.trim())
+						.filter(Boolean),
+					language: "en",
+					jobId: body.jobId,
+					updatedAt: new Date().toISOString(),
+				}),
+			});
+		}
 		const path = `${userQueuePrefix(body.requesterId)}/${body.jobId}.json`;
 		await uploadData({
 			path,
@@ -113,6 +190,10 @@ export async function POST(request: Request) {
 				jobId: body.jobId,
 				group: body.group,
 				sessionId: body.sessionId,
+				completionKind,
+				status,
+				...(body.sourceKey && { sourceKey: body.sourceKey }),
+				...(body.error && { error: body.error }),
 				completedAt: new Date().toISOString(),
 			}),
 		});
@@ -147,6 +228,10 @@ export async function GET(request: Request) {
 			jobId: string;
 			group: string;
 			sessionId: string;
+			completionKind: "transcription" | "metadata";
+			status: "completed" | "failed";
+			sourceKey?: string;
+			error?: string;
 		}> = [];
 		for (const file of files
 			.filter((item: any) => item.stat?.type === "file")
@@ -165,12 +250,24 @@ export async function GET(request: Request) {
 					typeof value.jobId === "string" &&
 					JOB_ID_PATTERN.test(value.jobId) &&
 					typeof value.group === "string" &&
-					typeof value.sessionId === "string"
+					typeof value.sessionId === "string" &&
+					(value.completionKind === undefined ||
+						value.completionKind === "transcription" ||
+						value.completionKind === "metadata") &&
+					(value.status === undefined ||
+						value.status === "completed" ||
+						value.status === "failed")
 				) {
 					completions.push({
 						jobId: value.jobId,
 						group: value.group,
 						sessionId: value.sessionId,
+						completionKind: value.completionKind || "transcription",
+						status: value.status || "completed",
+						...(typeof value.sourceKey === "string" && {
+							sourceKey: value.sourceKey,
+						}),
+						...(typeof value.error === "string" && { error: value.error }),
 					});
 				}
 			} catch {

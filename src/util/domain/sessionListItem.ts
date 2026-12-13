@@ -64,5 +64,8 @@ export function toSessionListItem(
 		files: (session.files || []).filter(
 			(file: any) => file.endsWith(".txt") || file.endsWith(".vtt"),
 		),
+		mediaFiles: (session.files || []).filter((file: any) =>
+			/\.(m4a|mp4)$/i.test(file),
+		),
 	};
 }

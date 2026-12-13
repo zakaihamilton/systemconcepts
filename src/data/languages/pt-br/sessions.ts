@@ -59,4 +59,19 @@ export default [
 		id: "WITHOUT_DURATION",
 		value: "Desconhecido",
 	},
+	{ id: "QUEUE_ENGLISH_METADATA", value: "Enfileirar metadados em inglês" },
+	{
+		id: "QUEUE_ENGLISH_METADATA_CONFIRM",
+		value:
+			"Enfileirar resumos e tags em inglês para {count} sessões compatíveis? Sessões somente com imagem serão ignoradas.",
+	},
+	{
+		id: "QUEUEING_ENGLISH_METADATA",
+		value: "Enfileirando metadados em inglês…",
+	},
+	{
+		id: "RETRY_FAILED_METADATA",
+		value: "Tentar novamente os metadados com falha",
+	},
+	{ id: "RETRYING_METADATA", value: "Tentando novamente…" },
 ];

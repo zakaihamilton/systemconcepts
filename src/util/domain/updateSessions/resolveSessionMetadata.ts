@@ -152,6 +152,30 @@ export async function resolveSessionMetadata({
 		}
 	}
 
+	// Jobatarium writes generated English metadata as a per-session sidecar so
+	// concurrent completions never race while rewriting the shared year files.
+	const generatedMetadataFile = metadataFallbackFiles.find(
+		(file) => file.name === `${id}.english.json`,
+	);
+	if (generatedMetadataFile) {
+		try {
+			const generated = JSON.parse(
+				await storage.readFile(generatedMetadataFile.path),
+			);
+			if (typeof generated?.summaryText === "string") {
+				summary = generated.summaryText;
+			}
+			if (Array.isArray(generated?.tags)) {
+				tags = generated.tags;
+			}
+		} catch (err: any) {
+			structuredLogger.warn(
+				`[Sync] Failed to read generated metadata ${generatedMetadataFile.path}`,
+				err,
+			);
+		}
+	}
+
 	if (!transcription) {
 		const txtFile = metadataFallbackFiles.find((f) =>
 			f.name.toLowerCase().endsWith(".txt"),
