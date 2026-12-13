@@ -18,8 +18,8 @@ import { downloadDataEdge } from "@util/storage/awsFetch";
 import pako from "pako";
 import {
 	getSessionsFromManifest,
-	getStandaloneTranscriptPath,
 	normalizeProxyPath,
+	resolveFastTranscriptProxyUrl,
 } from "./sessionFeedShared";
 
 export { sortSessions } from "./sessionFeedShared";
@@ -102,38 +102,30 @@ export async function getSProxyUrl(path: any, baseUrl: any) {
  * WITHOUT issuing any S3 HeadObject calls.
  */
 export async function getTranscriptProxyUrlFast(session: any, baseUrl: any) {
-	if (!session) return null;
-
-	// Prefer explicitly declared paths (highest confidence)
-	const explicit =
-		session.subtitles?.path ||
-		session.transcriptPath ||
-		getStandaloneTranscriptPath(session);
-	if (explicit) {
-		return getSProxyUrl(normalizeProxyPath(explicit), baseUrl);
-	}
-
-	// Transcription metadata can come from a year-level ZIP even when there is
-	// no standalone .txt object under the session directory.
-	if (session.transcription) {
-		const group = session.group;
-		const year = String(session.year || "");
-		const id = session.id;
-		const zipPath =
-			typeof group === "string" &&
-			/^[^./\\][^/\\]*$/.test(group) &&
-			!group.includes("..") &&
-			/^\d{4}$/.test(year)
-				? `sessions/${group}/${year}.zip`
+	return resolveFastTranscriptProxyUrl(
+		session,
+		baseUrl,
+		getSProxyUrl,
+		(session, baseUrl) => {
+			// Transcription metadata may refer to a year-level ZIP archive.
+			if (!session.transcription) return null;
+			const group = session.group;
+			const year = String(session.year || "");
+			const id = session.id;
+			const zipPath =
+				typeof group === "string" &&
+				/^[^./\\][^/\\]*$/.test(group) &&
+				!group.includes("..") &&
+				/^\d{4}$/.test(year)
+					? `sessions/${group}/${year}.zip`
+					: null;
+			const fileName =
+				typeof id === "string" && id.length > 0 && !/[\/\\\0\n]/.test(id)
+					? `${id}.txt`
+					: null;
+			return zipPath && fileName
+				? createRssTranscriptArchiveUrl({ baseUrl, zipPath, fileName })
 				: null;
-		const fileName =
-			typeof id === "string" && id.length > 0 && !/[\/\\\0\n]/.test(id)
-				? `${id}.txt`
-				: null;
-		if (zipPath && fileName) {
-			return createRssTranscriptArchiveUrl({ baseUrl, zipPath, fileName });
-		}
-	}
-
-	return null;
+		},
+	);
 }

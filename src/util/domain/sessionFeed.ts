@@ -11,6 +11,7 @@ import {
 	getSessionsFromManifest,
 	getStandaloneTranscriptPath,
 	normalizeProxyPath,
+	resolveFastTranscriptProxyUrl,
 } from "./sessionFeedShared";
 
 export { sortSessions } from "./sessionFeedShared";
@@ -203,23 +204,17 @@ export async function getTranscriptProxyUrl(session: any, baseUrl: any) {
  * at feed-generation time.
  */
 export function getTranscriptProxyUrlFast(session: any, baseUrl: any) {
-	if (!session) return null;
-
-	// Prefer explicitly declared paths (highest confidence)
-	const explicit =
-		session.subtitles?.path ||
-		session.transcriptPath ||
-		getStandaloneTranscriptPath(session);
-	if (explicit) {
-		return getSProxyUrl(normalizeProxyPath(explicit), baseUrl);
-	}
-
-	// Fall back to the well-known AWS path only when there is evidence a
-	// transcript actually exists (transcription flag, summary, etc.)
-	if (session.transcription || session.summaryText || session.summary) {
-		const awsPath = getAwsTranscriptPath(session);
-		if (awsPath) return getSProxyUrl(awsPath, baseUrl);
-	}
-
-	return null;
+	return resolveFastTranscriptProxyUrl(
+		session,
+		baseUrl,
+		getSProxyUrl,
+		(session, baseUrl) => {
+			// The legacy resolver requires metadata evidence before assuming a path.
+			if (!session.transcription && !session.summaryText && !session.summary) {
+				return null;
+			}
+			const awsPath = getAwsTranscriptPath(session);
+			return awsPath ? getSProxyUrl(awsPath, baseUrl) : null;
+		},
+	);
 }

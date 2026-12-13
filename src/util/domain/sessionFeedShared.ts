@@ -107,3 +107,20 @@ export function getStandaloneTranscriptPath(session: any) {
 	}
 	return `wasabi/${session.group}/${session.year}/${transcriptName}`;
 }
+
+export function resolveFastTranscriptProxyUrl(
+	session: any,
+	baseUrl: any,
+	createProxyUrl: (path: string, baseUrl: any) => any,
+	resolveFallback: (session: any, baseUrl: any) => any,
+) {
+	if (!session) return null;
+	const explicit =
+		session.subtitles?.path ||
+		session.transcriptPath ||
+		getStandaloneTranscriptPath(session);
+	if (explicit) {
+		return createProxyUrl(normalizeProxyPath(explicit), baseUrl);
+	}
+	return resolveFallback(session, baseUrl);
+}
