@@ -1,5 +1,6 @@
 import { fetchJSON } from "@util/api/fetch";
 import { logger as structuredLogger } from "@util/api/logger";
+import { withTimeout } from "@util/withTimeout";
 import { aggregateSessionMetadataFromSources } from "./metadataAggregator";
 
 const SESSION_METADATA_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -9,16 +10,6 @@ const pendingRequests = new Map<any, any>();
 
 function getCacheKey(group: any, year: any, metadataFingerprint: any) {
 	return `${group}/${year}/${metadataFingerprint || "unknown"}`;
-}
-
-function withTimeout(promise: any, ms: any, message: any) {
-	let timeoutId: any;
-	const timeout = new Promise((_, reject) => {
-		timeoutId = setTimeout(() => reject(new Error(message)), ms);
-	});
-	return Promise.race([promise, timeout]).finally(() =>
-		clearTimeout(timeoutId),
-	);
 }
 
 export function clearSessionMetadataCache() {

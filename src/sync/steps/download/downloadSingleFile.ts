@@ -6,22 +6,13 @@ import { readCompressedFileRaw } from "../../bundle";
 import { addSyncLog } from "../../logs";
 import { lockMutex } from "../../mutex";
 import { createSyncTrashId, moveFolderToTrash } from "../../trash";
+import { withTimeout } from "@util/withTimeout";
 import {
 	checkLocalConflict,
 	resolveTextContentToWrite,
 } from "./reconcileContent";
 
 const LOCAL_WRITE_TIMEOUT_MS = 30_000;
-
-function withTimeout(promise: any, ms: any, message: any) {
-	let timeoutId: any;
-	const timeout = new Promise((_, reject) => {
-		timeoutId = setTimeout(() => reject(new Error(message)), ms);
-	});
-	return Promise.race([promise, timeout]).finally(() =>
-		clearTimeout(timeoutId),
-	);
-}
 
 async function writeLocalFile(
 	localFilePath: any,
