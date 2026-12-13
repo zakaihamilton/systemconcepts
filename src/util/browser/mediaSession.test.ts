@@ -506,7 +506,9 @@ describe("useMediaSession", () => {
 	});
 
 	describe("visibility change recovery", () => {
-		it("resumes playback if it was interrupted while the tab was hidden", () => {
+		it.each([
+			100, 150,
+		])("resumes interrupted playback after returning to a visible tab (%i ms)", (delay) => {
 			jest.useFakeTimers();
 			const player = createFakePlayer({ paused: false });
 			renderHook(() => useMediaSession({ playerRef: player, enabled: true }));
@@ -523,7 +525,7 @@ describe("useMediaSession", () => {
 			});
 
 			act(() => {
-				jest.advanceTimersByTime(100);
+				jest.advanceTimersByTime(delay);
 			});
 
 			expect(player.play).toHaveBeenCalled();
@@ -629,26 +631,6 @@ describe("useMediaSession", () => {
 			expect(structuredLogger.debug).toHaveBeenCalledWith(
 				"[MediaSession] Waiting for data",
 			);
-		});
-
-		it("attempts to resume playback after returning to a visible tab", () => {
-			jest.useFakeTimers();
-			const player = createFakePlayer({ paused: false });
-			renderHook(() => useMediaSession({ playerRef: player, enabled: true }));
-
-			visibilityState = "hidden";
-			act(() => {
-				document.dispatchEvent(new Event("visibilitychange"));
-			});
-			setMediaProperty(player, "paused", true);
-			visibilityState = "visible";
-			act(() => {
-				document.dispatchEvent(new Event("visibilitychange"));
-				jest.advanceTimersByTime(150);
-			});
-
-			expect(player.play).toHaveBeenCalled();
-			jest.useRealTimers();
 		});
 
 		it("clears pending pause timeouts when the hook unmounts", () => {
