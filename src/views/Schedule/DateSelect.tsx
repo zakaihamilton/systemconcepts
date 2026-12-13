@@ -1,6 +1,6 @@
 import Input from "@widgets/Input";
 
-export default function YearSelect({ label, items, state, ...props }: any) {
+export default function DateSelect({ label, items, state, ...props }: any) {
 	return (
 		<Input
 			{...props}

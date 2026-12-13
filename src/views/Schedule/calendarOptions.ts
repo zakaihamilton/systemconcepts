@@ -1,4 +1,4 @@
-import { getYearNames } from "@util/data/date";
+import { getMonthNames, getYearNames } from "@util/data/date";
 
 export const SCHEDULE_YEAR_START = 2015;
 
@@ -11,6 +11,13 @@ export function getScheduleYearRange(currentYear = new Date().getFullYear()) {
 		yearStart: SCHEDULE_YEAR_START,
 		yearEnd: Math.max(yearEnd, currentYear),
 	};
+}
+
+export function getScheduleMonthItems(date: any, formatter: any) {
+	return getMonthNames(date, formatter).map((name, index) => ({
+		id: index + 1,
+		name,
+	}));
 }
 
 export function getScheduleYearItems(

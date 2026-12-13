@@ -4,7 +4,6 @@ import ChevronRightIcon from "@icons/svg/ChevronRight.svg";
 import { useDeviceType } from "@util/browser/styles";
 import {
 	addDate,
-	getMonthNames,
 	getMonthViewStart,
 	getNumberOfWeeksInMonth,
 	getWeekOfMonth,
@@ -17,10 +16,14 @@ import { useTranslations } from "@util/domain/translations";
 import Input from "@widgets/Input";
 import clsx from "clsx";
 import { useState } from "react";
+import {
+	getScheduleMonthItems,
+	getScheduleYearItems,
+	getScheduleYearRange,
+} from "../calendarOptions";
 import { getWeekDayProps, getYearState } from "../calendarState";
+import DateSelect from "../DateSelect";
 import { getScheduleNavigationItems } from "../navigationItems";
-import YearSelect from "../YearSelect";
-import { getScheduleYearItems, getScheduleYearRange } from "../yearOptions";
 import DayHeader from "./DayHeader";
 import Week from "./Week";
 import styles from "./WeekView.module.css";
@@ -119,18 +122,10 @@ export default function WeekView({
 			});
 		},
 	];
-	const monthItems = getMonthNames(month, monthFormatter).map((name, index) => {
-		return {
-			id: index + 1,
-			name,
-		};
-	});
+	const monthItems = getScheduleMonthItems(month, monthFormatter);
 	const monthWidget = (
-		<Input
-			select={true}
+		<DateSelect
 			label={translations.MONTH}
-			helperText=""
-			fullWidth={false}
 			items={monthItems}
 			state={monthState}
 			className={clsx(styles.monthInput, isPhone && styles.monthInputPhone)}
@@ -146,7 +141,7 @@ export default function WeekView({
 		yearEnd,
 	);
 	const yearWidget = (
-		<YearSelect
+		<DateSelect
 			label={translations.YEAR}
 			items={yearItems}
 			state={yearState}

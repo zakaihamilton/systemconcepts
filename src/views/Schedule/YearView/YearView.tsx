@@ -5,10 +5,10 @@ import { useSwipe } from "@util/browser/touch";
 import { useDirection } from "@util/data/direction";
 import { useDateFormatter } from "@util/data/locale";
 import { useTranslations } from "@util/domain/translations";
+import { getScheduleYearItems, SCHEDULE_YEAR_START } from "../calendarOptions";
 import { getYearState } from "../calendarState";
+import DateSelect from "../DateSelect";
 import { getScheduleNavigationItems } from "../navigationItems";
-import YearSelect from "../YearSelect";
-import { getScheduleYearItems, SCHEDULE_YEAR_START } from "../yearOptions";
 import Month from "./Month";
 import styles from "./YearView.module.css";
 
@@ -50,7 +50,7 @@ export default function YearView({
 		yearEnd,
 	);
 	const yearWidget = (
-		<YearSelect
+		<DateSelect
 			label={translations.YEAR}
 			items={yearItems}
 			state={yearState}
