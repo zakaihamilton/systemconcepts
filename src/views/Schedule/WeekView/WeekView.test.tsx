@@ -4,6 +4,7 @@ import { useDeviceType } from "@util/browser/styles";
 import { useDirection } from "@util/data/direction";
 import { useDateFormatter } from "@util/data/locale";
 import { useTranslations } from "@util/domain/translations";
+import { createStore, createToolbarHelpers } from "../scheduleTestHelpers";
 import WeekView from "./WeekView";
 
 jest.mock("@components/Toolbar", () => ({
@@ -49,28 +50,8 @@ jest.mock("./Week", () => (props: any) => (
 	</div>
 ));
 
-function createStore(initial: Record<string, any> = {}) {
-	const state: Record<string, any> = { lastViewMode: null, ...initial };
-	return {
-		useState: jest.fn(() => ({ ...state })),
-		update: jest.fn((fn) => fn(state)),
-		_state: state,
-	};
-}
-
-function getToolbarItem(id: any) {
-	return asMock(useToolbar)
-		.mock.calls.at(-1)[0]
-		.items.find((item: any) => item.id === id);
-}
-
-function getWidgetState(id: any) {
-	return getToolbarItem(id).element.props.state;
-}
-
-function getWidgetItems(id: any) {
-	return getToolbarItem(id).element.props.items;
-}
+const { getToolbarItem, getWidgetState, getWidgetItems } =
+	createToolbarHelpers(useToolbar);
 
 describe("WeekView", () => {
 	const translations = {
