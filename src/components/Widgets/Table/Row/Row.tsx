@@ -2,6 +2,7 @@ import TableCell from "@ui/TableCell";
 import TableRow from "@ui/TableRow";
 import { useStyles } from "@util/browser/styles";
 import clsx from "clsx";
+import { getTableColumnData } from "../columnData";
 import styles from "./Row.module.css";
 
 export default function Row({
@@ -21,61 +22,46 @@ export default function Row({
 	...props
 }: any) {
 	const cells = (columns || []).filter(Boolean).map((column: any) => {
-		const {
-			id: columnId,
-			dir,
-			align,
-			padding = true,
-			viewModes = {},
-			onSelectable,
-			onClick,
-			selected,
-			columnProps = {},
-		} = column;
-		const {
-			className: viewModeClassName = "",
-			selectedClassName = "",
-			style: viewModeStyle = {},
-			...viewModeProps
-		} = viewModes[viewMode] || {};
-		const { style: columnStyle = {}, ...otherColumnProps } = columnProps;
-		const value = renderColumn ? renderColumn(columnId, item) : item[columnId];
-		const isSelected = selected && selected(item);
+		const columnData = getTableColumnData(column, item, viewMode, renderColumn);
 		return (
 			<TableCell
-				dir={dir}
-				align={align}
-				onClick={onClick ? () => onClick(item) : undefined}
+				dir={columnData.dir}
+				align={columnData.align}
+				onClick={
+					columnData.onClick ? () => columnData.onClick(item) : undefined
+				}
 				padding="none"
 				classes={{
 					root: clsx(
 						styles.cell,
 						separator && styles.separator,
-						!align && styles.defaultAlign,
+						!columnData.align && styles.defaultAlign,
 					),
 				}}
 				style={{
 					height: rowHeight,
-					...viewModeStyle,
-					...columnStyle,
+					...columnData.viewModeStyle,
+					...columnData.columnProps.style,
 					"--group-color": item.color,
 				}}
-				key={columnId}
-				{...viewModeProps}
-				{...otherColumnProps}
+				key={columnData.columnId}
+				{...columnData.viewModeProps}
+				{...columnData.otherColumnProps}
 			>
 				<div
 					className={clsx(
 						styles.cellContent,
-						padding && styles.padding,
-						!align && styles.defaultAlign,
-						onSelectable && onSelectable(item) && styles.selectable,
-						isSelected && styles.selected,
-						isSelected && selectedClassName,
-						viewModeClassName,
+						columnData.padding && styles.padding,
+						!columnData.align && styles.defaultAlign,
+						columnData.onSelectable &&
+							columnData.onSelectable(item) &&
+							styles.selectable,
+						columnData.isSelected && styles.selected,
+						columnData.isSelected && columnData.selectedClassName,
+						columnData.viewModeClassName,
 					)}
 				>
-					{value}
+					{columnData.value}
 				</div>
 			</TableCell>
 		);
