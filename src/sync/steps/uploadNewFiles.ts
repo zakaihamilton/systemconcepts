@@ -1,11 +1,12 @@
-import { logger as structuredLogger } from "@util/api/logger";
-import Cookies from "js-cookie";
 import { LOCAL_SYNC_PATH, SYNC_BASE_PATH } from "../constants";
 import { addSyncLog } from "../logs";
 import type { SyncProgressTracker } from "../progressTracker";
-import { SyncActiveStore } from "../syncState";
 import { selectUploadCandidates } from "./selectUploadCandidates";
-import { uploadInBatches } from "./uploadInBatches";
+import {
+	completeUpload,
+	handleUploadError,
+	uploadInBatches,
+} from "./uploadInBatches";
 
 /**
  * Step 6: Upload new files not present in remote manifest
@@ -53,48 +54,19 @@ export async function uploadNewFiles(
 		const validUpdates = updates.filter((f) => f && f.path);
 		const updatedManifest = [...remoteManifest, ...validUpdates];
 
-		const duration = ((performance.now() - start) / 1000).toFixed(1);
-		addSyncLog(
-			`✓ Uploaded ${updates.length} new file(s) in ${duration}s`,
-			updates.length > 0 ? "success" : "info",
-		);
-
-		return {
+		return completeUpload({
 			manifest: updatedManifest,
-			hasChanges: updates.length > 0,
-			complete:
-				updates.length === toUpload.length &&
-				!SyncActiveStore.getRawState().stopping,
-			counts: {
-				attempted: toUpload.length,
-				succeeded: updates.length,
-				failed: toUpload.length - updates.length,
-			},
-		};
+			toUpload,
+			updates,
+			start,
+			fileLabel: "new file(s)",
+		});
 	} catch (err: any) {
-		if (
-			err.status === 403 ||
-			err === 403 ||
-			err.message?.includes("ACCESS_DENIED")
-		) {
-			const role = Cookies.get("role");
-			if (role === "visitor") {
-				addSyncLog(
-					"Visitor access restricted. Please contact Administrator for write access.",
-					"warning",
-				);
-			} else {
-				addSyncLog("Skipping new files upload (read-only access)", "warning");
-			}
-			return {
-				manifest: remoteManifest,
-				hasChanges: false,
-				complete: false,
-				counts: { attempted: 0, succeeded: 0, failed: 1 },
-			};
-		}
-		structuredLogger.error("[Sync] Upload new files failed:", err);
-		addSyncLog(`Upload new files failed: ${err.message}`, "error");
-		throw err;
+		return handleUploadError({
+			error: err,
+			manifest: remoteManifest,
+			step: "new files",
+			readOnlyMessage: "Skipping new files upload (read-only access)",
+		});
 	}
 }
