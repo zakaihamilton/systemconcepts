@@ -66,6 +66,16 @@ jest.mock("fs", () => ({
 const originalEnv = process.env;
 let sendMock: any;
 
+function loadFreshS3() {
+	let freshGetS3;
+	let freshLogger;
+	jest.isolateModules(() => {
+		freshGetS3 = require("@util/storage/aws").getS3;
+		freshLogger = require("@util/api/logger").logger;
+	});
+	return { getS3: freshGetS3, logger: freshLogger };
+}
+
 beforeEach(async () => {
 	jest.clearAllMocks();
 	process.env = {
@@ -96,12 +106,7 @@ describe("getS3", () => {
 		delete process.env.AWS_ID;
 		delete process.env.AWS_SECRET;
 
-		let freshGetS3;
-		let freshLogger;
-		jest.isolateModules(() => {
-			freshGetS3 = require("@util/storage/aws").getS3;
-			freshLogger = require("@util/api/logger").logger;
-		});
+		const { getS3: freshGetS3, logger: freshLogger } = loadFreshS3();
 
 		await freshGetS3({});
 
@@ -113,12 +118,7 @@ describe("getS3", () => {
 	it("logs and continues when the endpoint is an invalid URL", async () => {
 		process.env.AWS_ENDPOINT = "http://";
 
-		let freshGetS3;
-		let freshLogger;
-		jest.isolateModules(() => {
-			freshGetS3 = require("@util/storage/aws").getS3;
-			freshLogger = require("@util/api/logger").logger;
-		});
+		const { getS3: freshGetS3, logger: freshLogger } = loadFreshS3();
 
 		await freshGetS3({});
 
@@ -129,10 +129,7 @@ describe("getS3", () => {
 	});
 
 	it("prepends https:// to bare endpoint hostnames", async () => {
-		let freshGetS3;
-		jest.isolateModules(() => {
-			freshGetS3 = require("@util/storage/aws").getS3;
-		});
+		const { getS3: freshGetS3 } = loadFreshS3();
 
 		await freshGetS3({ endpoint: "example.com" });
 

@@ -85,16 +85,6 @@ describe("getWasabi", () => {
 		);
 	});
 
-	it("throws when WASABI_URL is not configured", async () => {
-		delete process.env.WASABI_URL;
-		let freshGetWasabi;
-		jest.isolateModules(() => {
-			freshGetWasabi = require("@util/storage/wasabi").getWasabi;
-		});
-
-		await expect(freshGetWasabi()).rejects.toThrow("WASABI_URL not defined");
-	});
-
 	it("releases the wasabi mutex when client initialization fails", async () => {
 		delete process.env.WASABI_URL;
 		let freshGetWasabi;
