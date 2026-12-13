@@ -1,9 +1,9 @@
 import { registerToolbar, useToolbar } from "@components/Toolbar";
-import { addSyncLog } from "@sync/sync";
 import UpdateIcon from "@icons/svg/Update.svg";
 import UploadIcon from "@icons/svg/Upload.svg";
 import VisibilityIcon from "@icons/svg/Visibility.svg";
 import VisibilityOffIcon from "@icons/svg/VisibilityOff.svg";
+import { addSyncLog } from "@sync/sync";
 import { useDeviceType, useStyles } from "@util/browser/styles";
 import { formatDuration } from "@util/data/string";
 import { GroupsStore } from "@util/domain/groups";
