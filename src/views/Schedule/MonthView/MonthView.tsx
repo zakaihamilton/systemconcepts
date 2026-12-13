@@ -10,7 +10,6 @@ import {
 	getMonthNames,
 	getMonthViewStart,
 	getNumberOfWeeksInMonth,
-	getYearNames,
 } from "@util/data/date";
 import { useDirection } from "@util/data/direction";
 import { useDateFormatter } from "@util/data/locale";
@@ -21,6 +20,8 @@ import SessionIcon from "@widgets/SessionIcon";
 import { useState } from "react";
 import { getWeekDayProps, getYearState } from "../calendarState";
 import { getScheduleNavigationItems } from "../navigationItems";
+import YearSelect from "../YearSelect";
+import { getScheduleYearItems, SCHEDULE_YEAR_START } from "../yearOptions";
 import DayHeader from "./DayHeader";
 import styles from "./MonthView.module.css";
 import Sessions from "./Sessions";
@@ -118,26 +119,21 @@ export default function MonthView({
 	);
 
 	const yearState = getYearState(date, month.getFullYear(), store);
-	const yearStart = 2015;
+	const yearStart = SCHEDULE_YEAR_START;
 	const yearEnd = new Date().getFullYear() + 2;
-	const yearItems = getYearNames(month, yearFormatter, yearStart, yearEnd).map(
-		(name, index) => {
-			return {
-				id: yearStart + index,
-				name,
-			};
-		},
+	const yearItems = getScheduleYearItems(
+		month,
+		yearFormatter,
+		yearStart,
+		yearEnd,
 	);
 	const yearWidget = (
-		<Input
+		<YearSelect
 			background={false}
-			select={true}
 			label={translations.YEAR}
-			helperText=""
-			fullWidth={false}
-			style={{ minWidth: "5em" }}
 			items={yearItems}
 			state={yearState}
+			style={{ minWidth: "5em" }}
 		/>
 	);
 

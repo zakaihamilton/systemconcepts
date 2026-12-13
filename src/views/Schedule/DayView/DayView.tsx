@@ -12,12 +12,13 @@ import {
 	getDateString,
 	getDaysInMonth,
 	getMonthNames,
-	getYearNames,
 } from "@util/data/date";
 import { useDirection } from "@util/data/direction";
 import { useDateFormatter } from "@util/data/locale";
 import { useTranslations } from "@util/domain/translations";
 import Tooltip from "@widgets/Tooltip";
+import YearSelect from "../YearSelect";
+import { getScheduleYearItems, getScheduleYearRange } from "../yearOptions";
 import styles from "./DayView.module.css";
 import SessionGroup from "./SessionGroup";
 
@@ -178,32 +179,19 @@ export default function DayView({
 			});
 		},
 	];
-	const currentYear = date.getFullYear();
-	const yearStart = 2015;
-	let yearEnd = new Date().getFullYear() + 2;
-	if (yearEnd < yearStart) {
-		yearEnd = yearStart + 1;
-	}
-	if (currentYear > yearEnd) {
-		yearEnd = currentYear;
-	}
-	const yearItems = getYearNames(date, yearFormatter, yearStart, yearEnd).map(
-		(name, index) => {
-			return {
-				id: yearStart + index,
-				name,
-			};
-		},
+	const { yearStart, yearEnd } = getScheduleYearRange(date.getFullYear());
+	const yearItems = getScheduleYearItems(
+		date,
+		yearFormatter,
+		yearStart,
+		yearEnd,
 	);
 	const yearWidget = (
-		<Input
-			select={true}
+		<YearSelect
 			label={translations.YEAR}
-			helperText=""
-			fullWidth={false}
-			style={{ minWidth: "5em" }}
 			items={yearItems}
 			state={yearState}
+			style={{ minWidth: "5em" }}
 		/>
 	);
 
