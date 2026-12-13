@@ -219,6 +219,14 @@ const data = [
 	{ id: 3, name: "Gamma", date: "2024-03-01", tagsString: "three" },
 ];
 
+const createRows = (count: number) =>
+	Array.from({ length: count }, (_, i) => ({
+		id: i + 1,
+		name: `Item ${i + 1}`,
+		date: "2024-01-01",
+		tagsString: "",
+	}));
+
 function renderTable(
 	props: Record<string, any> = {},
 	storeOverrides: Record<string, any> = {},
@@ -451,12 +459,7 @@ describe("Table Widget", () => {
 	});
 
 	it("paginates with navigator and itemsPerPage", () => {
-		const many = Array.from({ length: 25 }, (_, i) => ({
-			id: i + 1,
-			name: `Item ${i + 1}`,
-			date: "2024-01-01",
-			tagsString: "",
-		}));
+		const many = createRows(25);
 		const { store } = renderTable(
 			{ data: many },
 			{ itemsPerPage: 10, offset: 0 },
@@ -475,12 +478,7 @@ describe("Table Widget", () => {
 			name: "custom.txt",
 		});
 		const refresh = jest.fn();
-		const many = Array.from({ length: 12 }, (_, i) => ({
-			id: i + 1,
-			name: `Item ${i + 1}`,
-			date: "2024-01-01",
-			tagsString: "",
-		}));
+		const many = createRows(12);
 		const { store } = renderTable(
 			{
 				data: many,
@@ -556,12 +554,7 @@ describe("Table Widget", () => {
 	});
 
 	it("shows itemsPerPage menu in table mode for large data", () => {
-		const many = Array.from({ length: 12 }, (_, i) => ({
-			id: i + 1,
-			name: `Item ${i + 1}`,
-			date: "2024-01-01",
-			tagsString: "",
-		}));
+		const many = createRows(12);
 		const { store } = renderTable({ data: many }, { viewMode: "table" });
 		const toolbar = asMock(useToolbar).mock.calls.at(-1)[0];
 		const rows = toolbar.items.find((item: any) => item.id === "itemsPerPage");
@@ -821,12 +814,7 @@ describe("Table Widget", () => {
 		asMock(useDeviceType).mockReturnValue("phone");
 		renderTable(
 			{
-				data: Array.from({ length: 12 }, (_, i) => ({
-					id: i + 1,
-					name: `Item ${i + 1}`,
-					date: "2024-01-01",
-					tagsString: "",
-				})),
+				data: createRows(12),
 				viewModes: { table: null, list: {} },
 				showSort: false,
 				onImport: jest.fn(),
@@ -881,12 +869,7 @@ describe("Table Widget", () => {
 
 	it("shows phone sort and rows-per-page menus in list and table modes", () => {
 		asMock(useDeviceType).mockReturnValue("phone");
-		const longData = Array.from({ length: 12 }, (_, i) => ({
-			id: i + 1,
-			name: `Item ${i + 1}`,
-			date: "2024-01-01",
-			tagsString: "",
-		}));
+		const longData = createRows(12);
 		renderTable(
 			{
 				data: longData,
