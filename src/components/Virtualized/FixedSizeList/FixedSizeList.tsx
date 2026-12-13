@@ -6,6 +6,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { renderVirtualizedOuter } from "../VirtualizedOuter";
 
 const FixedSizeList = forwardRef<any, any>(
 	(
@@ -151,24 +152,15 @@ const FixedSizeList = forwardRef<any, any>(
 			pointerEvents: "auto",
 		};
 
-		return (
-			<div
-				ref={outerRef}
-				onScroll={handleScroll}
-				className={className}
-				style={{
-					position: "relative",
-					height,
-					width,
-					overflow: "auto",
-					WebkitOverflowScrolling: "touch",
-					willChange: "transform",
-					...externalStyle,
-				}}
-				{...props}
-			>
-				<InnerElement style={containerStyle}>{items}</InnerElement>
-			</div>
+		return renderVirtualizedOuter(
+			outerRef,
+			handleScroll,
+			className,
+			height,
+			width,
+			externalStyle,
+			props,
+			<InnerElement style={containerStyle}>{items}</InnerElement>,
 		);
 	},
 );
