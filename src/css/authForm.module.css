@@ -1,0 +1,72 @@
+/* stylelint-disable property-no-unknown */
+.root {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	min-height: 80vh;
+}
+
+.card {
+	background: rgba(var(--bar-background-rgb), 0.8);
+	backdrop-filter: blur(20px);
+	-webkit-backdrop-filter: blur(20px);
+	border-radius: 24px;
+	padding: 2.5rem;
+	padding-top: 2rem;
+	width: 100%;
+	border: 1px solid var(--border-color);
+	box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+	transition:
+		transform 0.3s ease,
+		box-shadow 0.3s ease;
+	position: relative;
+}
+
+.button {
+	margin-top: 1.5rem !important;
+	padding: 0.8rem !important;
+	border-radius: 12px !important;
+	font-weight: 700 !important;
+	text-transform: none !important;
+	font-size: 1rem !important;
+	transition: all 0.2s ease !important;
+}
+
+.submit {
+	composes: button;
+	box-shadow: 0 4px 12px rgba(var(--primary-color-rgb), 0.3) !important;
+
+	&:hover:not(:disabled) {
+		transform: scale(1.02);
+		box-shadow: 0 8px 20px rgba(var(--primary-color-rgb), 0.4) !important;
+	}
+
+	&:active:not(:disabled) {
+		transform: scale(0.98);
+	}
+}
+
+.message {
+	padding: 1rem !important;
+	border-radius: 12px !important;
+	margin-bottom: 1.5rem !important;
+	font-size: 0.9rem !important;
+	font-weight: 600 !important;
+	text-align: center;
+	border: 1px solid;
+}
+
+.error {
+	composes: message;
+	background-color: rgba(var(--error-color-rgb), 0.1) !important;
+	color: var(--error-color) !important;
+	border-color: rgba(var(--error-color-rgb), 0.2);
+}
+
+.progress {
+	position: absolute;
+	top: 0px;
+	left: 0px;
+	right: 0px;
+	border-radius: 24px 24px 0 0;
+}

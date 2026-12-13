@@ -243,7 +243,11 @@ function renderTable(
 function tableContent(
 	props: Record<string, any>,
 	store: any,
-	size = { width: 1000, height: 800, emPixels: 16 },
+	size: { width: number; height: number; emPixels?: number } = {
+		width: 1000,
+		height: 800,
+		emPixels: 16,
+	},
 ) {
 	return (
 		<ContentSize.Provider value={size}>
