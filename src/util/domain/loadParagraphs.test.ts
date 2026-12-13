@@ -220,6 +220,19 @@ describe("loadParagraphsForFile sessions", () => {
 
 describe("loadParagraphsForFile articles", () => {
 	const storage = require("@util/storage/storage");
+	const mockArticleStorage = (
+		articleId: string,
+		path: string,
+		article: unknown,
+	) => {
+		asMock(storage.exists).mockResolvedValue(true);
+		asMock(storage.readFile).mockImplementation((filePath: any) => {
+			if (String(filePath).endsWith("tags.json")) {
+				return Promise.resolve(JSON.stringify([{ _id: articleId, path }]));
+			}
+			return Promise.resolve(JSON.stringify(article));
+		});
+	};
 
 	beforeEach(() => {
 		jest.clearAllMocks();
@@ -227,19 +240,9 @@ describe("loadParagraphsForFile articles", () => {
 	});
 
 	it("loads article paragraphs from an object payload", async () => {
-		asMock(storage.exists).mockResolvedValue(true);
-		asMock(storage.readFile).mockImplementation((path: any) => {
-			if (String(path).endsWith("tags.json")) {
-				return Promise.resolve(
-					JSON.stringify([{ _id: "article-1", path: "posts/one.json" }]),
-				);
-			}
-			return Promise.resolve(
-				JSON.stringify({
-					_id: "article-1",
-					text: "First para.\n\nSecond para.",
-				}),
-			);
+		mockArticleStorage("article-1", "posts/one.json", {
+			_id: "article-1",
+			text: "First para.\n\nSecond para.",
 		});
 
 		const paragraphs = await loadParagraphsForFile("article-1", new Map());
@@ -270,35 +273,18 @@ describe("loadParagraphsForFile articles", () => {
 	});
 
 	it("reads articles from an array payload", async () => {
-		clearParagraphCaches();
-		asMock(storage.exists).mockResolvedValue(true);
-		asMock(storage.readFile).mockImplementation((path: any) => {
-			if (String(path).endsWith("tags.json")) {
-				return Promise.resolve(
-					JSON.stringify([{ _id: "article-2", path: "posts/two.json" }]),
-				);
-			}
-			return Promise.resolve(
-				JSON.stringify([
-					{ _id: "other", text: "nope" },
-					{ _id: "article-2", text: "Array article text" },
-				]),
-			);
-		});
+		mockArticleStorage("article-2", "posts/two.json", [
+			{ _id: "other", text: "nope" },
+			{ _id: "article-2", text: "Array article text" },
+		]);
 
 		const paragraphs = await loadParagraphsForFile("article-2", new Map());
 		expect(paragraphs.join("\n")).toContain("Array article text");
 	});
 
 	it("returns empty when the matched article has no text", async () => {
-		asMock(storage.exists).mockResolvedValue(true);
-		asMock(storage.readFile).mockImplementation((path: any) => {
-			if (String(path).endsWith("tags.json")) {
-				return Promise.resolve(
-					JSON.stringify([{ _id: "article-3", path: "posts/three.json" }]),
-				);
-			}
-			return Promise.resolve(JSON.stringify({ _id: "article-3" }));
+		mockArticleStorage("article-3", "posts/three.json", {
+			_id: "article-3",
 		});
 
 		await expect(
@@ -308,9 +294,9 @@ describe("loadParagraphsForFile articles", () => {
 
 	it("returns empty and logs when article JSON parse fails", async () => {
 		const { logger } = require("@util/api/logger");
-		asMock(storage.exists).mockResolvedValue(true);
-		asMock(storage.readFile).mockImplementation((path: any) => {
-			if (String(path).endsWith("tags.json")) {
+		mockArticleStorage("article-4", "posts/four.json", "{bad");
+		asMock(storage.readFile).mockImplementation((filePath: any) => {
+			if (String(filePath).endsWith("tags.json")) {
 				return Promise.resolve(
 					JSON.stringify([{ _id: "article-4", path: "posts/four.json" }]),
 				);
@@ -466,34 +452,18 @@ describe("loadParagraphsForFile articles", () => {
 	});
 
 	it("loads article paragraphs from array-shaped library files", async () => {
-		asMock(storage.exists).mockResolvedValue(true);
-		asMock(storage.readFile).mockImplementation((path: any) => {
-			if (String(path).endsWith("tags.json")) {
-				return Promise.resolve(
-					JSON.stringify([{ _id: "article-3", path: "posts/array.json" }]),
-				);
-			}
-			return Promise.resolve(
-				JSON.stringify([
-					{ _id: "other", text: "skip" },
-					{ _id: "article-3", text: "Array article body" },
-				]),
-			);
-		});
+		mockArticleStorage("article-3", "posts/array.json", [
+			{ _id: "other", text: "skip" },
+			{ _id: "article-3", text: "Array article body" },
+		]);
 
 		const paragraphs = await loadParagraphsForFile("article-3", new Map());
 		expect(paragraphs.join("\n")).toContain("Array article body");
 	});
 
 	it("returns empty when article tag exists but file content has no text", async () => {
-		asMock(storage.exists).mockResolvedValue(true);
-		asMock(storage.readFile).mockImplementation((path: any) => {
-			if (String(path).endsWith("tags.json")) {
-				return Promise.resolve(
-					JSON.stringify([{ _id: "article-4", path: "posts/empty.json" }]),
-				);
-			}
-			return Promise.resolve(JSON.stringify({ _id: "article-4" }));
+		mockArticleStorage("article-4", "posts/empty.json", {
+			_id: "article-4",
 		});
 
 		await expect(

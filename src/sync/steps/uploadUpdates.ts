@@ -1,62 +1,11 @@
 import { logger as structuredLogger } from "@util/api/logger";
-import { isBinaryFile, makePath } from "@util/data/path";
-import storage from "@util/storage/storage";
 import Cookies from "js-cookie";
-import { writeCompressedFile } from "../bundle";
 import { LOCAL_SYNC_PATH, SYNC_BASE_PATH, SYNC_BATCH_SIZE } from "../constants";
 import { addSyncLog } from "../logs";
 import { applyManifestUpdates } from "../manifest";
-import { lockMutex } from "../mutex";
 import type { SyncProgressTracker } from "../progressTracker";
 import { SyncActiveStore } from "../syncState";
-
-/**
- * Helper function to upload a single file
- */
-async function uploadFile(
-	localFile: any,
-	createdFolders: any,
-	localPath: any,
-	remotePath: any,
-) {
-	const fileBasename = localFile.path;
-	const localFilePath = makePath(localPath, fileBasename);
-	const isBinary = isBinaryFile(localFilePath);
-	// Don't add .gz extension for binary files - they're already compressed or should stay as-is
-	const remoteFilePath = isBinary
-		? makePath(remotePath, fileBasename)
-		: makePath(remotePath, `${fileBasename}.gz`);
-
-	try {
-		const unlock = await lockMutex({ id: localFilePath });
-		let content;
-		try {
-			content = await storage.readFile(localFilePath);
-		} finally {
-			unlock();
-		}
-		if (!content) return null;
-
-		if (isBinary) {
-			// Binary files: write directly without additional compression
-			// Content is already in the correct format (base64 string or Uint8Array)
-			await storage.createFolderPath(remoteFilePath);
-			await storage.writeFile(remoteFilePath, content);
-		} else {
-			// Non-binary files: parse as JSON and compress
-			const data = JSON.parse(content);
-			await writeCompressedFile(remoteFilePath, data, createdFolders);
-		}
-
-		addSyncLog(`Uploaded: ${makePath(remotePath, fileBasename)}`, "info");
-		// Hash verification is already done locally, skip re-download
-		return localFile;
-	} catch (err: any) {
-		structuredLogger.error(`[Sync] Failed to upload ${fileBasename}:`, err);
-		addSyncLog(`Failed to upload: ${fileBasename}`, "error");
-		return null;
-	}
-}
+import { uploadFile } from "./uploadFile";
 
 /**
  * Step 5: Upload files that have higher version locally
@@ -136,7 +85,14 @@ export async function uploadUpdates(
 
 			const results = await Promise.all(
 				batch.map((localFile) =>
-					uploadFile(localFile, createdFolders, localPath, remotePath),
+					uploadFile({
+						localFile,
+						createdFolders,
+						localPath,
+						remotePath,
+						logLabel: "",
+						lockRead: true,
+					}),
 				),
 			);
 

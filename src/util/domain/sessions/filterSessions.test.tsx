@@ -18,6 +18,16 @@ const { getSessionsState, renderHarness, resetSessionsTestState } =
 		storage,
 	);
 
+async function expectFilteredSessions(expectedIds: string[]) {
+	renderHarness();
+	await waitFor(() => {
+		const [items] = getSessionsState();
+		expect(items.map((item: any) => item.id).sort()).toEqual(
+			[...expectedIds].sort(),
+		);
+	});
+}
+
 const SESSIONS = [
 	{
 		id: "s1",
@@ -71,120 +81,41 @@ describe("useSessions filtering and toolbar", () => {
 			SessionsStore.update((s) => {
 				s.groupFilter = ["hebrew"];
 			});
-			renderHarness();
-			await waitFor(() => {
-				const [items] = getSessionsState();
-				expect(items.map((i: any) => i.id)).toEqual(["s2"]);
-			});
+			await expectFilteredSessions(["s2"]);
 		});
 
 		it("filters by year", async () => {
 			SessionsStore.update((s) => {
 				s.yearFilter = ["2023"];
 			});
-			renderHarness();
-			await waitFor(() => {
-				const [items] = getSessionsState();
-				expect(items.map((i: any) => i.id)).toEqual(["s2"]);
-			});
+			await expectFilteredSessions(["s2"]);
 		});
 
-		it("filters by media type", async () => {
+		it.each([
+			["image", ["s3"]],
+			["exclude_image_only", ["s1", "s2"]],
+			["with_thumbnail", ["s1", "s3"]],
+			["without_thumbnail", ["s2"]],
+			["with_summary", ["s1"]],
+			["with_tags", ["s1"]],
+			["without_position", ["s2", "s3"]],
+			["with_hebrew", ["s2"]],
+			["with_duration", ["s1"]],
+			["without_summary", ["s2", "s3"]],
+			["without_tags", ["s2", "s3"]],
+			["with_position", ["s1"]],
+			["without_duration", ["s2", "s3"]],
+			["with_english", ["s1", "s3"]],
+		] as const)("filters by type %s", async (typeFilter, expectedIds) => {
 			SessionsStore.update((s) => {
-				s.typeFilter = ["image"];
+				s.typeFilter = [typeFilter];
 			});
 			renderHarness();
 			await waitFor(() => {
 				const [items] = getSessionsState();
-				expect(items.map((i: any) => i.id)).toEqual(["s3"]);
-			});
-		});
-
-		it("excludes image-only sessions when exclude_image_only is set", async () => {
-			SessionsStore.update((s) => {
-				s.typeFilter = ["exclude_image_only"];
-			});
-			renderHarness();
-			await waitFor(() => {
-				const [items] = getSessionsState();
-				expect(items.map((i: any) => i.id)).toEqual(["s1", "s2"]);
-			});
-		});
-
-		it("filters sessions with a thumbnail", async () => {
-			SessionsStore.update((s) => {
-				s.typeFilter = ["with_thumbnail"];
-			});
-			renderHarness();
-			await waitFor(() => {
-				const [items] = getSessionsState();
-				expect(items.map((i: any) => i.id).sort()).toEqual(["s1", "s3"]);
-			});
-		});
-
-		it("filters sessions without a thumbnail", async () => {
-			SessionsStore.update((s) => {
-				s.typeFilter = ["without_thumbnail"];
-			});
-			renderHarness();
-			await waitFor(() => {
-				const [items] = getSessionsState();
-				expect(items.map((i: any) => i.id)).toEqual(["s2"]);
-			});
-		});
-
-		it("filters sessions with/without a summary", async () => {
-			SessionsStore.update((s) => {
-				s.typeFilter = ["with_summary"];
-			});
-			renderHarness();
-			await waitFor(() => {
-				const [items] = getSessionsState();
-				expect(items.map((i: any) => i.id)).toEqual(["s1"]);
-			});
-		});
-
-		it("filters sessions with/without tags", async () => {
-			SessionsStore.update((s) => {
-				s.typeFilter = ["with_tags"];
-			});
-			renderHarness();
-			await waitFor(() => {
-				const [items] = getSessionsState();
-				expect(items.map((i: any) => i.id)).toEqual(["s1"]);
-			});
-		});
-
-		it("filters sessions with/without a saved position", async () => {
-			SessionsStore.update((s) => {
-				s.typeFilter = ["without_position"];
-			});
-			renderHarness();
-			await waitFor(() => {
-				const [items] = getSessionsState();
-				expect(items.map((i: any) => i.id).sort()).toEqual(["s2", "s3"]);
-			});
-		});
-
-		it("filters sessions by language (Hebrew vs English)", async () => {
-			SessionsStore.update((s) => {
-				s.typeFilter = ["with_hebrew"];
-			});
-			renderHarness();
-			await waitFor(() => {
-				const [items] = getSessionsState();
-				expect(items.map((i: any) => i.id)).toEqual(["s2"]);
-			});
-		});
-
-		it("filters sessions with/without duration", async () => {
-			SessionsStore.update((s) => {
-				s.typeFilter = ["with_duration"];
-			});
-			renderHarness();
-			await waitFor(() => {
-				const [items] = getSessionsState();
-				expect(items.map((i: any) => i.id)).toEqual(["s1"]);
+				expect(items.map((i: any) => i.id).sort()).toEqual(
+					[...expectedIds].sort(),
+				);
 			});
 		});
 
@@ -196,61 +127,6 @@ describe("useSessions filtering and toolbar", () => {
 			await waitFor(() => {
 				const [items] = getSessionsState();
 				expect(items).toHaveLength(3);
-			});
-		});
-
-		it("filters sessions without a summary", async () => {
-			SessionsStore.update((s) => {
-				s.typeFilter = ["without_summary"];
-			});
-			renderHarness();
-			await waitFor(() => {
-				const [items] = getSessionsState();
-				expect(items.map((i: any) => i.id).sort()).toEqual(["s2", "s3"]);
-			});
-		});
-
-		it("filters sessions without tags", async () => {
-			SessionsStore.update((s) => {
-				s.typeFilter = ["without_tags"];
-			});
-			renderHarness();
-			await waitFor(() => {
-				const [items] = getSessionsState();
-				expect(items.map((i: any) => i.id).sort()).toEqual(["s2", "s3"]);
-			});
-		});
-
-		it("filters sessions with a saved position", async () => {
-			SessionsStore.update((s) => {
-				s.typeFilter = ["with_position"];
-			});
-			renderHarness();
-			await waitFor(() => {
-				const [items] = getSessionsState();
-				expect(items.map((i: any) => i.id)).toEqual(["s1"]);
-			});
-		});
-
-		it("filters sessions without duration", async () => {
-			SessionsStore.update((s) => {
-				s.typeFilter = ["without_duration"];
-			});
-			renderHarness();
-			await waitFor(() => {
-				const [items] = getSessionsState();
-				expect(items.map((i: any) => i.id).sort()).toEqual(["s2", "s3"]);
-			});
-		});
-
-		it("filters sessions with English language only", async () => {
-			SessionsStore.update((s) => {
-				s.typeFilter = ["with_english"];
-			});
-			renderHarness();
-			await waitFor(() => {
-				const [items] = getSessionsState();
-				expect(items.map((i: any) => i.id).sort()).toEqual(["s1", "s3"]);
 			});
 		});
 	});
@@ -308,8 +184,10 @@ describe("useSessions filtering and toolbar", () => {
 				(item: any) => item.id === "american",
 			);
 			expect(americanItem).toBeDefined();
-			SessionsStore.update((s) => {
-				s.groupFilter = ["american"];
+			act(() => {
+				SessionsStore.update((s) => {
+					s.groupFilter = ["american"];
+				});
 			});
 			await act(async () => {
 				americanItem.onClick();

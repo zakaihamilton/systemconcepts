@@ -26,6 +26,27 @@ type RemoteFileRecord = {
 	count?: number;
 };
 
+function createRemoteFileRecord(
+	path: string,
+	type: "file" | "dir",
+	body = "",
+	deleted = false,
+): RemoteFileRecord {
+	const parts = path.split("/").filter(Boolean);
+	return {
+		id: path,
+		name: parts.at(-1),
+		folder: `/${parts.slice(0, -1).join("/")}`,
+		stat: {
+			type,
+			...(type === "file" ? { size: body.length } : {}),
+			mtimeMs: Date.now(),
+		},
+		...(type === "file" ? { body } : {}),
+		...(deleted ? { deleted: true } : {}),
+	};
+}
+
 export default function remoteStorage({
 	fsEndPoint,
 	deviceId,
@@ -133,18 +154,7 @@ export default function remoteStorage({
 		if (!(await exists(path))) {
 			await fetchJSON(fsEndPoint, {
 				method: "PUT",
-				body: JSON.stringify([
-					{
-						id: path,
-						name: path.split("/").filter(Boolean).pop(),
-						folder:
-							"/" + path.split("/").filter(Boolean).slice(0, -1).join("/"),
-						stat: {
-							type: "dir",
-							mtimeMs: new Date().getTime(),
-						},
-					},
-				]),
+				body: JSON.stringify([createRemoteFileRecord(path, "dir")]),
 			});
 		}
 	}
@@ -161,15 +171,7 @@ export default function remoteStorage({
 				});
 				batch = [];
 			}
-			batch.push({
-				id: path,
-				name: path.split("/").filter(Boolean).pop(),
-				folder: "/" + path.split("/").filter(Boolean).slice(0, -1).join("/"),
-				stat: {
-					type: "dir",
-					mtimeMs: new Date().getTime(),
-				},
-			});
+			batch.push(createRemoteFileRecord(path, "dir"));
 		}
 		if (batch.length) {
 			await fetchJSON(fsEndPoint, {
@@ -212,18 +214,7 @@ export default function remoteStorage({
 		}
 		await fetchJSON(fsEndPoint, {
 			method: "PUT",
-			body: JSON.stringify([
-				{
-					id: root,
-					name: root.split("/").filter(Boolean).pop(),
-					folder: "/" + root.split("/").filter(Boolean).slice(0, -1).join("/"),
-					stat: {
-						type: "dir",
-						mtimeMs: new Date().getTime(),
-					},
-					deleted: true,
-				},
-			]),
+			body: JSON.stringify([createRemoteFileRecord(root, "dir", "", true)]),
 		});
 	}
 
@@ -231,20 +222,7 @@ export default function remoteStorage({
 		path = makePath(path);
 		await fetchJSON(fsEndPoint, {
 			method: "PUT",
-			body: JSON.stringify([
-				{
-					id: path,
-					name: path.split("/").filter(Boolean).pop(),
-					folder: "/" + path.split("/").filter(Boolean).slice(0, -1).join("/"),
-					stat: {
-						type: "file",
-						size: 0,
-						mtimeMs: new Date().getTime(),
-					},
-					body: "",
-					deleted: true,
-				},
-			]),
+			body: JSON.stringify([createRemoteFileRecord(path, "file", "", true)]),
 		});
 	}
 
@@ -290,19 +268,7 @@ export default function remoteStorage({
 		path = makePath(path);
 		await fetchJSON(fsEndPoint, {
 			method: "PUT",
-			body: JSON.stringify([
-				{
-					id: path,
-					name: path.split("/").filter(Boolean).pop(),
-					folder: "/" + path.split("/").filter(Boolean).slice(0, -1).join("/"),
-					stat: {
-						type: "file",
-						size: body.length,
-						mtimeMs: new Date().getTime(),
-					},
-					body,
-				},
-			]),
+			body: JSON.stringify([createRemoteFileRecord(path, "file", body)]),
 		});
 	}
 
@@ -319,17 +285,7 @@ export default function remoteStorage({
 				});
 				batch = [];
 			}
-			batch.push({
-				id: path,
-				name: path.split("/").filter(Boolean).pop(),
-				folder: "/" + path.split("/").filter(Boolean).slice(0, -1).join("/"),
-				stat: {
-					type: "file",
-					size: body.length,
-					mtimeMs: new Date().getTime(),
-				},
-				body,
-			});
+			batch.push(createRemoteFileRecord(path, "file", body));
 		}
 		if (batch.length) {
 			await fetchJSON(fsEndPoint, {
