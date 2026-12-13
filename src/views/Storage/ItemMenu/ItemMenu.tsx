@@ -8,6 +8,33 @@ import { useTranslations } from "@util/domain/translations";
 import { exportData } from "@util/storage/importExport";
 import storage from "@util/storage/storage";
 import { StorageStore } from "../Store";
+
+function createTransferMenuItem(
+	item: any,
+	mode: string,
+	name: string,
+	icon: any,
+) {
+	return {
+		id: mode,
+		name,
+		icon,
+		onClick: () => {
+			StorageStore.update((s) => {
+				s.select = [item];
+				s.mode = mode;
+				s.severity = "info";
+				s.onDone = () => {
+					StorageStore.update((s) => {
+						s.destination = fileFolder(item.path);
+					});
+					return true;
+				};
+			});
+		},
+	};
+}
+
 export default function ItemMenuWidget({ item, readOnly }: any) {
 	const translations = useTranslations();
 
@@ -62,42 +89,15 @@ export default function ItemMenuWidget({ item, readOnly }: any) {
 				});
 			},
 		},
-		!readOnly && {
-			id: "move",
-			name: translations.MOVE,
-			icon: <TrendingFlatIcon />,
-			onClick: () => {
-				StorageStore.update((s) => {
-					s.select = [item];
-					s.mode = "move";
-					s.severity = "info";
-					s.onDone = () => {
-						StorageStore.update((s) => {
-							s.destination = fileFolder(item.path);
-						});
-						return true;
-					};
-				});
-			},
-		},
-		!readOnly && {
-			id: "copy",
-			name: translations.COPY,
-			icon: <FileCopyIcon />,
-			onClick: () => {
-				StorageStore.update((s) => {
-					s.select = [item];
-					s.mode = "copy";
-					s.severity = "info";
-					s.onDone = () => {
-						StorageStore.update((s) => {
-							s.destination = fileFolder(item.path);
-						});
-						return true;
-					};
-				});
-			},
-		},
+		!readOnly &&
+			createTransferMenuItem(
+				item,
+				"move",
+				translations.MOVE,
+				<TrendingFlatIcon />,
+			),
+		!readOnly &&
+			createTransferMenuItem(item, "copy", translations.COPY, <FileCopyIcon />),
 		!readOnly && {
 			id: "delete",
 			name: translations.DELETE,
