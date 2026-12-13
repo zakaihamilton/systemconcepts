@@ -240,6 +240,18 @@ function renderTable(
 	return { ...utils, store };
 }
 
+function tableContent(
+	props: Record<string, any>,
+	store: any,
+	size = { width: 1000, height: 800, emPixels: 16 },
+) {
+	return (
+		<ContentSize.Provider value={size}>
+			<TableWidget columns={columns} data={data} store={store} {...props} />
+		</ContentSize.Provider>
+	);
+}
+
 describe("Table Widget", () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
@@ -578,16 +590,15 @@ describe("Table Widget", () => {
 			scrollOffset: 50,
 		});
 		const { rerender } = render(
-			<ContentSize.Provider value={{ width: 1000, height: 800 }}>
-				<TableWidget
-					columns={columns}
-					data={data}
-					store={store}
-					viewModes={{ list: {} }}
-					loading={false}
-					resetScrollDeps={["initial"]}
-				/>
-			</ContentSize.Provider>,
+			tableContent(
+				{
+					viewModes: { list: {} },
+					loading: false,
+					resetScrollDeps: ["initial"],
+				},
+				store,
+				{ width: 1000, height: 800 },
+			),
 		);
 		act(() => {
 			jest.advanceTimersByTime(50);
@@ -595,16 +606,15 @@ describe("Table Widget", () => {
 		expect(listScrollTo).toHaveBeenCalledWith(50);
 
 		rerender(
-			<ContentSize.Provider value={{ width: 1000, height: 800 }}>
-				<TableWidget
-					columns={columns}
-					data={data}
-					store={store}
-					viewModes={{ list: {} }}
-					loading={false}
-					resetScrollDeps={["filter-a"]}
-				/>
-			</ContentSize.Provider>,
+			tableContent(
+				{
+					viewModes: { list: {} },
+					loading: false,
+					resetScrollDeps: ["filter-a"],
+				},
+				store,
+				{ width: 1000, height: 800 },
+			),
 		);
 		expect(store.state.scrollOffset).toBe(0);
 
@@ -727,26 +737,21 @@ describe("Table Widget", () => {
 		expect(ids).not.toContain("gridOnly");
 	});
 
-	it("restores grid scroll offset after load", () => {
+	it.each([
+		["after load", false],
+		["when loading completes", true],
+	] as const)("restores grid scroll offset %s", (_scenario, startsLoading) => {
 		jest.useFakeTimers();
-		const store = createStore({
-			viewMode: "grid",
-			scrollOffset: 40,
-		});
-		render(
-			<ContentSize.Provider value={{ width: 1000, height: 800, emPixels: 16 }}>
-				<TableWidget
-					columns={columns}
-					data={data}
-					store={store}
-					viewModes={{ grid: {} }}
-					loading={false}
-				/>
-			</ContentSize.Provider>,
+		const store = createStore({ viewMode: "grid", scrollOffset: 40 });
+		const view = render(
+			tableContent({ viewModes: { grid: {} }, loading: startsLoading }, store),
 		);
-		act(() => {
-			jest.advanceTimersByTime(50);
-		});
+		if (startsLoading) {
+			view.rerender(
+				tableContent({ viewModes: { grid: {} }, loading: false }, store),
+			);
+		}
+		act(() => jest.advanceTimersByTime(50));
 		expect(gridScrollTo).toHaveBeenCalledWith({ scrollTop: 40 });
 	});
 
@@ -793,28 +798,16 @@ describe("Table Widget", () => {
 	it("resets grid scroll when resetScrollDeps change", () => {
 		const store = createStore({ viewMode: "grid", scrollOffset: 40 });
 		const { rerender } = render(
-			<ContentSize.Provider value={{ width: 1000, height: 800, emPixels: 16 }}>
-				<TableWidget
-					columns={columns}
-					data={data}
-					store={store}
-					viewModes={{ grid: {} }}
-					loading={false}
-					resetScrollDeps={["a"]}
-				/>
-			</ContentSize.Provider>,
+			tableContent(
+				{ viewModes: { grid: {} }, loading: false, resetScrollDeps: ["a"] },
+				store,
+			),
 		);
 		rerender(
-			<ContentSize.Provider value={{ width: 1000, height: 800, emPixels: 16 }}>
-				<TableWidget
-					columns={columns}
-					data={data}
-					store={store}
-					viewModes={{ grid: {} }}
-					loading={false}
-					resetScrollDeps={["b"]}
-				/>
-			</ContentSize.Provider>,
+			tableContent(
+				{ viewModes: { grid: {} }, loading: false, resetScrollDeps: ["b"] },
+				store,
+			),
 		);
 		expect(gridScrollTo).toHaveBeenCalledWith({ scrollTop: 0 });
 		expect(store.state.scrollOffset).toBe(0);
@@ -911,36 +904,5 @@ describe("Table Widget", () => {
 		);
 		toolbar = asMock(useToolbar).mock.calls.at(-1)[0];
 		expect(toolbar.items.map((item: any) => item.id)).toContain("itemsPerPage");
-	});
-
-	it("restores scroll on grid when loading completes", () => {
-		jest.useFakeTimers();
-		const store = createStore({ viewMode: "grid", scrollOffset: 40 });
-		const { rerender } = render(
-			<ContentSize.Provider value={{ width: 1000, height: 800, emPixels: 16 }}>
-				<TableWidget
-					columns={columns}
-					data={data}
-					store={store}
-					viewModes={{ grid: {} }}
-					loading={true}
-				/>
-			</ContentSize.Provider>,
-		);
-		rerender(
-			<ContentSize.Provider value={{ width: 1000, height: 800, emPixels: 16 }}>
-				<TableWidget
-					columns={columns}
-					data={data}
-					store={store}
-					viewModes={{ grid: {} }}
-					loading={false}
-				/>
-			</ContentSize.Provider>,
-		);
-		act(() => {
-			jest.advanceTimersByTime(50);
-		});
-		expect(gridScrollTo).toHaveBeenCalledWith({ scrollTop: 40 });
 	});
 });
