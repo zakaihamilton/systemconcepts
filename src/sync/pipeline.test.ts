@@ -58,6 +58,20 @@ function makeDependencies(roleAuth: any) {
 	};
 }
 
+function runMainSync(dependencies: any) {
+	return createSyncPipeline(dependencies)(
+		{
+			name: "Main",
+			localPath: "local/sync",
+			remotePath: "aws/sync",
+			direction: "bi",
+			uploadsRole: "admin",
+		},
+		"admin",
+		"user-1",
+	);
+}
+
 describe("sync pipeline permissions", () => {
 	beforeEach(() => {
 		SyncActiveStore.update((state) => {
@@ -131,17 +145,7 @@ describe("sync pipeline permissions", () => {
 			complete: false,
 		});
 
-		const result = await createSyncPipeline(dependencies)(
-			{
-				name: "Main",
-				localPath: "local/sync",
-				remotePath: "aws/sync",
-				direction: "bi",
-				uploadsRole: "admin",
-			},
-			"admin",
-			"user-1",
-		);
+		const result = await runMainSync(dependencies);
 
 		expect(result.complete).toBe(false);
 		expect(dependencies.uploadManifest).not.toHaveBeenCalled();
@@ -441,17 +445,7 @@ describe("sync pipeline permissions", () => {
 			complete: true,
 		});
 
-		const result = await createSyncPipeline(dependencies)(
-			{
-				name: "Main",
-				localPath: "local/sync",
-				remotePath: "aws/sync",
-				direction: "bi",
-				uploadsRole: "admin",
-			},
-			"admin",
-			"user-1",
-		);
+		const result = await runMainSync(dependencies);
 
 		expect(result.complete).toBe(true);
 		expect(dependencies.deleteRemoteFiles).toHaveBeenCalled();
