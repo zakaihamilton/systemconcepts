@@ -9,6 +9,15 @@
 	background-color: var(--main-background) !important;
 }
 
+.metadataQueue {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.65rem;
+	padding: 0.5rem 1rem;
+	color: var(--text-color);
+}
+
 .sessionsTable tbody tr {
 	transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
 	border-bottom: 1px solid var(--border-color) !important;

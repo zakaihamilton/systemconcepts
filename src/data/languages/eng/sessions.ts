@@ -59,4 +59,13 @@ export default [
 		id: "WITHOUT_DURATION",
 		value: "Unknown",
 	},
+	{ id: "QUEUE_ENGLISH_METADATA", value: "Queue English metadata" },
+	{
+		id: "QUEUE_ENGLISH_METADATA_CONFIRM",
+		value:
+			"Queue English summaries and tags for {count} supported sessions? Image-only sessions will be skipped.",
+	},
+	{ id: "QUEUEING_ENGLISH_METADATA", value: "Queueing English metadata…" },
+	{ id: "RETRY_FAILED_METADATA", value: "Retry failed metadata jobs" },
+	{ id: "RETRYING_METADATA", value: "Retrying metadata…" },
 ];

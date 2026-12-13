@@ -17,6 +17,9 @@ function isYearMetadataFile(file: any, yearName: any) {
 }
 
 function getSessionFileId(file: any) {
+	if (typeof file?.name === "string" && file.name.endsWith(".english.json")) {
+		return file.name.slice(0, -".english.json".length);
+	}
 	let id = fileTitle(file.name);
 	if (isVideoFile(file.name)) {
 		const resolutionMatch = id.match(/(.*)_(\d+x\d+)/);

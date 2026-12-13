@@ -30,6 +30,7 @@ describe("toSessionListItem", () => {
 			video: true,
 			audio: true,
 			files: ["session.txt", "session.vtt"],
+			mediaFiles: ["session.mp4"],
 		});
 		expect(item).not.toHaveProperty("description");
 		expect(item).not.toHaveProperty("summaryText");

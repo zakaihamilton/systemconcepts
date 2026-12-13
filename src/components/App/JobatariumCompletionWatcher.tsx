@@ -1,16 +1,29 @@
 "use client";
 
-import { SyncActiveStore, UpdateSessionsStore } from "@sync/syncState";
 import { addSyncLog } from "@sync/sync";
+import { SyncActiveStore, UpdateSessionsStore } from "@sync/syncState";
 import { SessionsStore, useSessions } from "@util/domain/sessions";
 import { useUpdateSessions } from "@util/domain/updateSessions";
+import {
+	getJobatariumMetadataSubmission,
+	type JobatariumMetadataResult,
+	rememberJobatariumMetadataFailures,
+} from "@util/domain/updateSessions/jobatariumMetadata";
 import Cookies from "js-cookie";
 import { useEffect, useRef } from "react";
 
-type Completion = { jobId: string; group: string; sessionId: string };
+type Completion = {
+	jobId: string;
+	group: string;
+	sessionId: string;
+	completionKind?: "transcription" | "metadata";
+	status?: "completed" | "failed";
+	error?: string;
+	sourceKey?: string;
+};
 
 export default function JobatariumCompletionWatcher() {
-	const [, loading, groups] = useSessions([], {
+	const [allSessions, loading, groups] = useSessions([], {
 		filterSessions: false,
 		skipSync: true,
 		active: false,
@@ -43,8 +56,54 @@ export default function JobatariumCompletionWatcher() {
 				const completions: Completion[] = Array.isArray(payload?.completions)
 					? payload.completions
 					: [];
+				let metadataCompleted = 0;
+				let metadataFailed = 0;
 				for (const completion of completions) {
 					if (stopped || UpdateSessionsStore.getRawState().busy) return;
+					if (completion.status === "failed") {
+						if (completion.completionKind === "metadata") {
+							const session = (allSessions || []).find(
+								(item: any) =>
+									item.group === completion.group &&
+									item.id === completion.sessionId,
+							);
+							const submission =
+								getJobatariumMetadataSubmission(session) ||
+								(completion.sourceKey
+									? {
+											group: completion.group,
+											year: completion.sessionId.slice(0, 4),
+											sessionId: completion.sessionId,
+											sourceKey: completion.sourceKey,
+											tags: [],
+										}
+									: null);
+							if (submission) {
+								rememberJobatariumMetadataFailures([
+									{
+										...submission,
+										queued: false,
+										error:
+											completion.error || "Jobatarium metadata job failed.",
+									} satisfies JobatariumMetadataResult,
+								]);
+							}
+						}
+						const acknowledged = await fetch(
+							`/api/jobatarium/completions?jobId=${encodeURIComponent(completion.jobId)}`,
+							{ method: "DELETE" },
+						);
+						if (acknowledged.ok) {
+							if (completion.completionKind === "metadata") {
+								metadataFailed++;
+							}
+							addSyncLog(
+								`[${completion.group}] Jobatarium ${completion.completionKind || "transcription"} job failed for ${completion.sessionId}: ${completion.error || "No error details returned."}`,
+								"warning",
+							);
+						}
+						continue;
+					}
 					if (!groups.some((group: any) => group.name === completion.group)) {
 						continue;
 					}
@@ -67,9 +126,12 @@ export default function JobatariumCompletionWatcher() {
 								state.needsSessionReload = false;
 							});
 							addSyncLog(
-								`[${completion.group}] Refreshed metadata after Jobatarium completed ${completion.sessionId}.`,
+								`[${completion.group}] ${completion.completionKind === "metadata" ? "Applied English summary and tags for" : "Refreshed metadata after Jobatarium completed"} ${completion.sessionId}.`,
 								"success",
 							);
+							if (completion.completionKind === "metadata") {
+								metadataCompleted++;
+							}
 						}
 					} catch (error) {
 						addSyncLog(
@@ -77,6 +139,12 @@ export default function JobatariumCompletionWatcher() {
 							"warning",
 						);
 					}
+				}
+				if (metadataCompleted || metadataFailed) {
+					addSyncLog(
+						`Jobatarium English metadata: ${metadataCompleted} completed; ${metadataFailed} failed.`,
+						metadataFailed ? "warning" : "success",
+					);
 				}
 			} catch {
 				// Keep pending events in object storage; the next poll retries them.
@@ -101,7 +169,7 @@ export default function JobatariumCompletionWatcher() {
 			window.removeEventListener("online", processCompletions);
 			document.removeEventListener("visibilitychange", processWhenVisible);
 		};
-	}, [signedIn, loading, groups, updateGroup, busy]);
+	}, [signedIn, loading, groups, updateGroup, busy, allSessions]);
 
 	return null;
 }

@@ -59,4 +59,16 @@ export default [
 		id: "WITHOUT_DURATION",
 		value: "לא ידוע",
 	},
+	{ id: "QUEUE_ENGLISH_METADATA", value: "הוספת תקצירים ותגיות באנגלית לתור" },
+	{
+		id: "QUEUE_ENGLISH_METADATA_CONFIRM",
+		value:
+			"להוסיף לתור תקצירים ותגיות באנגלית עבור {count} שיעורים נתמכים? שיעורים שמכילים תמונה בלבד יידלגו.",
+	},
+	{
+		id: "QUEUEING_ENGLISH_METADATA",
+		value: "מוסיף תקצירים ותגיות באנגלית לתור…",
+	},
+	{ id: "RETRY_FAILED_METADATA", value: "ניסיון חוזר למשימות שנכשלו" },
+	{ id: "RETRYING_METADATA", value: "מנסה שוב…" },
 ];
