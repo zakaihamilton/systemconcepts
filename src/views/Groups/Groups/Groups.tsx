@@ -148,7 +148,8 @@ export default function Groups() {
 		setQueueingMetadata(true);
 		setMetadataQueueStatus("");
 		try {
-			const results = await submitJobatariumMetadataSessions(metadataSubmissions);
+			const results =
+				await submitJobatariumMetadataSessions(metadataSubmissions);
 			const queued = results.filter((result) => result.queued);
 			const failed = results.filter((result) => !result.queued);
 			rememberJobatariumMetadataFailures(failed);
@@ -196,17 +197,23 @@ export default function Groups() {
 	};
 
 	const toolbarItems = [
-		isAdmin && syncEnabled && {
-			id: "queue_english_metadata",
-			name: queueingMetadata
-				? translations.QUEUEING_ENGLISH_METADATA
-				: `${translations.QUEUE_ENGLISH_METADATA} (${metadataSubmissions.length})`,
-			icon: <UpdateIcon className={queueingMetadata ? animatedClassName : undefined} />,
-			onClick: queueEnglishMetadata,
-			disabled: loading || queueingMetadata || metadataSubmissions.length === 0,
-			location: "header",
-			menu: true,
-		},
+		isAdmin &&
+			syncEnabled && {
+				id: "queue_english_metadata",
+				name: queueingMetadata
+					? translations.QUEUEING_ENGLISH_METADATA
+					: `${translations.QUEUE_ENGLISH_METADATA} (${metadataSubmissions.length})`,
+				icon: (
+					<UpdateIcon
+						className={queueingMetadata ? animatedClassName : undefined}
+					/>
+				),
+				onClick: queueEnglishMetadata,
+				disabled:
+					loading || queueingMetadata || metadataSubmissions.length === 0,
+				location: "header",
+				menu: true,
+			},
 		isAdmin &&
 			syncEnabled &&
 			pendingMetadataRetries > 0 && {
@@ -214,7 +221,11 @@ export default function Groups() {
 				name: retryingMetadata
 					? translations.RETRYING_METADATA
 					: `${translations.RETRY_FAILED_METADATA} (${pendingMetadataRetries})`,
-				icon: <UpdateIcon className={retryingMetadata ? animatedClassName : undefined} />,
+				icon: (
+					<UpdateIcon
+						className={retryingMetadata ? animatedClassName : undefined}
+					/>
+				),
 				onClick: retryEnglishMetadata,
 				disabled: retryingMetadata || queueingMetadata,
 				location: "header",
