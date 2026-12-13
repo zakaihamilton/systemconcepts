@@ -166,12 +166,14 @@ export function fetchJSON(url: any, options: any = {}) {
 	);
 }
 
-export function useFetchJSON(
+function useFetchResource(
 	url: any,
 	options: any = {},
 	depends: unknown[] = [],
 	cond = true,
 	delay = 0,
+	fetchResource: (url: any, options: any) => Promise<any>,
+	requireUrl = false,
 ) {
 	const isOnline = useOnline();
 	const [reloadCount, setReloadCount] = useState(0);
@@ -185,7 +187,7 @@ export function useFetchJSON(
 	const dependsString = JSON.stringify(depends);
 	const optionsString = JSON.stringify(options);
 	useEffect(() => {
-		if (cond && isOnline) {
+		if (cond && isOnline && (!requireUrl || url)) {
 			setTimeout(() => {
 				setResult(null);
 				setError("");
@@ -198,7 +200,7 @@ export function useFetchJSON(
 
 			timeoutRef.current = setTimeout(() => {
 				timeoutRef.current = null;
-				fetchJSON(url, options)
+				fetchResource(url, options)
 					.then((data) => {
 						setResult(data);
 						setProgress(false);
@@ -224,60 +226,22 @@ export function useFetchJSON(
 	return [result, setResult, inProgress, error, reload];
 }
 
-export function useFetch(
+export function useFetchJSON(
 	url: any,
 	options: any = {},
-	depends = [],
+	depends: unknown[] = [],
 	cond = true,
 	delay = 0,
 ) {
-	const isOnline = useOnline();
-	const [reloadCount, setReloadCount] = useState(0);
-	const [inProgress, setProgress] = useState(!!url && cond && isOnline);
-	const [result, setResult] = useState<any>(null);
-	const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-	const [error, setError] = useState("");
-	const reload = () => {
-		setReloadCount((count) => count + 1);
-	};
-	const dependsString = JSON.stringify(depends);
-	const optionsString = JSON.stringify(options);
-	useEffect(() => {
-		if (cond && isOnline && url) {
-			setTimeout(() => {
-				setResult(null);
-				setError("");
-				setProgress(true);
-			}, 0);
+	return useFetchResource(url, options, depends, cond, delay, fetchJSON);
+}
 
-			if (timeoutRef.current) {
-				clearTimeout(timeoutRef.current);
-			}
-
-			timeoutRef.current = setTimeout(() => {
-				timeoutRef.current = null;
-				fetchText(url, options)
-					.then((data) => {
-						setResult(data);
-						setProgress(false);
-					})
-					.catch((err) => {
-						setProgress(false);
-						setError(err);
-					});
-			}, delay);
-		} else {
-			if (timeoutRef.current) {
-				clearTimeout(timeoutRef.current);
-				timeoutRef.current = null;
-			}
-		}
-		return () => {
-			if (timeoutRef.current) {
-				clearTimeout(timeoutRef.current);
-				timeoutRef.current = null;
-			}
-		};
-	}, [url, optionsString, cond, isOnline, delay, dependsString, reloadCount]);
-	return [result, setResult, inProgress, error, reload];
+export function useFetch(
+	url: any,
+	options: any = {},
+	depends: unknown[] = [],
+	cond = true,
+	delay = 0,
+) {
+	return useFetchResource(url, options, depends, cond, delay, fetchText, true);
 }

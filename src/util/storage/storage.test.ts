@@ -40,6 +40,18 @@ function makeDevice(id: any, overrides = {}) {
 	};
 }
 
+async function expectReadFileError(message: string, code?: string) {
+	const device = makeDevice("local");
+	const error = Object.assign(new Error(message), code ? { code } : {});
+	asMock(device.readFile).mockRejectedValue(error);
+	storageDevices.push(device);
+
+	await expect(callMethod({ name: "readFile" }, "local/a.txt")).rejects.toBe(
+		error,
+	);
+	return error;
+}
+
 beforeEach(() => {
 	jest.clearAllMocks();
 	storageDevices.length = 0;
@@ -95,15 +107,8 @@ describe("callMethod", () => {
 	});
 
 	it("re-throws non-filesystem errors and logs them", async () => {
-		const device = makeDevice("local");
-		const err = new Error("boom");
-		asMock(device.readFile).mockRejectedValue(err);
-		storageDevices.push(device);
-
-		await expect(callMethod({ name: "readFile" }, "local/a.txt")).rejects.toBe(
-			err,
-		);
-		expect(structuredLogger.error).toHaveBeenCalledWith(err);
+		const error = await expectReadFileError("boom");
+		expect(structuredLogger.error).toHaveBeenCalledWith(error);
 	});
 
 	it.each([
@@ -112,14 +117,7 @@ describe("callMethod", () => {
 		"EISDIR",
 		"ENOTDIR",
 	])("suppresses logging for common filesystem error %s", async (code) => {
-		const device = makeDevice("local");
-		const err = Object.assign(new Error("fs error"), { code });
-		asMock(device.readFile).mockRejectedValue(err);
-		storageDevices.push(device);
-
-		await expect(callMethod({ name: "readFile" }, "local/a.txt")).rejects.toBe(
-			err,
-		);
+		await expectReadFileError("fs error", code);
 		expect(structuredLogger.error).not.toHaveBeenCalled();
 	});
 
