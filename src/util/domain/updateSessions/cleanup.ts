@@ -4,15 +4,17 @@ import { logger as structuredLogger } from "@util/api/logger";
 import { makePath } from "@util/data/path";
 import storage from "@util/storage/storage";
 
-export async function cleanupBundledGroup(name: any) {
-	// Cleanup: Delete individual year files (both local and remote)
+async function deleteLocalYearFiles(
+	name: any,
+	groupType: "bundled" | "merged",
+	logSuccess = false,
+) {
 	const localYearsPath = makePath(LOCAL_SYNC_PATH, name);
 
 	try {
-		// Delete local year files
 		if (await storage.exists(localYearsPath)) {
 			structuredLogger.debug(
-				`[Sync] Deleting local split files for bundled group: ${name}`,
+				`[Sync] Deleting local split files for ${groupType} group: ${name}`,
 			);
 			const yearFiles = await storage.getListing(localYearsPath);
 			if (yearFiles && yearFiles.length > 0) {
@@ -26,8 +28,12 @@ export async function cleanupBundledGroup(name: any) {
 					}
 				}
 			}
-			// Delete the empty local folder
 			await storage.deleteFolder(localYearsPath);
+			if (logSuccess) {
+				structuredLogger.debug(
+					`[Sync] Successfully deleted local split folder: ${localYearsPath}`,
+				);
+			}
 		}
 	} catch (err: any) {
 		structuredLogger.error(
@@ -39,6 +45,11 @@ export async function cleanupBundledGroup(name: any) {
 			"warning",
 		);
 	}
+	return localYearsPath;
+}
+
+export async function cleanupBundledGroup(name: any) {
+	await deleteLocalYearFiles(name, "bundled");
 
 	// Update manifests to remove deleted files
 	try {
@@ -72,41 +83,5 @@ export async function cleanupBundledGroup(name: any) {
 }
 
 export async function cleanupMergedGroup(name: any) {
-	// Cleanup: Delete individual year files (both local and remote)
-	const localYearsPath = makePath(LOCAL_SYNC_PATH, name);
-
-	try {
-		// Delete local year files
-		if (await storage.exists(localYearsPath)) {
-			structuredLogger.debug(
-				`[Sync] Deleting local split files for merged group: ${name}`,
-			);
-			const yearFiles = await storage.getListing(localYearsPath);
-			if (yearFiles && yearFiles.length > 0) {
-				for (const yearFile of yearFiles) {
-					if (yearFile.name.endsWith(".json")) {
-						const yearFilePath = makePath(localYearsPath, yearFile.name);
-						structuredLogger.debug(
-							`[Sync] Deleting local year file: ${yearFilePath}`,
-						);
-						await storage.deleteFile(yearFilePath);
-					}
-				}
-			}
-			// Delete the empty local folder
-			await storage.deleteFolder(localYearsPath);
-			structuredLogger.debug(
-				`[Sync] Successfully deleted local split folder: ${localYearsPath}`,
-			);
-		}
-	} catch (err: any) {
-		structuredLogger.error(
-			`[Sync] Error deleting split files for ${name}:`,
-			err,
-		);
-		addSyncLog(
-			`[${name}] Warning: Could not delete old split files`,
-			"warning",
-		);
-	}
+	await deleteLocalYearFiles(name, "merged", true);
 }
