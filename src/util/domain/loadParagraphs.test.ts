@@ -13,6 +13,37 @@ jest.mock("@util/api/logger", () => ({
 	},
 }));
 
+function mockSummaryFile(
+	storage: any,
+	summaryPath: string,
+	resolvedPath: string,
+	body: string,
+) {
+	asMock(storage.exists).mockImplementation((path: any) =>
+		Promise.resolve(
+			path.endsWith("american.json") || path.endsWith(resolvedPath),
+		),
+	);
+	asMock(storage.readFile).mockImplementation((path: any) => {
+		if (path.endsWith("american.json")) {
+			return Promise.resolve(
+				JSON.stringify({
+					sessions: [
+						{
+							name: "Grace study",
+							group: "american",
+							year: "2026",
+							date: "2026-01-01",
+							summary: { path: summaryPath },
+						},
+					],
+				}),
+			);
+		}
+		return Promise.resolve(body);
+	});
+}
+
 describe("loadParagraphsForFile sessions", () => {
 	const storage = require("@util/storage/storage");
 	const fileId = "session|american|2026|2026-01-01|Grace study";
@@ -101,29 +132,12 @@ describe("loadParagraphsForFile sessions", () => {
 			...listSession,
 			summary: { path: "summaries/grace.md" },
 		};
-		asMock(storage.exists).mockImplementation((path: any) =>
-			Promise.resolve(
-				path.endsWith("american.json") || path.endsWith("summaries/grace.md"),
-			),
+		mockSummaryFile(
+			storage,
+			"summaries/grace.md",
+			"summaries/grace.md",
+			"Summary from markdown file",
 		);
-		asMock(storage.readFile).mockImplementation((path: any) => {
-			if (path.endsWith("american.json")) {
-				return Promise.resolve(
-					JSON.stringify({
-						sessions: [
-							{
-								name: "Grace study",
-								group: "american",
-								year: "2026",
-								date: "2026-01-01",
-								summary: { path: "summaries/grace.md" },
-							},
-						],
-					}),
-				);
-			}
-			return Promise.resolve("Summary from markdown file");
-		});
 
 		const paragraphs = await loadParagraphsForFile(
 			fileId,
@@ -394,29 +408,12 @@ describe("loadParagraphsForFile articles", () => {
 
 	it("sanitizes summary paths with parent-directory segments", async () => {
 		const fileId = "session|american|2026|2026-01-01|Grace study";
-		asMock(storage.exists).mockImplementation((path: any) =>
-			Promise.resolve(
-				path.endsWith("american.json") || path.endsWith("summaries/safe.md"),
-			),
+		mockSummaryFile(
+			storage,
+			"../summaries/safe.md",
+			"summaries/safe.md",
+			"Sanitized summary body",
 		);
-		asMock(storage.readFile).mockImplementation((path: any) => {
-			if (path.endsWith("american.json")) {
-				return Promise.resolve(
-					JSON.stringify({
-						sessions: [
-							{
-								name: "Grace study",
-								group: "american",
-								year: "2026",
-								date: "2026-01-01",
-								summary: { path: "../summaries/safe.md" },
-							},
-						],
-					}),
-				);
-			}
-			return Promise.resolve("Sanitized summary body");
-		});
 
 		const paragraphs = await loadParagraphsForFile(
 			fileId,
