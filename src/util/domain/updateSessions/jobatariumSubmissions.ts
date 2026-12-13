@@ -29,10 +29,8 @@ export function getJobatariumSubmissionForSession(
 	const sessionName = String(session?.name || session?.id || "").trim();
 	const sessionIdentifier = String(session?.id || sessionName).trim();
 	const dateAndTitle = /^(\d{4}-\d{2}-\d{2})\s+(.+)$/.exec(sessionIdentifier);
-	const sessionDate =
-		dateAndTitle?.[1] || String(session?.date || "").trim();
-	const year =
-		sessionDate.match(/^(\d{4})-\d{2}-\d{2}$/)?.[1];
+	const sessionDate = dateAndTitle?.[1] || String(session?.date || "").trim();
+	const year = sessionDate.match(/^(\d{4})-\d{2}-\d{2}$/)?.[1];
 	const title = dateAndTitle?.[2] || sessionName;
 	const audioFiles = (Array.isArray(session?.files) ? session.files : [])
 		.filter(

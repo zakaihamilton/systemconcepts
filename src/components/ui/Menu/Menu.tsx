@@ -97,7 +97,11 @@ export default function Menu({
 		document.addEventListener("keydown", handleKey);
 
 		return () => {
-			document.removeEventListener("pointerdown", handleInteractionOutside, true);
+			document.removeEventListener(
+				"pointerdown",
+				handleInteractionOutside,
+				true,
+			);
 			document.removeEventListener("click", handleInteractionOutside, true);
 			document.removeEventListener("keydown", handleKey);
 		};
