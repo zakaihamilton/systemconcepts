@@ -14,6 +14,7 @@ import {
 	forgetJobatariumMetadataRetries,
 	getJobatariumMetadataSubmission,
 	getPendingJobatariumMetadataRetries,
+	type JobatariumMetadataResult,
 	rememberJobatariumMetadataFailures,
 	submitJobatariumMetadataSessions,
 	subscribeToJobatariumMetadataRetries,
@@ -44,6 +45,9 @@ export default function Groups() {
 	const [queueingMetadata, setQueueingMetadata] = useState(false);
 	const [retryingMetadata, setRetryingMetadata] = useState(false);
 	const [pendingMetadataRetries, setPendingMetadataRetries] = useState(0);
+	const [metadataFailures, setMetadataFailures] = useState<
+		JobatariumMetadataResult[]
+	>([]);
 	const [metadataQueueStatus, setMetadataQueueStatus] = useState("");
 	const {
 		status,
@@ -72,8 +76,11 @@ export default function Groups() {
 	);
 
 	useEffect(() => {
-		const refreshRetries = () =>
-			setPendingMetadataRetries(getPendingJobatariumMetadataRetries().length);
+		const refreshRetries = () => {
+			const retries = getPendingJobatariumMetadataRetries();
+			setPendingMetadataRetries(retries.length);
+			setMetadataFailures(retries);
+		};
 		refreshRetries();
 		return subscribeToJobatariumMetadataRetries(refreshRetries);
 	}, []);
@@ -191,8 +198,13 @@ export default function Groups() {
 				`Jobatarium English metadata ${status}`,
 				failed.length ? "warning" : "success",
 			);
+		} catch (error) {
+			const status = `Retry request failed: ${error instanceof Error ? error.message : String(error)}`;
+			setMetadataQueueStatus(status);
+			addSyncLog(`Jobatarium English metadata ${status}`, "warning");
 		} finally {
 			setRetryingMetadata(false);
+			setMetadataFailures(getPendingJobatariumMetadataRetries());
 		}
 	};
 
@@ -343,11 +355,43 @@ export default function Groups() {
 
 	return (
 		<>
-			{metadataQueueStatus && isAdmin && syncEnabled && (
-				<div role="status" aria-live="polite">
-					{metadataQueueStatus}
-				</div>
-			)}
+			{(metadataQueueStatus || metadataFailures.length > 0) &&
+				isAdmin &&
+				syncEnabled && (
+					<section
+						className={
+							metadataFailures.length
+								? styles.metadataFailurePanel
+								: styles.metadataStatus
+						}
+						role={metadataFailures.length ? "alert" : "status"}
+						aria-live={metadataFailures.length ? "assertive" : "polite"}
+					>
+						<p>
+							{metadataQueueStatus ||
+								`${metadataFailures.length} metadata submissions still need retry.`}
+						</p>
+						{metadataFailures.length > 0 && (
+							<>
+								<h2>Failure details ({metadataFailures.length})</h2>
+								<ul className={styles.metadataFailureList}>
+									{metadataFailures.map((failure) => (
+										<li key={failure.sourceKey}>
+											<strong>{failure.sessionId}</strong>
+											<span>
+												{failure.group} · {failure.sourceKey}
+											</span>
+											<p>
+												{failure.error ||
+													"The service did not provide an error message."}
+											</p>
+										</li>
+									))}
+								</ul>
+							</>
+						)}
+					</section>
+				)}
 			<input
 				ref={fileInputRef}
 				type="file"
