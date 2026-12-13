@@ -68,6 +68,28 @@ function request(
 	};
 }
 
+async function expectAwsImageDownload(response: any) {
+	expect(await response.json()).toMatchObject({
+		path: "https://aws.example/download",
+		downloadUrl: "https://aws.example/download",
+		transcriptionUrl: null,
+	});
+	expect(getWasabi).not.toHaveBeenCalled();
+	expect(getSignedUrl).not.toHaveBeenCalled();
+	const expectedDownload = {
+		path: "sessions/will/2026/2026-06-30 Beastly.png",
+		expiresIn: 10800,
+	};
+	expect(getAwsDownloadUrl).toHaveBeenNthCalledWith(1, {
+		...expectedDownload,
+		responseContentDisposition: "inline",
+	});
+	expect(getAwsDownloadUrl).toHaveBeenNthCalledWith(2, {
+		...expectedDownload,
+		responseContentDisposition: 'attachment; filename="2026-06-30 Beastly.png"',
+	});
+}
+
 describe("/api/player transcript URLs", () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
@@ -194,26 +216,9 @@ describe("/api/player transcript URLs", () => {
 			request("wasabi/will/2026/2026-06-30 Beastly.png"),
 		);
 
-		expect(await response.json()).toMatchObject({
-			path: "https://aws.example/download",
-			downloadUrl: "https://aws.example/download",
-			transcriptionUrl: null,
-		});
-		expect(getWasabi).not.toHaveBeenCalled();
-		expect(getSignedUrl).not.toHaveBeenCalled();
+		await expectAwsImageDownload(response);
 		expect(awsMetadataInfo).toHaveBeenCalledWith({
 			path: "sessions/will/2026/2026-06-30 Beastly.png",
-		});
-		expect(getAwsDownloadUrl).toHaveBeenNthCalledWith(1, {
-			path: "sessions/will/2026/2026-06-30 Beastly.png",
-			expiresIn: 10800,
-			responseContentDisposition: "inline",
-		});
-		expect(getAwsDownloadUrl).toHaveBeenNthCalledWith(2, {
-			path: "sessions/will/2026/2026-06-30 Beastly.png",
-			expiresIn: 10800,
-			responseContentDisposition:
-				'attachment; filename="2026-06-30 Beastly.png"',
 		});
 	});
 
@@ -224,24 +229,7 @@ describe("/api/player transcript URLs", () => {
 			request("/aws/sessions/will/2026/2026-06-30 Beastly.png"),
 		);
 
-		expect(await response.json()).toMatchObject({
-			path: "https://aws.example/download",
-			downloadUrl: "https://aws.example/download",
-			transcriptionUrl: null,
-		});
-		expect(getWasabi).not.toHaveBeenCalled();
-		expect(getSignedUrl).not.toHaveBeenCalled();
-		expect(getAwsDownloadUrl).toHaveBeenNthCalledWith(1, {
-			path: "sessions/will/2026/2026-06-30 Beastly.png",
-			expiresIn: 10800,
-			responseContentDisposition: "inline",
-		});
-		expect(getAwsDownloadUrl).toHaveBeenNthCalledWith(2, {
-			path: "sessions/will/2026/2026-06-30 Beastly.png",
-			expiresIn: 10800,
-			responseContentDisposition:
-				'attachment; filename="2026-06-30 Beastly.png"',
-		});
+		await expectAwsImageDownload(response);
 	});
 
 	it("returns subtitles when a matching VTT exists on AWS", async () => {
