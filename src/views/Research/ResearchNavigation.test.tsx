@@ -56,6 +56,21 @@ describe("Research View Toolbar, Print, and Navigation", () => {
 			return asMock(useToolbar).mock.calls.at(-1)[0].items.filter(Boolean);
 		};
 
+		const printResearchResults = (results: any[]) => {
+			const printSpy = jest.spyOn(window, "print").mockImplementation(() => {});
+			mockResearchState.results = results;
+			renderResearch();
+			act(() => {
+				getToolbarItems()
+					.find((item: any) => item.id === "print")
+					.onClick();
+			});
+			act(() => {
+				jest.advanceTimersByTime(500);
+			});
+			return printSpy;
+		};
+
 		it("exposes admin rebuild and jump actions in the toolbar", () => {
 			asMock(Cookies.get).mockReturnValue("admin");
 			mockResearchState.indexing = false;
@@ -132,64 +147,40 @@ describe("Research View Toolbar, Print, and Navigation", () => {
 		});
 
 		it("prints results after preparing the print layout", () => {
-			const printSpy = jest.spyOn(window, "print").mockImplementation(() => {});
-			mockResearchState.results = [
+			const printSpy = printResearchResults([
 				{
 					docId: "1",
 					tag: { title: "Grace", _id: "article-1" },
 					text: "Grace abounds",
 					matches: [{ index: 0 }],
 				},
-			];
-			renderResearch();
-			getToolbarItems()
-				.find((item: any) => item.id === "print")
-				.onClick();
-			act(() => {
-				jest.advanceTimersByTime(500);
-			});
+			]);
 			expect(printSpy).toHaveBeenCalled();
 			expect(document.getElementById("print-root")).toBeTruthy();
 			asMock(printSpy).mockRestore();
 		});
 
 		it("prints articles using paragraph arrays when text is absent", () => {
-			const printSpy = jest.spyOn(window, "print").mockImplementation(() => {});
-			mockResearchState.results = [
+			const printSpy = printResearchResults([
 				{
 					docId: "1",
 					tag: { title: "Grace", _id: "article-1" },
 					paragraphs: ["Line one", "Line two"],
 					matches: [{ index: 0 }, { index: 1 }],
 				},
-			];
-			renderResearch();
-			getToolbarItems()
-				.find((item: any) => item.id === "print")
-				.onClick();
-			act(() => {
-				jest.advanceTimersByTime(500);
-			});
+			]);
 			expect(printSpy).toHaveBeenCalled();
 			asMock(printSpy).mockRestore();
 		});
 
 		it("renders print items with empty content when text and paragraphs are absent", () => {
-			const printSpy = jest.spyOn(window, "print").mockImplementation(() => {});
-			mockResearchState.results = [
+			const printSpy = printResearchResults([
 				{
 					docId: "1",
 					tag: { title: "Empty", _id: "article-1" },
 					matches: [{ index: 0 }],
 				},
-			];
-			renderResearch();
-			getToolbarItems()
-				.find((item: any) => item.id === "print")
-				.onClick();
-			act(() => {
-				jest.advanceTimersByTime(500);
-			});
+			]);
 			expect(printSpy).toHaveBeenCalled();
 			asMock(printSpy).mockRestore();
 		});
