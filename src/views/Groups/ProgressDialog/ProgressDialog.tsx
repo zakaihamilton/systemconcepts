@@ -18,8 +18,8 @@ import {
 	getJobatariumSubmissionForSession,
 	getPendingJobatariumRetries,
 	rememberJobatariumFailures,
-	subscribeToJobatariumRetries,
 	submitJobatariumSessions,
+	subscribeToJobatariumRetries,
 } from "@util/domain/updateSessions/jobatariumSubmissions";
 import { queueJobatariumSession } from "@util/domain/updateSessions/updateGroup";
 import SessionIcon from "@widgets/SessionIcon";

@@ -125,7 +125,7 @@ export default function RecentSessionsTab({
 													)}
 												/>
 											</IconButton>
-							{(hasAudio || canInferAudioSource) && (
+											{(hasAudio || canInferAudioSource) && (
 												<IconButton
 													onClick={() => onQueueSession(session)}
 													disabled={busy || queueingSessionId === session.id}
