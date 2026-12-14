@@ -114,7 +114,7 @@ export async function POST(request: any) {
 	const config = getJobatariumProducerConfig();
 	if (!config) return jobatariumConfigurationError();
 	const { requesterId } = authorization;
-	const { sessions } = batch;
+	const { sessions, retryToken } = batch;
 
 	const results: Array<{
 		sourceKey: string;
@@ -153,7 +153,7 @@ export async function POST(request: any) {
 			submissions: [...submissions.values()],
 			...config,
 			handler: JOBATARIUM_HANDLER,
-			idempotencyPrefix: "systemconcepts:metadata:",
+			idempotencyPrefix: `systemconcepts:metadata:${retryToken ? `${retryToken}:` : ""}`,
 			concurrency: 5,
 			requesterId,
 			buildArguments: (submission) => ({

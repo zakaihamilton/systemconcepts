@@ -200,7 +200,9 @@ export default function Groups() {
 		if (!retries.length || retryingMetadata) return;
 		setRetryingMetadata(true);
 		try {
-			const results = await submitJobatariumMetadataSessions(retries);
+			const results = await submitJobatariumMetadataSessions(retries, {
+				freshAttempt: true,
+			});
 			setMetadataQueueStatus(
 				recordMetadataSubmissionResults(
 					results,

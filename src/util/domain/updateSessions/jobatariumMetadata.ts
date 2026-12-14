@@ -104,15 +104,20 @@ export function forgetJobatariumMetadataRetries(sourceKeys: string[]) {
 
 export async function submitJobatariumMetadataSessions(
 	sessions: JobatariumMetadataSubmission[],
+	options: { freshAttempt?: boolean } = {},
 ): Promise<JobatariumMetadataResult[]> {
 	const output: JobatariumMetadataResult[] = [];
+	const retryToken = options.freshAttempt ? crypto.randomUUID() : undefined;
 	for (let offset = 0; offset < sessions.length; offset += BATCH_SIZE) {
 		const batch = sessions.slice(offset, offset + BATCH_SIZE);
 		try {
 			const response = await fetch("/api/jobatarium/metadata-sessions", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ sessions: batch }),
+				body: JSON.stringify({
+					sessions: batch,
+					...(retryToken && { retryToken }),
+				}),
 			});
 			const payload = await response.json().catch(() => null);
 			const bySourceKey = new Map<string, JobatariumMetadataResult>(

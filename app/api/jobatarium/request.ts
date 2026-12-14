@@ -41,7 +41,7 @@ export async function authorizeJobatariumRequest(
 export async function readJobatariumSessions(
 	request: Request,
 	maxSessions: number,
-): Promise<{ sessions: unknown[] } | RequestFailure> {
+): Promise<{ sessions: unknown[]; retryToken?: string } | RequestFailure> {
 	let body: any;
 	try {
 		body = await request.json();
@@ -68,7 +68,22 @@ export async function readJobatariumSessions(
 			),
 		};
 	}
-	return { sessions: body.sessions };
+	const retryToken = body.retryToken;
+	if (
+		retryToken !== undefined &&
+		(typeof retryToken !== "string" ||
+			!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+				retryToken,
+			))
+	) {
+		return {
+			error: NextResponse.json(
+				{ error: "Invalid retry token." },
+				{ status: 400 },
+			),
+		};
+	}
+	return { sessions: body.sessions, ...(retryToken && { retryToken }) };
 }
 
 export function getJobatariumProducerConfig() {
