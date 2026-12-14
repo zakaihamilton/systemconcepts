@@ -1,9 +1,13 @@
 import { registerToolbar, useToolbar } from "@components/Toolbar";
+import ExpandLessIcon from "@icons/svg/ExpandLess.svg";
+import ExpandMoreIcon from "@icons/svg/ExpandMore.svg";
 import UpdateIcon from "@icons/svg/Update.svg";
 import UploadIcon from "@icons/svg/Upload.svg";
 import VisibilityIcon from "@icons/svg/Visibility.svg";
 import VisibilityOffIcon from "@icons/svg/VisibilityOff.svg";
 import { addSyncLog } from "@sync/sync";
+import Collapse from "@ui/Collapse";
+import IconButton from "@ui/IconButton";
 import { useDeviceType, useStyles } from "@util/browser/styles";
 import { formatDuration } from "@util/data/string";
 import { GroupsStore } from "@util/domain/groups";
@@ -20,6 +24,7 @@ import {
 	subscribeToJobatariumMetadataRetries,
 } from "@util/domain/updateSessions/jobatariumMetadata";
 import Table from "@widgets/Table";
+import Tooltip from "@widgets/Tooltip";
 import Cookies from "js-cookie";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ProgressDialog from "../ProgressDialog";
@@ -75,6 +80,7 @@ export default function Groups() {
 		JobatariumMetadataResult[]
 	>([]);
 	const [metadataQueueStatus, setMetadataQueueStatus] = useState("");
+	const [metadataDetailsExpanded, setMetadataDetailsExpanded] = useState(true);
 	const {
 		status,
 		busy,
@@ -379,28 +385,69 @@ export default function Groups() {
 						role={metadataFailures.length ? "alert" : "status"}
 						aria-live={metadataFailures.length ? "assertive" : "polite"}
 					>
-						<p>
-							{metadataQueueStatus ||
-								`${metadataFailures.length} metadata submissions still need retry.`}
-						</p>
+						<div className={styles.metadataFailureSummary}>
+							<p>
+								{metadataQueueStatus ||
+									`${metadataFailures.length} metadata submissions still need retry.`}
+							</p>
+							{metadataFailures.length > 0 && (
+								<Tooltip
+									title={
+										metadataDetailsExpanded
+											? "Collapse retry details"
+											: "Expand retry details"
+									}
+								>
+									<IconButton
+										className={styles.metadataFailureToggle}
+										aria-label={
+											metadataDetailsExpanded
+												? "Collapse retry details"
+												: "Expand retry details"
+										}
+										aria-expanded={metadataDetailsExpanded}
+										aria-controls="metadata-failure-details"
+										size="small"
+										onClick={() =>
+											setMetadataDetailsExpanded((expanded) => !expanded)
+										}
+									>
+										{metadataDetailsExpanded ? (
+											<ExpandLessIcon />
+										) : (
+											<ExpandMoreIcon />
+										)}
+									</IconButton>
+								</Tooltip>
+							)}
+						</div>
 						{metadataFailures.length > 0 && (
-							<>
-								<h2>Failure details ({metadataFailures.length})</h2>
-								<ul className={styles.metadataFailureList}>
-									{metadataFailures.map((failure) => (
-										<li key={failure.sourceKey}>
-											<strong>{failure.sessionId}</strong>
-											<span>
-												{failure.group} · {failure.sourceKey}
-											</span>
-											<p>
-												{failure.error ||
-													"The service did not provide an error message."}
-											</p>
-										</li>
-									))}
-								</ul>
-							</>
+							<Collapse
+								in={metadataDetailsExpanded}
+								timeout="auto"
+							>
+								<div
+									id="metadata-failure-details"
+									aria-hidden={!metadataDetailsExpanded}
+									inert={!metadataDetailsExpanded}
+								>
+									<h2>Failure details ({metadataFailures.length})</h2>
+									<ul className={styles.metadataFailureList}>
+										{metadataFailures.map((failure) => (
+											<li key={failure.sourceKey}>
+												<strong>{failure.sessionId}</strong>
+												<span>
+													{failure.group} · {failure.sourceKey}
+												</span>
+												<p>
+													{failure.error ||
+														"The service did not provide an error message."}
+												</p>
+											</li>
+										))}
+									</ul>
+								</div>
+							</Collapse>
 						)}
 					</section>
 				)}
