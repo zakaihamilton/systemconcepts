@@ -4,16 +4,15 @@
 
 System Concepts is a single Next.js 16 (App Router) app — a multilingual, offline-first PWA. There is one service: the Next.js server. See `README.md` for the full command list and `.env.example` for configuration.
 
-### Node version gotcha (important)
+### Node version
 
-The repo requires Node 24 (`.nvmrc`), installed via `nvm`. The sandbox ships a Node 22 binary at `/exec-daemon/node` that takes precedence on `PATH` in **non-login** shells, so a bare `node`/`pnpm` may silently run Node 22.
+The repo requires Node 24 (`.nvmrc`). In Cursor Cloud, non-login shells may resolve Node 22 at `/exec-daemon/node` first on `PATH`.
 
-- Interactive/login shells are already fixed (`~/.bashrc` prepends the Node 24 nvm bin), and tmux sessions started with a login shell (`-l`) get Node 24.
-- For non-login one-off commands (e.g. the default Shell tool), wrap commands as `bash -lc '<cmd>'`, or run `nvm use 24` first, to guarantee Node 24.
+In Cursor Cloud, use `bash -lc '<cmd>'` or run `nvm use 24` first if `node --version` reports the wrong version.
 
 ### Running / lint / test / build
 
-Standard scripts live in `package.json` (`dev`, `lint`, `typecheck`, `test`, `build`, `start`, `test:e2e`). Run them under Node 24 (see above), e.g. `bash -lc 'pnpm dev'`. `pnpm dev` serves on `http://localhost:3000`.
+Standard scripts live in `package.json` (`dev`, `lint`, `typecheck`, `test`, `build`, `start`, `test:e2e`). Run them under Node 24. `pnpm dev` serves on `http://localhost:3000`.
 
 ### Local-only development
 
