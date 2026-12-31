@@ -1,52 +1,7 @@
 {
 	"schemaVersion": 1,
-	"generatedAt": "2026-12-13T15:33:22.507Z",
+	"generatedAt": "2026-12-31T21:12:48.162Z",
 	"entries": [
-		{
-			"fingerprint": "8c3f4f2e0d8a26f719c79d0d",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/aws/route.ts",
-			"line": 106
-		},
-		{
-			"fingerprint": "01c7488fc80b98cee21c2eba",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/aws/route.ts",
-			"line": 117
-		},
-		{
-			"fingerprint": "f217995d2a080558d0033b1d",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/aws_download/route.test.ts",
-			"line": 4
-		},
-		{
-			"fingerprint": "8c5731addb071ddaece14f64",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/aws_download/route.test.ts",
-			"line": 4
-		},
-		{
-			"fingerprint": "9cb6fb154d02d215d325eadb",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/aws_download/route.test.ts",
-			"line": 14
-		},
 		{
 			"fingerprint": "caedc4940940cb9708b2cc15",
 			"provider": "jscpd",
@@ -57,186 +12,6 @@
 			"line": 29
 		},
 		{
-			"fingerprint": "3ea5a6c2b19f98f45f69b8c7",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/aws_download/route.test.ts",
-			"line": 36
-		},
-		{
-			"fingerprint": "0e60d891389b3823b9f636a3",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/internal/api-cache/route.ts",
-			"line": 3
-		},
-		{
-			"fingerprint": "b7634fb0a0e92d06f3e7e7cb",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/internal/api-cache/route.ts",
-			"line": 9
-		},
-		{
-			"fingerprint": "34e37d5c52a9bd7fd2eec32e",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/login/route.ts",
-			"line": 150
-		},
-		{
-			"fingerprint": "fa1d6461fa865b34eac6eb01",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/login/route.ts",
-			"line": 150
-		},
-		{
-			"fingerprint": "b987c3f26558a4d40d2b87b9",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/player/media/route.ts",
-			"line": 13
-		},
-		{
-			"fingerprint": "2ad818ac87057c6ed81e947d",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/player/route.test.ts",
-			"line": 87
-		},
-		{
-			"fingerprint": "c33c03c125e6959b09c6edc0",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/player/route.test.ts",
-			"line": 194
-		},
-		{
-			"fingerprint": "667de3ebc33fb121131cc274",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/player/route.test.ts",
-			"line": 206
-		},
-		{
-			"fingerprint": "6ecf06394329b8e40dd74008",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/rss/route.test.ts",
-			"line": 8
-		},
-		{
-			"fingerprint": "c888cf2c3266828274ef8187",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/rss/route.test.ts",
-			"line": 24
-		},
-		{
-			"fingerprint": "9dc766766b11203148cf2247",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/rss/route.test.ts",
-			"line": 44
-		},
-		{
-			"fingerprint": "dd23da4e2af6b482eeab683d",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/rss/route.test.ts",
-			"line": 61
-		},
-		{
-			"fingerprint": "b32031caca9d10ca2b65896e",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/rss/route.test.ts",
-			"line": 62
-		},
-		{
-			"fingerprint": "7a6a19b783a02fb3a4e48cdb",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/rss/route.test.ts",
-			"line": 62
-		},
-		{
-			"fingerprint": "250711ca9cab2fa5420e546c",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/rss/route.test.ts",
-			"line": 62
-		},
-		{
-			"fingerprint": "005830d96fc1f04bed599033",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/rss/route.test.ts",
-			"line": 63
-		},
-		{
-			"fingerprint": "d7e6ae345b6835941475c4cf",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/rss/route.ts",
-			"line": 32
-		},
-		{
-			"fingerprint": "edf4365f872f75b39c6019de",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/rss/route.ts",
-			"line": 32
-		},
-		{
-			"fingerprint": "bbb81087f03f64ec28946a01",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "api/sessions/route.test.ts",
-			"line": 25
-		},
-		{
 			"fingerprint": "77c0ccf5c45bc1aecb2e078b",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -244,15 +19,6 @@
 			"scope": ".",
 			"file": "components/AppBar/MenuIcon/MenuIcon.test.tsx",
 			"line": 33
-		},
-		{
-			"fingerprint": "685026db136d28734ec16e46",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/AppBar/MenuIcon/MenuIcon.tsx",
-			"line": 7
 		},
 		{
 			"fingerprint": "b1b08d9c0df00e6bc6cc5a04",
@@ -327,15 +93,6 @@
 			"line": 11
 		},
 		{
-			"fingerprint": "fd593607843389eae95d7712",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/Search/Search.test.tsx",
-			"line": 69
-		},
-		{
 			"fingerprint": "54f8283f6e8b51007bd0d130",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -343,33 +100,6 @@
 			"scope": ".",
 			"file": "components/ServiceWorker.test.tsx",
 			"line": 13
-		},
-		{
-			"fingerprint": "a808d974d6acf5a7ca4d7be9",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/SideBar/LibraryTree/LibraryTree.test.tsx",
-			"line": 90
-		},
-		{
-			"fingerprint": "6e6c22692350e5a2e86485d8",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/SideBar/LibraryTree/LibraryTree.test.tsx",
-			"line": 90
-		},
-		{
-			"fingerprint": "5f5df248ee1308e7eade6bda",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/SideBar/LibraryTree/LibraryTree.test.tsx",
-			"line": 90
 		},
 		{
 			"fingerprint": "484f15a5856b0b3db0417ead",
@@ -390,15 +120,6 @@
 			"line": 253
 		},
 		{
-			"fingerprint": "131e42de175846e5b16abf4f",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/SideBar/LibraryTree/buildLibraryTree.ts",
-			"line": 49
-		},
-		{
 			"fingerprint": "117100de9aa7273c630dc1d4",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -406,15 +127,6 @@
 			"scope": ".",
 			"file": "components/SideBar/SideBar.test.tsx",
 			"line": 247
-		},
-		{
-			"fingerprint": "e2a6e5808da4db23cf03bb31",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/SideBar/SideBar.tsx",
-			"line": 87
 		},
 		{
 			"fingerprint": "f56fcc4433954c69c0d901c1",
@@ -471,33 +183,6 @@
 			"line": 9
 		},
 		{
-			"fingerprint": "b35cdd0bc1f1d891872ec38f",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/Virtualized/FixedSizeGrid/FixedSizeGrid.tsx",
-			"line": 115
-		},
-		{
-			"fingerprint": "840226d97a50fa7d6995329d",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/Virtualized/FixedSizeGrid/FixedSizeGrid.tsx",
-			"line": 116
-		},
-		{
-			"fingerprint": "c742dcb47d7c409d5361eb87",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/Virtualized/FixedSizeGrid/FixedSizeGrid.tsx",
-			"line": 121
-		},
-		{
 			"fingerprint": "478439e55b59de5b13d79857",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -505,24 +190,6 @@
 			"scope": ".",
 			"file": "components/Virtualized/FixedSizeList/FixedSizeList.tsx",
 			"line": 53
-		},
-		{
-			"fingerprint": "8e20b225264990e89bd18a17",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/Virtualized/VariableSizeList/VariableSizeList.test.tsx",
-			"line": 55
-		},
-		{
-			"fingerprint": "afbc33ddfc30fc19627379d3",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/Virtualized/VariableSizeList/VariableSizeList.test.tsx",
-			"line": 90
 		},
 		{
 			"fingerprint": "6eb5c2a05c6b80a1614e22ca",
@@ -561,24 +228,6 @@
 			"line": 225
 		},
 		{
-			"fingerprint": "9ec243c7c548878efa8b0fa8",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/Widgets/Table/Item/Item.tsx",
-			"line": 43
-		},
-		{
-			"fingerprint": "b36393005504484406f6a839",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/Widgets/Table/Table.module.css",
-			"line": 47
-		},
-		{
 			"fingerprint": "6d28f8e74f76d206a3b1a237",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -606,24 +255,6 @@
 			"line": 428
 		},
 		{
-			"fingerprint": "f8903dc02e4181f21be07494",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/Widgets/Table/Table.test.tsx",
-			"line": 438
-		},
-		{
-			"fingerprint": "3e92c9ce34cf3b822c566707",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/Widgets/Table/Table.test.tsx",
-			"line": 462
-		},
-		{
 			"fingerprint": "936ea23a3fe743527c4bc344",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -631,87 +262,6 @@
 			"scope": ".",
 			"file": "components/Widgets/Table/Table.test.tsx",
 			"line": 516
-		},
-		{
-			"fingerprint": "6d1af8b6d57b1a2f712e4570",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/Widgets/Table/Table.test.tsx",
-			"line": 580
-		},
-		{
-			"fingerprint": "c4a8908dbfad93891c8d569e",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/Widgets/Table/Table.test.tsx",
-			"line": 736
-		},
-		{
-			"fingerprint": "5c5055c4bdcd9d8ed04c862b",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/Widgets/Table/Table.test.tsx",
-			"line": 736
-		},
-		{
-			"fingerprint": "7b40617e0d8683a2246e0fdc",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/Widgets/Table/Table.test.tsx",
-			"line": 737
-		},
-		{
-			"fingerprint": "22fd66e4ebdf51cb8f9a4128",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/Widgets/Table/Table.test.tsx",
-			"line": 794
-		},
-		{
-			"fingerprint": "80f3b10fe2b62ef49d3ae33c",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/Widgets/Table/Table.test.tsx",
-			"line": 803
-		},
-		{
-			"fingerprint": "226b1b4c899ffdad5444f799",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/Widgets/Table/views/TableTableView.tsx",
-			"line": 107
-		},
-		{
-			"fingerprint": "2a22c4c4c9f474027e93215a",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/Widgets/Table/views/TableTableView.tsx",
-			"line": 107
-		},
-		{
-			"fingerprint": "313cb80b4225192fcad1be9c",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/Widgets/Tabs/Tab/Tab.test.tsx",
-			"line": 14
 		},
 		{
 			"fingerprint": "7efc3bbe25c3d16c9fc3fb40",
@@ -732,15 +282,6 @@
 			"line": 14
 		},
 		{
-			"fingerprint": "bc64ee462ede8ec1a6d82d7f",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "components/ui/Icon/Icon.tsx",
-			"line": 32
-		},
-		{
 			"fingerprint": "625b89d9cc0237ba479e69ab",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -748,15 +289,6 @@
 			"scope": ".",
 			"file": "css/colors.css",
 			"line": 41
-		},
-		{
-			"fingerprint": "a9eb1e972a1037ea4f8c0ec7",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "css/colors.css",
-			"line": 102
 		},
 		{
 			"fingerprint": "57469d82f552c2477ea56f66",
@@ -831,42 +363,6 @@
 			"line": 196
 		},
 		{
-			"fingerprint": "1ab4bd2d1afd9dacb72638af",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "storage/remote.ts",
-			"line": 134
-		},
-		{
-			"fingerprint": "7671d913d9aa188c96bc4463",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "storage/remote.ts",
-			"line": 137
-		},
-		{
-			"fingerprint": "59b33b0de84bebcfa9714cf5",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "storage/remote.ts",
-			"line": 160
-		},
-		{
-			"fingerprint": "1e7f9563ce68cf6efbfb9f22",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "storage/remote.ts",
-			"line": 230
-		},
-		{
 			"fingerprint": "7579f67cfd3a74c6505465b9",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -885,15 +381,6 @@
 			"line": 17
 		},
 		{
-			"fingerprint": "b1b4bae3c108de7d4d436d27",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/cache.test.ts",
-			"line": 23
-		},
-		{
 			"fingerprint": "6de5723c6394c7f542873b3d",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -901,78 +388,6 @@
 			"scope": ".",
 			"file": "sync/cache.ts",
 			"line": 26
-		},
-		{
-			"fingerprint": "2080ff3ac2afad78f4f77eeb",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/freshnessService.test.ts",
-			"line": 30
-		},
-		{
-			"fingerprint": "4c1d10c9b4d5572cf8a1b57b",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/freshnessService.test.ts",
-			"line": 61
-		},
-		{
-			"fingerprint": "8905cf74f954777b49dd23b1",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/libraryCounter.test.ts",
-			"line": 9
-		},
-		{
-			"fingerprint": "21ef45332ac087f729f6a957",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/libraryCounter.test.ts",
-			"line": 9
-		},
-		{
-			"fingerprint": "d63854566385d7457508db79",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/manifest.ts",
-			"line": 22
-		},
-		{
-			"fingerprint": "e712f36a0b9c737a303cf4f2",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/pipeline.test.ts",
-			"line": 131
-		},
-		{
-			"fingerprint": "80f1bfabc1aef89b51e2f98b",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/applyRemoteTombstones.ts",
-			"line": 62
-		},
-		{
-			"fingerprint": "9afe31cd9a8cb70f179f27bc",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/download/downloadSingleFile.ts",
-			"line": 16
 		},
 		{
 			"fingerprint": "87c682cce8d453a2d1cf3528",
@@ -1029,96 +444,6 @@
 			"line": 112
 		},
 		{
-			"fingerprint": "31ac52cbaead9ba3a275bb2b",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/personal/migrateFromMongoDB.test.ts",
-			"line": 137
-		},
-		{
-			"fingerprint": "264f5f1c968e400b4072c897",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/personal/migrateFromMongoDB.test.ts",
-			"line": 137
-		},
-		{
-			"fingerprint": "585ff6eb1f29809c2662c57d",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/personal/migrateFromMongoDB.test.ts",
-			"line": 167
-		},
-		{
-			"fingerprint": "f133a38a9bfcd89239f7df59",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/personal/migrateFromMongoDB.test.ts",
-			"line": 207
-		},
-		{
-			"fingerprint": "d02e9332f43d1641864bb872",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/personal/migrateFromMongoDB.test.ts",
-			"line": 207
-		},
-		{
-			"fingerprint": "d2c183db0345db258180184c",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/personal/migrateFromMongoDB.test.ts",
-			"line": 208
-		},
-		{
-			"fingerprint": "a38e546fd51f4a142ef08af5",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/personal/migrateFromMongoDB.test.ts",
-			"line": 210
-		},
-		{
-			"fingerprint": "e91474cd695f1afbab67c8a1",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/personal/migrateFromMongoDB.test.ts",
-			"line": 211
-		},
-		{
-			"fingerprint": "73dcee5ee5220283b4b08b3d",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/personal/migrateFromMongoDB.test.ts",
-			"line": 215
-		},
-		{
-			"fingerprint": "5b80fc68742bd93386475f1d",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/personal/migrateFromMongoDB.test.ts",
-			"line": 233
-		},
-		{
 			"fingerprint": "f34078f28701ecb8c3612f46",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -1126,15 +451,6 @@
 			"scope": ".",
 			"file": "sync/steps/personal/migrateFromMongoDB.test.ts",
 			"line": 427
-		},
-		{
-			"fingerprint": "7e581f19825ffe3c61051751",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/syncManifest.ts",
-			"line": 45
 		},
 		{
 			"fingerprint": "7df91a85185378fa8e882959",
@@ -1164,150 +480,6 @@
 			"line": 161
 		},
 		{
-			"fingerprint": "3d832a31e8052fe9e97202bc",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/uploadManifest.ts",
-			"line": 74
-		},
-		{
-			"fingerprint": "e31573bfe7006af420b7af02",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/uploadNewFiles.test.ts",
-			"line": 24
-		},
-		{
-			"fingerprint": "8c08b7327ad253f32fda02ce",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/uploadNewFiles.test.ts",
-			"line": 66
-		},
-		{
-			"fingerprint": "d1ba89ce45151027864d87a1",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/uploadNewFiles.test.ts",
-			"line": 83
-		},
-		{
-			"fingerprint": "70e058b226058851c5d96651",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/uploadNewFiles.test.ts",
-			"line": 94
-		},
-		{
-			"fingerprint": "e7e6b13eceac97e1ce046b2d",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/uploadNewFiles.test.ts",
-			"line": 130
-		},
-		{
-			"fingerprint": "a512c3491d9c033a6ff84308",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/uploadNewFiles.test.ts",
-			"line": 140
-		},
-		{
-			"fingerprint": "64fc223ba898f75de0723015",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/uploadNewFiles.test.ts",
-			"line": 152
-		},
-		{
-			"fingerprint": "17cba455df59eef3f06e54c5",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/uploadNewFiles.test.ts",
-			"line": 172
-		},
-		{
-			"fingerprint": "9ae0a67d7da002209a3ea826",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/uploadNewFiles.test.ts",
-			"line": 209
-		},
-		{
-			"fingerprint": "1747b6ecb34c9b4e57a34c53",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/uploadNewFiles.ts",
-			"line": 1
-		},
-		{
-			"fingerprint": "f5d4d85f076715104f59bccc",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/uploadNewFiles.ts",
-			"line": 14
-		},
-		{
-			"fingerprint": "59656f755edc6602ca081299",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/uploadNewFiles.ts",
-			"line": 30
-		},
-		{
-			"fingerprint": "4e021e181392378612da23dc",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/uploadNewFiles.ts",
-			"line": 68
-		},
-		{
-			"fingerprint": "e6a21f7cb2cee11015d81c45",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/uploadNewFiles.ts",
-			"line": 98
-		},
-		{
-			"fingerprint": "9834ee325ff693337b93da8b",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "sync/steps/uploadNewFiles.ts",
-			"line": 143
-		},
-		{
 			"fingerprint": "3e8fc3907ceed86189099720",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -1315,51 +487,6 @@
 			"scope": ".",
 			"file": "sync/trash.ts",
 			"line": 22
-		},
-		{
-			"fingerprint": "c9595277d928b9447b1ab987",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/api/apiCacheKeys.ts",
-			"line": 40
-		},
-		{
-			"fingerprint": "4cac0b65fdd1e542b0e58d40",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/api/fetch.test.ts",
-			"line": 225
-		},
-		{
-			"fingerprint": "a8e5efc928a97c8b7c271b3e",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/api/fetch.ts",
-			"line": 208
-		},
-		{
-			"fingerprint": "2f579331003614a7a6a4e4ef",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/api/fetch.ts",
-			"line": 224
-		},
-		{
-			"fingerprint": "1949f80c9d02c5331690027f",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/api/fetch.ts",
-			"line": 237
 		},
 		{
 			"fingerprint": "a1b42513c719dce5ac207911",
@@ -1398,42 +525,6 @@
 			"line": 109
 		},
 		{
-			"fingerprint": "9dff7ae012199d6d87fa3d57",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/browser/mediaSession.test.ts",
-			"line": 183
-		},
-		{
-			"fingerprint": "148a3a566437014f66136091",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/browser/mediaSession.test.ts",
-			"line": 183
-		},
-		{
-			"fingerprint": "983644c91bf3de856fdbda1b",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/browser/mediaSession.test.ts",
-			"line": 183
-		},
-		{
-			"fingerprint": "cd880fd504eebf90816c9ef5",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/browser/mediaSession.test.ts",
-			"line": 521
-		},
-		{
 			"fingerprint": "64bc2770d44eb2cfc1e7d14a",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -1452,15 +543,6 @@
 			"line": 60
 		},
 		{
-			"fingerprint": "c8d841d265982a5303a99860",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/browser/size.test.ts",
-			"line": 176
-		},
-		{
 			"fingerprint": "1100822f5ac5bb098e3ba2c1",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -1468,15 +550,6 @@
 			"scope": ".",
 			"file": "util/browser/timers.test.ts",
 			"line": 57
-		},
-		{
-			"fingerprint": "daae53b4cc59e72abce1312a",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/browser/timers.ts",
-			"line": 7
 		},
 		{
 			"fingerprint": "cfa4d8db463ecd7a295d1f0d",
@@ -1506,78 +579,6 @@
 			"line": 85
 		},
 		{
-			"fingerprint": "945a2659e830a9c9afbcda29",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/data/image.test.ts",
-			"line": 33
-		},
-		{
-			"fingerprint": "b5c1850b6b2205be6d6c1c52",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/data/image.test.ts",
-			"line": 132
-		},
-		{
-			"fingerprint": "20037732cbeeffaa712b2402",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/data/image.test.ts",
-			"line": 132
-		},
-		{
-			"fingerprint": "794b23a5422dfd31797332d1",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/data/image.test.ts",
-			"line": 132
-		},
-		{
-			"fingerprint": "b048448779129d7f6ebe2dd2",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/groups.test.tsx",
-			"line": 14
-		},
-		{
-			"fingerprint": "36d2e6a7bda5238a5fb88b41",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/groups.test.tsx",
-			"line": 136
-		},
-		{
-			"fingerprint": "359cc06efe5a3523018d5e4e",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/groups.test.tsx",
-			"line": 168
-		},
-		{
-			"fingerprint": "33932bba2fb2e6194312789d",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/groups.test.tsx",
-			"line": 168
-		},
-		{
 			"fingerprint": "852aca6f16eacdb18eb043a3",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -1596,33 +597,6 @@
 			"line": 164
 		},
 		{
-			"fingerprint": "0f80e54172b7df3ee35df0f9",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/loadParagraphs.test.ts",
-			"line": 33
-		},
-		{
-			"fingerprint": "c1bfaff0caa1a07331d995f0",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/loadParagraphs.test.ts",
-			"line": 33
-		},
-		{
-			"fingerprint": "fb2d0fbbc36fd80e7c13ea2f",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/loadParagraphs.test.ts",
-			"line": 97
-		},
-		{
 			"fingerprint": "f9870ca132efad73dd02faeb",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -1630,33 +604,6 @@
 			"scope": ".",
 			"file": "util/domain/loadParagraphs.test.ts",
 			"line": 229
-		},
-		{
-			"fingerprint": "3676685d06472bf768c2342f",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/loadParagraphs.test.ts",
-			"line": 229
-		},
-		{
-			"fingerprint": "84f7dd6751533c7a35d1345b",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/loadParagraphs.test.ts",
-			"line": 229
-		},
-		{
-			"fingerprint": "01de01a8b18afc1240f02003",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/loadParagraphs.test.ts",
-			"line": 273
 		},
 		{
 			"fingerprint": "c1f1cb3f9d8a2b29a45db133",
@@ -1668,33 +615,6 @@
 			"line": 176
 		},
 		{
-			"fingerprint": "04b667ad8fb7b24e0b160be9",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/sessionFeed.test.ts",
-			"line": 110
-		},
-		{
-			"fingerprint": "81ed3f15e655f654d07095e7",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/sessionFeed.test.ts",
-			"line": 260
-		},
-		{
-			"fingerprint": "bce76a423d7a5ec1b16f611a",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/sessionFeed.test.ts",
-			"line": 296
-		},
-		{
 			"fingerprint": "49218aca371e5c85ee53ae46",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -1702,123 +622,6 @@
 			"scope": ".",
 			"file": "util/domain/sessionFeed.test.ts",
 			"line": 386
-		},
-		{
-			"fingerprint": "d88793b2bb0459e0b160e487",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/sessionFeed.test.ts",
-			"line": 558
-		},
-		{
-			"fingerprint": "cff9454e14da5abd21ed16ff",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/sessionFeed.ts",
-			"line": 34
-		},
-		{
-			"fingerprint": "041c40c22c063ebe23f9b250",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/sessionFeed.ts",
-			"line": 43
-		},
-		{
-			"fingerprint": "2b7c7e22fac627c8c0aa6ca0",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/sessionFeed.ts",
-			"line": 205
-		},
-		{
-			"fingerprint": "f399b1dd86ee22b3fb373aea",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/sessions.test.tsx",
-			"line": 36
-		},
-		{
-			"fingerprint": "3415e5b5f4fc7543dc8a153f",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/sessions.test.tsx",
-			"line": 135
-		},
-		{
-			"fingerprint": "560fa0dbc1d69a2ae93d289b",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/sessions.test.tsx",
-			"line": 307
-		},
-		{
-			"fingerprint": "26e6f46966044952f6053275",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/sessions.test.tsx",
-			"line": 314
-		},
-		{
-			"fingerprint": "d8c90b1bf9af532f8c707ce1",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/sessions/filterSessions.test.tsx",
-			"line": 72
-		},
-		{
-			"fingerprint": "a456a5fe422d6e12793c27f5",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/sessions/filterSessions.test.tsx",
-			"line": 116
-		},
-		{
-			"fingerprint": "c003bf0df2e441db644b6367",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/sessions/filterSessions.test.tsx",
-			"line": 116
-		},
-		{
-			"fingerprint": "9f9d3bf3d27759c7bff6ebee",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/sessions/filterSessions.test.tsx",
-			"line": 116
-		},
-		{
-			"fingerprint": "ca6e86a77ec09f588d09841d",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/sessions/personalMetadata.test.tsx",
-			"line": 30
 		},
 		{
 			"fingerprint": "f355b5d1e29a1ecb1820575f",
@@ -1839,15 +642,6 @@
 			"line": 179
 		},
 		{
-			"fingerprint": "5aa5beb564eacaca804f5f95",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/sessionsTestSetup.tsx",
-			"line": 9
-		},
-		{
 			"fingerprint": "e87f81becf00fc89d299b1d5",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -1855,51 +649,6 @@
 			"scope": ".",
 			"file": "util/domain/updateSessions/cleanup.test.ts",
 			"line": 103
-		},
-		{
-			"fingerprint": "10a7fbcf3644638d172545ed",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/updateSessions/cleanup.ts",
-			"line": 15
-		},
-		{
-			"fingerprint": "79f7f1df31343f9ee1d9ad43",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/updateSessions/index.ts",
-			"line": 62
-		},
-		{
-			"fingerprint": "1d3188af083ac1bbadd815c0",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/updateSessions/index.ts",
-			"line": 62
-		},
-		{
-			"fingerprint": "de7b7a740c2a4ed96d961331",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/updateSessions/index.ts",
-			"line": 83
-		},
-		{
-			"fingerprint": "327f8178c00c17b0ecab280d",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/updateSessions/metadata.test.ts",
-			"line": 39
 		},
 		{
 			"fingerprint": "3e4a842e3fe342550d78c746",
@@ -1920,42 +669,6 @@
 			"line": 114
 		},
 		{
-			"fingerprint": "f07d7a1037cc2cca8483a3d3",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/updateSessions/metadata.test.ts",
-			"line": 275
-		},
-		{
-			"fingerprint": "b6070604130f88ebf3b5096f",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/updateSessions/metadata.ts",
-			"line": 70
-		},
-		{
-			"fingerprint": "7c01cdb9b39b9fdc1552294e",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/updateSessions/metadata.ts",
-			"line": 70
-		},
-		{
-			"fingerprint": "2eda6f9d4b8b300281bf8977",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/updateSessions/metadata.ts",
-			"line": 87
-		},
-		{
 			"fingerprint": "40d867e9ecb8953babbceb5f",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -1972,33 +685,6 @@
 			"scope": ".",
 			"file": "util/domain/updateSessions/sessionMetadataClient.test.ts",
 			"line": 93
-		},
-		{
-			"fingerprint": "66e894c4e1bb596b41148967",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/updateSessions/sessionMetadataClient.test.ts",
-			"line": 132
-		},
-		{
-			"fingerprint": "d4360b6442ee6fd08aa3ced6",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/updateSessions/sessionMetadataClient.test.ts",
-			"line": 181
-		},
-		{
-			"fingerprint": "de7dcc0fd59c36a62d51ccc6",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/domain/updateSessions/sessionMetadataClient.ts",
-			"line": 11
 		},
 		{
 			"fingerprint": "3772ba0121be9f92728efd32",
@@ -2028,33 +714,6 @@
 			"line": 66
 		},
 		{
-			"fingerprint": "732ecd6945df017cf57c7015",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/aws.test.ts",
-			"line": 24
-		},
-		{
-			"fingerprint": "6a76b000ebec0f6d88cd21ac",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/aws.test.ts",
-			"line": 41
-		},
-		{
-			"fingerprint": "b5eff5679d306a4a2c710438",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/aws.test.ts",
-			"line": 97
-		},
-		{
 			"fingerprint": "6e08a217fbed46f2ac62684c",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -2073,60 +732,6 @@
 			"line": 278
 		},
 		{
-			"fingerprint": "b41891638b359bc8ae5af15a",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/aws.test.ts",
-			"line": 356
-		},
-		{
-			"fingerprint": "77d91e1ddc8c7e6d9a69db9e",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/aws.test.ts",
-			"line": 370
-		},
-		{
-			"fingerprint": "7410e9a8964336eb15d6f94c",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/aws.test.ts",
-			"line": 392
-		},
-		{
-			"fingerprint": "e1f3a6eddcdf19f936417e24",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/aws.test.ts",
-			"line": 470
-		},
-		{
-			"fingerprint": "51fa0eb2c26e9822b63483b0",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/aws.test.ts",
-			"line": 619
-		},
-		{
-			"fingerprint": "69981880371b1d13b7221021",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/aws/handleRequest.ts",
-			"line": 13
-		},
-		{
 			"fingerprint": "f51265e397d2e7955bbbbde9",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -2134,24 +739,6 @@
 			"scope": ".",
 			"file": "util/storage/aws/objects.ts",
 			"line": 127
-		},
-		{
-			"fingerprint": "35f097a9b1bc2ebc106898cf",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/aws/objects.ts",
-			"line": 196
-		},
-		{
-			"fingerprint": "cd95b2c486413b3b0d6dd66a",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/aws/objects.ts",
-			"line": 213
 		},
 		{
 			"fingerprint": "162928f6195f40140aaddb19",
@@ -2181,33 +768,6 @@
 			"line": 17
 		},
 		{
-			"fingerprint": "3e75a77a90982dc106fa7b91",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/importExport.test.ts",
-			"line": 168
-		},
-		{
-			"fingerprint": "5ae6916fb8d96079c5bdf49a",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/mongo.test.ts",
-			"line": 227
-		},
-		{
-			"fingerprint": "a04d57decf29487b198c7ae9",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/storage.test.ts",
-			"line": 99
-		},
-		{
 			"fingerprint": "464ce8a25ad65ae417985602",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -2215,33 +775,6 @@
 			"scope": ".",
 			"file": "util/storage/storage.test.ts",
 			"line": 283
-		},
-		{
-			"fingerprint": "f5e28ee5959cb8a8cfade98d",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/storage.test.ts",
-			"line": 378
-		},
-		{
-			"fingerprint": "4e79acd272d6cf939c4d2d37",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/storage.test.ts",
-			"line": 386
-		},
-		{
-			"fingerprint": "91104a360e2120ddb205bcf2",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/storage.test.ts",
-			"line": 441
 		},
 		{
 			"fingerprint": "c12bad88e0d2e5d3d5507980",
@@ -2253,33 +786,6 @@
 			"line": 472
 		},
 		{
-			"fingerprint": "c59459f6fd33bda24732627a",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/storage.test.ts",
-			"line": 795
-		},
-		{
-			"fingerprint": "062e2e933b379246c35ada84",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/storage.test.ts",
-			"line": 818
-		},
-		{
-			"fingerprint": "c679de67eebda21a6769db71",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/storage.test.ts",
-			"line": 820
-		},
-		{
 			"fingerprint": "25bf4062105b971c5e42c017",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -2287,24 +793,6 @@
 			"scope": ".",
 			"file": "util/storage/storage/hooks.ts",
 			"line": 159
-		},
-		{
-			"fingerprint": "16a648b2bbc4397da37ff6c7",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "util/storage/wasabi.test.ts",
-			"line": 88
-		},
-		{
-			"fingerprint": "64478aa8f353393712371dad",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/API/API/API.module.css",
-			"line": 10
 		},
 		{
 			"fingerprint": "c1de9a4520a62922e905fbbf",
@@ -2316,15 +804,6 @@
 			"line": 32
 		},
 		{
-			"fingerprint": "4c9db45d75776427ed735384",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/API/API/API.tsx",
-			"line": 33
-		},
-		{
 			"fingerprint": "402d82571ce2dc8657857646",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -2332,60 +811,6 @@
 			"scope": ".",
 			"file": "views/API/API/SessionsApiDocsView.tsx",
 			"line": 59
-		},
-		{
-			"fingerprint": "a1315451178ee0e30a701d06",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Account/Account/Account.module.css",
-			"line": 11
-		},
-		{
-			"fingerprint": "4c034ed1be470bb4c603bce3",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Account/Account/Account.module.css",
-			"line": 18
-		},
-		{
-			"fingerprint": "8a07946d856ff2d6cc881206",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Account/Account/Account.module.css",
-			"line": 79
-		},
-		{
-			"fingerprint": "d777af5c27f25a972d6a6044",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Account/Account/Account.module.css",
-			"line": 81
-		},
-		{
-			"fingerprint": "7add4679229f87d5fe459415",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Account/Account/Account.module.css",
-			"line": 96
-		},
-		{
-			"fingerprint": "a0479f8985c77d21f0c8e4bd",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Account/Account/Account.module.css",
-			"line": 102
 		},
 		{
 			"fingerprint": "7b8a9b71469bb6fb5a042fd6",
@@ -2451,15 +876,6 @@
 			"line": 28
 		},
 		{
-			"fingerprint": "1c3aa81597bfefc2655adae3",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Editor/Editor/Editor.test.tsx",
-			"line": 148
-		},
-		{
 			"fingerprint": "ef473d64e710d7d4ec808f59",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -2487,60 +903,6 @@
 			"line": 106
 		},
 		{
-			"fingerprint": "7d2232188158a6065ac74734",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Groups/Groups/Groups.test.tsx",
-			"line": 142
-		},
-		{
-			"fingerprint": "4df4fe6ead2bb19100aec86f",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Groups/Groups/Groups.test.tsx",
-			"line": 167
-		},
-		{
-			"fingerprint": "cf83139e2c76efc3025f4e34",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Groups/Groups/Groups.test.tsx",
-			"line": 171
-		},
-		{
-			"fingerprint": "28fbd6ca279b7da6ec2dac2f",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Groups/Groups/Groups.test.tsx",
-			"line": 173
-		},
-		{
-			"fingerprint": "d47a14d1d9d78f24daa1f8f3",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Groups/Groups/Groups.test.tsx",
-			"line": 190
-		},
-		{
-			"fingerprint": "d805ab1a12f059a539cb9076",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Groups/Groups/Groups.test.tsx",
-			"line": 191
-		},
-		{
 			"fingerprint": "a2b212afd3f0d08040920966",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -2550,33 +912,6 @@
 			"line": 305
 		},
 		{
-			"fingerprint": "243d1fc939c43022289c600d",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Groups/Groups/Groups.test.tsx",
-			"line": 480
-		},
-		{
-			"fingerprint": "f21270c826e197cce0d686ac",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Groups/Groups/Groups.test.tsx",
-			"line": 486
-		},
-		{
-			"fingerprint": "6ac8d4829992f09f4dd3b7a5",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Groups/Groups/Groups.test.tsx",
-			"line": 522
-		},
-		{
 			"fingerprint": "9d5babe29658fa2b5d7ffc34",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -2584,24 +919,6 @@
 			"scope": ".",
 			"file": "views/Groups/ItemMenu/ItemMenu.test.tsx",
 			"line": 10
-		},
-		{
-			"fingerprint": "a438f0a8ac096c64d4f507a1",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Groups/ProgressDialog/ProgressDialog.module.css",
-			"line": 165
-		},
-		{
-			"fingerprint": "9d0292a00f58e456bda9d1fc",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Groups/ProgressDialog/ProgressDialog.module.css",
-			"line": 165
 		},
 		{
 			"fingerprint": "d4f603cc79b5dee127e7c5d8",
@@ -2640,15 +957,6 @@
 			"line": 121
 		},
 		{
-			"fingerprint": "06ab2446cfc2dcaf8d376bfe",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Library/Article/Article.test.tsx",
-			"line": 358
-		},
-		{
 			"fingerprint": "7637208f7d8ecf232d61e2dd",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -2658,15 +966,6 @@
 			"line": 371
 		},
 		{
-			"fingerprint": "041bf5e0e9d6b23b70ff8dfa",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Library/Article/Article.test.tsx",
-			"line": 474
-		},
-		{
 			"fingerprint": "1ea320c5a627336bdc892eb7",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -2674,24 +973,6 @@
 			"scope": ".",
 			"file": "views/Library/Article/Article.test.tsx",
 			"line": 582
-		},
-		{
-			"fingerprint": "a3262a4684c65b940af7632b",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Library/Article/Article.test.tsx",
-			"line": 592
-		},
-		{
-			"fingerprint": "89178e0c2dce868db202b0ab",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Library/Article/Article.test.tsx",
-			"line": 618
 		},
 		{
 			"fingerprint": "00c50f10d353d16717097861",
@@ -2710,42 +991,6 @@
 			"scope": ".",
 			"file": "views/Library/Article/ArticleTermsDialog/ArticleTermsDialog.tsx",
 			"line": 169
-		},
-		{
-			"fingerprint": "4abf70e502b94338ace2a7f8",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Library/Article/Markdown/Markdown.module.css",
-			"line": 5
-		},
-		{
-			"fingerprint": "fc61efe5bd8dbd77cd08d86c",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Library/Article/Markdown/Markdown.module.css",
-			"line": 14
-		},
-		{
-			"fingerprint": "071560d5a9aa6337245c373b",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Library/Article/Markdown/Markdown.module.css",
-			"line": 98
-		},
-		{
-			"fingerprint": "fd9ce31bb3810db1262a9009",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Library/Article/Markdown/Markdown.tsx",
-			"line": 300
 		},
 		{
 			"fingerprint": "b51e624029d5cbf6eff74b52",
@@ -2847,15 +1092,6 @@
 			"line": 198
 		},
 		{
-			"fingerprint": "63a0c897e96aee7d8e88597d",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Player/Audio/Audio.tsx",
-			"line": 45
-		},
-		{
 			"fingerprint": "50ae0a3f36d2fc9dae129520",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -2863,60 +1099,6 @@
 			"scope": ".",
 			"file": "views/Player/Controls/Controls.test.tsx",
 			"line": 154
-		},
-		{
-			"fingerprint": "b03787df79a63c75c68808cd",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Player/Controls/Controls.test.tsx",
-			"line": 228
-		},
-		{
-			"fingerprint": "7794cd71ee2a2b8aec56dcbb",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Player/Controls/Controls.test.tsx",
-			"line": 228
-		},
-		{
-			"fingerprint": "f20d1f03d0f16569c24652a2",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Player/Controls/Controls.test.tsx",
-			"line": 465
-		},
-		{
-			"fingerprint": "1efd21bfc666746ef4cf93f4",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Player/Controls/Controls.test.tsx",
-			"line": 485
-		},
-		{
-			"fingerprint": "cb5452ed21119bea9825a145",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Player/Controls/Controls.test.tsx",
-			"line": 546
-		},
-		{
-			"fingerprint": "0a9b7633bc483f17e208f467",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Player/Controls/Controls.test.tsx",
-			"line": 555
 		},
 		{
 			"fingerprint": "395b21353bfb68dc79c772bb",
@@ -2955,15 +1137,6 @@
 			"line": 240
 		},
 		{
-			"fingerprint": "179b85a7f8ede4e325e8bbcf",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Player/useMediaUrlRenewal.test.ts",
-			"line": 69
-		},
-		{
 			"fingerprint": "ab971457886c5e6892e01c01",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -2989,24 +1162,6 @@
 			"scope": ".",
 			"file": "views/Research/ResearchFilters.test.tsx",
 			"line": 18
-		},
-		{
-			"fingerprint": "09454e98b99078c3994020ac",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Research/ResearchNavigation.test.tsx",
-			"line": 140
-		},
-		{
-			"fingerprint": "8ea3a5aae90b5ad16b3cdca6",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Research/ResearchNavigation.test.tsx",
-			"line": 141
 		},
 		{
 			"fingerprint": "c291cfa19d4c5ac906bd2c4c",
@@ -3045,15 +1200,6 @@
 			"line": 66
 		},
 		{
-			"fingerprint": "32d0f3da724f7645de8d8840",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Research/runResearchSearch.test.ts",
-			"line": 204
-		},
-		{
 			"fingerprint": "fa46241ffea1726d1d4e389c",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -3072,15 +1218,6 @@
 			"line": 382
 		},
 		{
-			"fingerprint": "a724859aeaccfabcb2bf9c7b",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Research/runResearchSearch.test.ts",
-			"line": 526
-		},
-		{
 			"fingerprint": "2e86d00c87a860066f593cec",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -3088,15 +1225,6 @@
 			"scope": ".",
 			"file": "views/Research/runResearchSearch.test.ts",
 			"line": 597
-		},
-		{
-			"fingerprint": "c681a795f16cba0f428a678d",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Research/runResearchSearch.test.ts",
-			"line": 624
 		},
 		{
 			"fingerprint": "cd1faf619c1d59bf0210e55b",
@@ -3108,15 +1236,6 @@
 			"line": 803
 		},
 		{
-			"fingerprint": "a496e5515e7a91d82dcf04fd",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/ResearchIndexer/buildSearchIndex.test.ts",
-			"line": 105
-		},
-		{
 			"fingerprint": "f8ae1599809ae4d58b0851d7",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -3124,114 +1243,6 @@
 			"scope": ".",
 			"file": "views/ResearchIndexer/buildSearchIndex.test.ts",
 			"line": 121
-		},
-		{
-			"fingerprint": "e291037155809bfce1fc7653",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/ResearchIndexer/buildSearchIndex.test.ts",
-			"line": 189
-		},
-		{
-			"fingerprint": "68eabad2ec96f2b33f78ebf0",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/ResearchIndexer/buildSearchIndex.test.ts",
-			"line": 201
-		},
-		{
-			"fingerprint": "455b6a623680fc56a3b18854",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/ResearchIndexer/buildSearchIndex.test.ts",
-			"line": 210
-		},
-		{
-			"fingerprint": "2b40a8a1571456713e1b089f",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/ResearchIndexer/buildSearchIndex.test.ts",
-			"line": 211
-		},
-		{
-			"fingerprint": "a92828ba0cad1afdd353b0b6",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/ResearchIndexer/buildSearchIndex.test.ts",
-			"line": 232
-		},
-		{
-			"fingerprint": "f892e4ad58663e87fa7eb1df",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/ResearchIndexer/buildSearchIndex.test.ts",
-			"line": 299
-		},
-		{
-			"fingerprint": "62ade26738e2c385af6f18f4",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/ResearchIndexer/buildSearchIndex.test.ts",
-			"line": 397
-		},
-		{
-			"fingerprint": "88738298c12484657c9b9df4",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/ResearchIndexer/buildSearchIndex.test.ts",
-			"line": 424
-		},
-		{
-			"fingerprint": "e3a1567b46dad6dd1b661e89",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/ResearchIndexer/buildSearchIndex.test.ts",
-			"line": 425
-		},
-		{
-			"fingerprint": "5aaea65e6bddb6a39530d9e6",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/ResearchIndexer/buildSearchIndex.test.ts",
-			"line": 425
-		},
-		{
-			"fingerprint": "9e06aa6390b2f32d4d9342a8",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/ResearchIndexer/buildSearchIndex.test.ts",
-			"line": 425
-		},
-		{
-			"fingerprint": "973cb12bb4889ba141718c3e",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/ResearchIndexer/buildSearchIndex.test.ts",
-			"line": 580
 		},
 		{
 			"fingerprint": "e907c45286217f59c575f3fd",
@@ -3288,33 +1299,6 @@
 			"line": 36
 		},
 		{
-			"fingerprint": "5098dca793569a545f7b12a6",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Schedule/DayView/DayView.test.tsx",
-			"line": 59
-		},
-		{
-			"fingerprint": "0ff2569d15e751722cad289f",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Schedule/DayView/DayView.test.tsx",
-			"line": 59
-		},
-		{
-			"fingerprint": "83cb6a484ee065d5bbdaaa2f",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Schedule/DayView/DayView.test.tsx",
-			"line": 72
-		},
-		{
 			"fingerprint": "01f6cb959411975062d6cff0",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -3331,51 +1315,6 @@
 			"scope": ".",
 			"file": "views/Schedule/DayView/DayView.test.tsx",
 			"line": 100
-		},
-		{
-			"fingerprint": "21e10b2bb0b2e4d19546d7eb",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Schedule/DayView/DayView.tsx",
-			"line": 154
-		},
-		{
-			"fingerprint": "1c53901d77e97b44bdfd25ea",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Schedule/DayView/DayView.tsx",
-			"line": 181
-		},
-		{
-			"fingerprint": "0e0d276d4297d7cbb2d67f73",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Schedule/DayView/DayView.tsx",
-			"line": 190
-		},
-		{
-			"fingerprint": "73549fb50c5f626ea151c8e4",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Schedule/DayView/DayView.tsx",
-			"line": 197
-		},
-		{
-			"fingerprint": "03208bb5820dc65e966130fd",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Schedule/DayView/Session/Session.tsx",
-			"line": 17
 		},
 		{
 			"fingerprint": "3ae166c2a0e71e60bbd98aef",
@@ -3459,15 +1398,6 @@
 			"line": 4
 		},
 		{
-			"fingerprint": "5161fd1c98bd4f18b11650ad",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Schedule/MonthView/Sessions/Session/Session.tsx",
-			"line": 17
-		},
-		{
 			"fingerprint": "ab601d18b5a6b9c73d22e90e",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -3495,15 +1425,6 @@
 			"line": 24
 		},
 		{
-			"fingerprint": "c047c5591969af70dcf2a562",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Schedule/TracksView/Row/Row.module.css",
-			"line": 144
-		},
-		{
 			"fingerprint": "9716830c414b2278dc220c8a",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -3511,15 +1432,6 @@
 			"scope": ".",
 			"file": "views/Schedule/TracksView/Row/Row.test.tsx",
 			"line": 161
-		},
-		{
-			"fingerprint": "e2a7cac3a9d6c55a057fb446",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Schedule/WeekView/WeekView.test.tsx",
-			"line": 49
 		},
 		{
 			"fingerprint": "cad191b78cf8ef7d3ee793aa",
@@ -3621,105 +1533,6 @@
 			"line": 10
 		},
 		{
-			"fingerprint": "c4fe4097b32b7ec663fc1d15",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Storage/Actions/Actions.tsx",
-			"line": 36
-		},
-		{
-			"fingerprint": "875fdbaacc0849dbe54c7dd1",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Storage/Actions/Actions.tsx",
-			"line": 110
-		},
-		{
-			"fingerprint": "a4fab15610fc53403bfb43c1",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Storage/Actions/Actions.tsx",
-			"line": 120
-		},
-		{
-			"fingerprint": "e86b09228a52a56f6464d171",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Storage/Destination/Destination.tsx",
-			"line": 43
-		},
-		{
-			"fingerprint": "540ef48ead15125f9834048b",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Storage/Destination/Destination.tsx",
-			"line": 47
-		},
-		{
-			"fingerprint": "30fffaee101d9b638bc6e08e",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Storage/Destination/Destination.tsx",
-			"line": 52
-		},
-		{
-			"fingerprint": "66e8e38223d919c87bb0992a",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Storage/ItemMenu/ItemMenu.test.tsx",
-			"line": 88
-		},
-		{
-			"fingerprint": "b8b036d924e968394b1d2821",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Storage/ItemMenu/ItemMenu.test.tsx",
-			"line": 88
-		},
-		{
-			"fingerprint": "abc8b78677c91a6f7d24f06f",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Storage/ItemMenu/ItemMenu.test.tsx",
-			"line": 89
-		},
-		{
-			"fingerprint": "6fb0b20594cdfa9392793752",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Storage/ItemMenu/ItemMenu.test.tsx",
-			"line": 189
-		},
-		{
-			"fingerprint": "830b9c4a7bba91ab1125a89e",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Storage/ItemMenu/ItemMenu.tsx",
-			"line": 72
-		},
-		{
 			"fingerprint": "6d703f0b74ffcff0107839f6",
 			"provider": "jscpd",
 			"category": "duplication",
@@ -3763,51 +1576,6 @@
 			"scope": ".",
 			"file": "views/Sync/Sync/Sync.test.tsx",
 			"line": 213
-		},
-		{
-			"fingerprint": "d50805074ea29ae35ee037a3",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Tags/BatchDialog/BatchDialog.tsx",
-			"line": 78
-		},
-		{
-			"fingerprint": "416e5cede85ad1be072ac8d2",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Tags/BatchDialog/BatchDialog.tsx",
-			"line": 155
-		},
-		{
-			"fingerprint": "d1845832d7102440153da886",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Tags/BatchDialog/BatchDialog.tsx",
-			"line": 237
-		},
-		{
-			"fingerprint": "4c9391b3ccf3fd10c5e50298",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Tags/BatchDialog/BatchDialog.tsx",
-			"line": 239
-		},
-		{
-			"fingerprint": "497c0d3407044f83e31a62c7",
-			"provider": "jscpd",
-			"category": "duplication",
-			"type": "duplication",
-			"scope": ".",
-			"file": "views/Tags/BatchDialog/BatchDialog.tsx",
-			"line": 260
 		},
 		{
 			"fingerprint": "55f8d464da5b68dc2fc5261f",
