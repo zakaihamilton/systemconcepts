@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export function VirtualizedOuter({
+function VirtualizedOuter({
 	outerRef,
 	handleScroll,
 	className,

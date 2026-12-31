@@ -1,7 +1,7 @@
 import { NO_STORE_HEADERS } from "@util/api/httpHeaders";
 import { NextResponse } from "next/server";
 
-export function isInternalRequestAuthorized(request: any) {
+function isInternalRequestAuthorized(request: any) {
 	const internalKey = request.headers.get("x-internal-key");
 	const expectedKey = process.env.AWS_SECRET;
 	return Boolean(internalKey && expectedKey && internalKey === expectedKey);

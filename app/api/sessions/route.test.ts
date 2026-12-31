@@ -25,13 +25,15 @@ jest.mock("@util/api/httpHeaders", () => ({
 	},
 }));
 
-jest.mock("next/server", () =>
-	require("@util/api/testNextServer").createSessionsTestNextServer(),
-);
+jest.mock("next/server", () => {
+	const { createSessionsTestNextServer } = require("@util/api/testNextServer");
+	return createSessionsTestNextServer();
+});
 
-jest.mock("@util/api/apiCacheEdge", () =>
-	require("@util/api/testApiMocks").createApiCacheEdgeMock(),
-);
+jest.mock("@util/api/apiCacheEdge", () => {
+	const { createApiCacheEdgeMock } = require("@util/api/testApiMocks");
+	return createApiCacheEdgeMock();
+});
 
 jest.mock("@util/api/apiCacheKeys", () => ({
 	buildApiCacheKey: jest.fn(async () => "cache-key"),
@@ -45,9 +47,10 @@ jest.mock("@util/api/edgeApi", () => ({
 	getClientIp: jest.fn(() => "127.0.0.1"),
 	scheduleApiCacheWrite: jest.fn(),
 }));
-jest.mock("@util/api/logger", () =>
-	require("@util/api/testApiMocks").createApiLoggerMock(),
-);
+jest.mock("@util/api/logger", () => {
+	const { createApiLoggerMock } = require("@util/api/testApiMocks");
+	return createApiLoggerMock();
+});
 
 jest.mock("@util/domain/sessionsApiResponse", () => ({
 	buildSessionsJson: jest.fn(() => "[]"),

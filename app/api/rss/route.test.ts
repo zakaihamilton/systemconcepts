@@ -7,9 +7,10 @@ import { getSessions, loadManifest } from "@util/domain/sessionFeedEdge";
 import { TextEncoder } from "util";
 import { GET } from "./route";
 
-jest.mock("next/server", () =>
-	require("@util/api/testNextServer").createRssTestNextServer(),
-);
+jest.mock("next/server", () => {
+	const { createRssTestNextServer } = require("@util/api/testNextServer");
+	return createRssTestNextServer();
+});
 
 jest.mock("@util/api/apiCacheEdge", () =>
 	require("@util/api/testApiMocks").createApiCacheEdgeMock(),
