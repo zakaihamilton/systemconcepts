@@ -8,11 +8,15 @@ import {
 } from "./libraryCounter";
 import { SyncActiveStore } from "./syncState";
 
-jest.mock("@util/storage/storage", () =>
-	require("./syncTestMocks").createStorageMock(),
-);
+jest.mock("@util/storage/storage", () => {
+	const { createStorageMock } = require("./syncTestMocks");
+	return createStorageMock();
+});
 
-jest.mock("js-cookie", () => require("./syncTestMocks").createCookieMock());
+jest.mock("js-cookie", () => {
+	const { createCookieMock } = require("./syncTestMocks");
+	return createCookieMock();
+});
 
 describe("readLibraryCounter", () => {
 	beforeEach(() => {

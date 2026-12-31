@@ -20,10 +20,15 @@ import { updateYearSync } from "./utils";
 
 describe("updateGroupProcess targeted and recent-days sync", () => {
 	beforeEach(() => {
+		jest.useFakeTimers().setSystemTime(new Date("2026-06-15T12:00:00Z"));
 		setupUpdateGroupTest({
 			sessionMetadata: emptyYearMetadata(),
 			listing: async () => [],
 		});
+	});
+
+	afterEach(() => {
+		jest.useRealTimers();
 	});
 
 	it("updates only recent sessions while preserving cached sessions from the same year", async () => {

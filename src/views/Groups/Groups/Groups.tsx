@@ -422,10 +422,7 @@ export default function Groups() {
 							)}
 						</div>
 						{metadataFailures.length > 0 && (
-							<Collapse
-								in={metadataDetailsExpanded}
-								timeout="auto"
-							>
+							<Collapse in={metadataDetailsExpanded} timeout="auto">
 								<div
 									id="metadata-failure-details"
 									aria-hidden={!metadataDetailsExpanded}

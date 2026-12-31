@@ -3,22 +3,26 @@ import { getSessionUser } from "@util/auth/session";
 import { getDownloadUrl, handleRequest } from "@util/storage/wasabi";
 import { GET } from "./route";
 
-jest.mock("@util/auth/session", () =>
-	require("@util/api/testApiMocks").createSessionAuthMock("wasabi"),
-);
-jest.mock("@util/auth/roles", () =>
-	require("@util/api/testApiMocks").createRoleAuthMock("wasabi"),
-);
-jest.mock("@util/api/safeError", () =>
-	require("@util/api/testApiMocks").createSafeErrorMock("wasabi"),
-);
+jest.mock("@util/auth/session", () => {
+	const { createSessionAuthMock } = require("@util/api/testApiMocks");
+	return createSessionAuthMock("wasabi");
+});
+jest.mock("@util/auth/roles", () => {
+	const { createRoleAuthMock } = require("@util/api/testApiMocks");
+	return createRoleAuthMock("wasabi");
+});
+jest.mock("@util/api/safeError", () => {
+	const { createSafeErrorMock } = require("@util/api/testApiMocks");
+	return createSafeErrorMock("wasabi");
+});
 jest.mock("@util/storage/wasabi", () => ({
 	getDownloadUrl: jest.fn(),
 	handleRequest: jest.fn(),
 }));
-jest.mock("next/server", () =>
-	require("@util/api/testNextServer").createTestNextServer({ redirect: true }),
-);
+jest.mock("next/server", () => {
+	const { createTestNextServer } = require("@util/api/testNextServer");
+	return createTestNextServer({ redirect: true });
+});
 
 function request(
 	query = "",

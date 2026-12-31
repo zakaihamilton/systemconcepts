@@ -17,9 +17,10 @@ import {
 	metadataInfo,
 } from "@util/storage/wasabi";
 
-jest.mock("@aws-sdk/client-s3", () =>
-	require("@util/storage/testS3Mocks").createS3ClientMock(),
-);
+jest.mock("@aws-sdk/client-s3", () => {
+	const { createS3ClientMock } = require("@util/storage/testS3Mocks");
+	return createS3ClientMock();
+});
 jest.mock("@aws-sdk/s3-request-presigner", () => ({
 	getSignedUrl: jest.fn(),
 }));

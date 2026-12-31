@@ -2,11 +2,11 @@ import { logger as structuredLogger } from "@util/api/logger";
 import { stringToBinary } from "@util/data/binary";
 import { isBinaryFile, makePath } from "@util/data/path";
 import storage from "@util/storage/storage";
+import { withTimeout } from "@util/withTimeout";
 import { readCompressedFileRaw } from "../../bundle";
 import { addSyncLog } from "../../logs";
 import { lockMutex } from "../../mutex";
 import { createSyncTrashId, moveFolderToTrash } from "../../trash";
-import { withTimeout } from "@util/withTimeout";
 import {
 	checkLocalConflict,
 	resolveTextContentToWrite,

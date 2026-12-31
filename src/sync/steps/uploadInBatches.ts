@@ -62,7 +62,7 @@ export async function uploadInBatches({
 	return updates;
 }
 
-export function createUploadResult(
+function createUploadResult(
 	manifest: any[],
 	toUpload: any[],
 	updates: any[],
